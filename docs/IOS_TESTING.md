@@ -116,3 +116,7 @@ Windows 可使用 [Sideloadly 官方站点](https://sideloadly.io/) 提供的工
 ## 驾驶仪表亮屏验收
 
 使用包含交接第 86 节改动的包同身份覆盖安装。在普通驾驶和全屏驾驶各停留超过 iPhone 当前的自动锁定时长，期间无需触屏或收到 UDP，确认仪表持续显示。打开遥测记录、退出仪表或切后台后检查自动锁定是否恢复，再回到驾驶确认保持亮屏。iPhone 测试需要启用有限的系统自动锁定时长。应用使用 UIKit 的 `isIdleTimerDisabled`。[Apple 自动锁定 API](https://developer.apple.com/documentation/uikit/uiapplication/isidletimerdisabled)
+
+## 问题反馈验收（2026-11-24）
+
+「设置 → 关于与帮助 → 问题反馈」与 Android 共用 [HTTPS 接口](PROBLEM_FEEDBACK.md)。包内双语政策版本为 2026-11-24.1，个人测试构建应提供同版本政策地址、生效日期和支持联系资料。使用已签名的测试包确认重新同意、键盘下的发送按钮、VoiceOver、断网重试，并在网站后台用反馈编号核对同一条记录。IPA、签名和真机验收需在 Apple 环境完成。
