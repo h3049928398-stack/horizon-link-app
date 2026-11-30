@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 
+import 'horizon_game.dart';
+
 class MapPoint {
   final double x, y, z;
   const MapPoint(this.x, this.y, this.z);
@@ -133,12 +135,16 @@ class RoadGraph {
       }
     }
   }
-  static Future<RoadGraph> load() async {
+  static Future<RoadGraph> load() => _load(HorizonGame.fh6);
+  static Future<RoadGraph> loadFh5() => _load(HorizonGame.fh5);
+
+  static Future<RoadGraph> _load(HorizonGame game) async {
+    final base = game.mapDirectory;
     final texts = await Future.wait(
       [
-        'assets/map/navgraph.json',
-        'assets/map/places.json',
-        'assets/map/place_names.json',
+        '$base/navgraph.json',
+        '$base/places.json',
+        if (game == HorizonGame.fh6) '$base/place_names.json',
       ].map(rootBundle.loadString),
     );
     return compute(fromAssetTexts, texts, debugLabel: 'offline-road-graph');
@@ -172,9 +178,10 @@ class RoadGraph {
     for (final t in j['transitions']) {
       adjacency[t[0]].add(t[1]);
     }
-    final names =
-        (jsonDecode(texts[2]) as Map<String, dynamic>)['names']
-            as Map<String, dynamic>;
+    final names = texts.length < 3
+        ? const <String, dynamic>{}
+        : (jsonDecode(texts[2]) as Map<String, dynamic>)['names']
+              as Map<String, dynamic>;
     final places = (jsonDecode(texts[1]) as List)
         .map(
           (p) => MapPlace.fromJson(

@@ -36,13 +36,15 @@ class GuidesPage extends StatelessWidget {
               color: context.appAccent,
             ),
             const SizedBox(height: 21),
-            const LText(
-              '本周，开出新成绩',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            LText(
+              app.showsWeeklyContent ? '本周，开出新成绩' : 'FH5 官方攻略',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             LText(
-              '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。',
+              app.showsWeeklyContent
+                  ? '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。'
+                  : '从墨西哥的新手教程开始，了解赛事与节日播放列表。',
               style: TextStyle(
                 fontSize: 12,
                 color: context.appMuted,
@@ -58,7 +60,7 @@ class GuidesPage extends StatelessWidget {
           ],
         ),
       ),
-      WeeklyActivities(app: app),
+      if (app.showsWeeklyContent) WeeklyActivities(app: app),
       const SectionLabel('我的摄影作品'),
       AppGroup(
         children: [
@@ -110,7 +112,10 @@ class GuidesPage extends StatelessWidget {
           const Divider(indent: 55),
           ListTile(
             leading: const Icon(Icons.map_outlined),
-            title: const LText('FH6 官方地图参考', style: TextStyle(fontSize: 15)),
+            title: LText(
+              '${app.game.label} 官方地图参考',
+              style: const TextStyle(fontSize: 15),
+            ),
             subtitle: LText(
               '查看游戏公开地图',
               style: TextStyle(fontSize: 10, color: context.appMuted),
@@ -118,18 +123,25 @@ class GuidesPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _open(
               context,
-              'https://forza.net/news/forza-horizon-6-full-map-reveal',
+              app.showsWeeklyContent
+                  ? 'https://forza.net/news/forza-horizon-6-full-map-reveal'
+                  : 'https://forza.net/news/forza-horizon-5-road-to-mexico-august-update',
             ),
           ),
         ],
       ),
-      Padding(
-        padding: EdgeInsets.only(top: 22),
-        child: LText(
-          '攻略内容在小黑盒原站展示，版权归原作者所有，已获得作者的展示允许。活动位置来源及验证状态请查看地图说明。',
-          style: TextStyle(fontSize: 11, color: context.appMuted, height: 1.9),
+      if (app.showsWeeklyContent)
+        Padding(
+          padding: EdgeInsets.only(top: 22),
+          child: LText(
+            '攻略内容在小黑盒原站展示，版权归原作者所有，已获得作者的展示允许。活动位置来源及验证状态请查看地图说明。',
+            style: TextStyle(
+              fontSize: 11,
+              color: context.appMuted,
+              height: 1.9,
+            ),
+          ),
         ),
-      ),
     ],
   );
   Future<void> _openPhotos(BuildContext context) async {

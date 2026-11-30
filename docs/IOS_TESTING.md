@@ -120,3 +120,7 @@ Windows 可使用 [Sideloadly 官方站点](https://sideloadly.io/) 提供的工
 ## 问题反馈验收（2026-11-24）
 
 「设置 → 关于与帮助 → 问题反馈」与 Android 共用 [HTTPS 接口](PROBLEM_FEEDBACK.md)。包内双语政策版本为 2026-11-24.1，个人测试构建应提供同版本政策地址、生效日期和支持联系资料。使用已签名的测试包确认重新同意、键盘下的发送按钮、VoiceOver、断网重试，并在网站后台用反馈编号核对同一条记录。IPA、签名和真机验收需在 Apple 环境完成。
+
+## FH6/FH5 选择与地图（2026-11-30）
+
+Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻略共享选中游戏。用包含第 96 节改动的 iPhone 包检查三个顶栏居中、原生点击与 VoiceOver、降低透明度后的回退、FH5 四季地图及实际 LAN UDP。Windows 枚举到 iPhone，本机无 Xcode，尚未生成 IPA 或装机。[FH5 专项](FH5_SUPPORT.md)

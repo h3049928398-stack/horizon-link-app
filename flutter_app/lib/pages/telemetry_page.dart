@@ -221,7 +221,9 @@ class _TelemetryPageState extends State<TelemetryPage> {
                           color: context.appAccent,
                         ),
                         title: LText(
-                          s.source == 'demo' ? '历史测试记录' : 'FH6 驾驶记录',
+                          s.source == 'demo'
+                              ? '历史测试记录'
+                              : '${s.game.label} 驾驶记录',
                           style: const TextStyle(fontSize: 13),
                         ),
                         subtitle: LText(

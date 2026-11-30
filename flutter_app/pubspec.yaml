@@ -67,6 +67,7 @@ flutter:
     - assets/connection/
     - assets/
     - assets/map/
+    - assets/map_fh5/
     - assets/licenses/
   fonts:
     - family: GainLabel

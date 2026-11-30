@@ -8,6 +8,7 @@ import 'core/rev_limiter.dart';
 import 'core/custom_dashboard.dart';
 export 'core/custom_dashboard.dart' show DashboardRef, CustomDashboard;
 import 'core/backup.dart';
+import 'core/horizon_game.dart';
 import 'l10n.dart';
 import 'core/racing.dart';
 import 'core/road_graph.dart';
@@ -73,6 +74,7 @@ class AppSettings {
       mph = false;
   // Retain shiftRpm only for version 2 backup compatibility.
   int port = 8000, shiftRpm = 7500;
+  HorizonGame game = HorizonGame.fh6;
   String language = 'zh';
   static const guideWebsiteUrl =
       'https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&h_session_id=4OBWU20qN1doG17z&h_src=YXBwX3NoYXJl&link_id=300372ba1810&new_post_share_style_v2=1';
@@ -84,6 +86,7 @@ class AppSettings {
         .map((e) => {'id': e.key, 'layout': e.value.json})
         .toList(),
     'language': language,
+    if (game == HorizonGame.fh5) 'game': game.name,
     'appearance': appearance.name,
     'autoSwitch': autoSwitch,
     'autoRecord': autoRecord,
@@ -118,6 +121,7 @@ class AppSettings {
       _ => AppAppearance.dark,
     };
     s.language = j['language'] == 'en' ? 'en' : 'zh';
+    s.game = HorizonGame.fromJson(j['game']);
     s.autoSwitch = j['autoSwitch'] != false;
     for (final item in (j['customDashboards'] as List? ?? [])) {
       s.customDashboards[item['id'] as String] = CustomDashboard.parse(
@@ -150,6 +154,7 @@ class AppController extends ChangeNotifier {
   LimiterSnapshot get limiter => _limiter.snapshot(
     frame,
     settings.limiterCalibrations,
+    game: game,
     available: hasTelemetry && !_gap && _limiterForeground && _limiterUsable,
   );
   void setLimiterForeground(bool value) {
@@ -164,7 +169,7 @@ class AppController extends ChangeNotifier {
 
   void resetCurrentLimiter() {
     if (_disposed || !ready || storageReadFailed || _dataMutation) return;
-    final key = limiterVehicleKey(frame);
+    final key = limiterVehicleKey(frame, game: game);
     if (key == null) return;
     settings.limiterCalibrations.remove(key);
     _limiter.interrupt();
@@ -173,6 +178,9 @@ class AppController extends ChangeNotifier {
   }
 
   AppSettings settings = AppSettings();
+  HorizonGame get game => settings.game;
+  bool get showsWeeklyContent => game == HorizonGame.fh6;
+  bool get canSelectGame => !_dataMutation && (ready || !persist);
   final language = ValueNotifier<String>('zh');
   final appearance = ValueNotifier<AppAppearance>(AppAppearance.dark);
   TelemetryFrame frame = TelemetryFrame();
@@ -200,9 +208,11 @@ class AppController extends ChangeNotifier {
   final WeeklyContentService weekly;
   ({int serial, MapPlace place})? mapFocus;
   int _focusSerial = 0;
-  String get guideUrl =>
-      weekly.content?.guideUrl ?? AppSettings.guideWebsiteUrl;
+  String get guideUrl => showsWeeklyContent
+      ? weekly.content?.guideUrl ?? AppSettings.guideWebsiteUrl
+      : 'https://forza.net/news/forza-horizon-5-first-drive';
   void focusWeeklyPlace(MapPlace place) {
+    if (!showsWeeklyContent) return;
     mapFocus = (serial: ++_focusSerial, place: place);
     notifyListeners();
   }
@@ -216,6 +226,8 @@ class AppController extends ChangeNotifier {
   final Future<String?> Function() readData;
   final Future<void> Function(String) writeData;
   final Future<RoadGraph> Function() loadRoadGraph;
+  final Future<RoadGraph> Function() loadFh5RoadGraph;
+  final _maps = <HorizonGame, Future<RoadGraph>>{};
   Future<void> _mapLoaded = Future<void>.value();
   Future<void> get mapLoaded => _mapLoaded;
   bool storageReadFailed = false;
@@ -236,6 +248,7 @@ class AppController extends ChangeNotifier {
     this.readData = storage.readSaved,
     this.writeData = storage.writeSaved,
     this.loadRoadGraph = RoadGraph.load,
+    this.loadFh5RoadGraph = RoadGraph.loadFh5,
   }) : weekly = weekly ?? WeeklyContentService(persist: persist) {
     this.weekly.addListener(_weeklyChanged);
     if (tick) {
@@ -247,7 +260,6 @@ class AppController extends ChangeNotifier {
   }
   Future<void> initialize() async {
     // Map parsing must not delay saved preferences, the library or UDP startup.
-    _mapLoaded = _loadMap();
     if (persist) {
       try {
         final text = await readData();
@@ -269,16 +281,24 @@ class AppController extends ChangeNotifier {
       }
     }
     if (_disposed) return;
+    _mapLoaded = _loadMap(game);
     ready = true;
     language.value = settings.language;
     appearance.value = settings.appearance;
     notifyListeners();
   }
 
-  Future<void> _loadMap() async {
+  Future<void> _loadMap(HorizonGame requestedGame) async {
+    final pending = _maps.putIfAbsent(
+      requestedGame,
+      () => Future.sync(
+        requestedGame == HorizonGame.fh6 ? loadRoadGraph : loadFh5RoadGraph,
+      ),
+    );
     try {
-      final graph = await loadRoadGraph();
-      if (_disposed) return;
+      final graph = await pending;
+      if (_disposed || game != requestedGame) return;
+      if (identical(roadGraph, graph)) return;
       roadGraph = graph;
       navigation = NavigationState(graph);
       if (_lastReceive != null && frame.driving) {
@@ -289,13 +309,34 @@ class AppController extends ChangeNotifier {
         );
       }
     } catch (e) {
-      if (_disposed) return;
+      if (identical(_maps[requestedGame], pending)) _maps.remove(requestedGame);
+      if (_disposed || game != requestedGame) return;
       mapError = '地图加载失败：$e';
     }
     if (!_disposed) {
       notifyListeners();
-      if (roadGraph != null) unawaited(weekly.initialize(roadGraph!));
+      if (showsWeeklyContent && roadGraph != null) {
+        unawaited(weekly.initialize(roadGraph!));
+      }
     }
+  }
+
+  void selectGame(HorizonGame value) {
+    if (_disposed || !canSelectGame || value == game) return;
+    stopRecording();
+    settings.game = value;
+    _resetGameState();
+    save();
+    notifyListeners();
+  }
+
+  void _resetGameState() {
+    _resetTelemetry();
+    roadGraph = null;
+    navigation = null;
+    mapFocus = null;
+    mapError = '';
+    _mapLoaded = _loadMap(game);
   }
 
   double get displaySpeed => frame.speed * (settings.mph ? 2.236936 : 3.6);
@@ -486,7 +527,9 @@ class AppController extends ChangeNotifier {
         );
       }
       if (_disposed) return;
+      final previousGame = game;
       settings = restoredSettings;
+      if (game != previousGame) _resetGameState();
       _limiter.interrupt();
       _limiterUsable = false;
       _beforeRace = null;
@@ -568,6 +611,7 @@ class AppController extends ChangeNotifier {
     if (_limiter.update(
       incoming,
       settings.limiterCalibrations,
+      game: game,
       interrupted: !_limiterUsable,
     )) {
       save();
@@ -586,7 +630,7 @@ class AppController extends ChangeNotifier {
         if (previous != null) _applyDashboard(previous);
       }
       if (racing && settings.autoRecord && recording == null) {
-        recording = DrivingSession('udp');
+        recording = DrivingSession('udp', game: game);
         _lastSample = null;
       } else if (!racing && recording != null) {
         stopRecording();
@@ -638,7 +682,7 @@ class AppController extends ChangeNotifier {
       notifyMessage('请先连接游戏');
       return;
     }
-    recording = DrivingSession('udp');
+    recording = DrivingSession('udp', game: game);
     _lastSample = null;
     notifyListeners();
   }
@@ -659,56 +703,16 @@ class AppController extends ChangeNotifier {
     if (_disposed) return;
     stopRecording();
     _udp.stop();
-    _connected = false;
-    _connectionTimer?.cancel();
-    stopNavigation();
-    navigation?.resetLocation();
-    racing = false;
-    _beforeRace = null;
-    _detector = RaceDetector();
-    _previous = null;
-    _limiter.interrupt();
-    _limiterUsable = false;
-    _lastReceive = null;
-    _gap = false;
-    packets = 0;
-    rejected = 0;
-    frame = TelemetryFrame();
+    _resetTelemetry();
     status = '正在开启 UDP';
     notifyListeners();
     try {
-      addresses = await _udp.start(
-        settings.port,
-        (bytes) {
-          if (_disposed) return;
-          packets++;
-          _connected = true;
-          _connectionTimer?.cancel();
-          _connectionTimer = Timer(const Duration(seconds: 2), () {
-            if (_disposed) return;
-            _connected = false;
-            status = '数据中断 · 暂停或回溯待判断';
-            _tick();
-            notifyListeners();
-          });
-          try {
-            status = '实验协议 · 正在接收';
-            ingest(decodePacket(bytes), notify: false);
-            // Publish once, including connection changes for stale packets.
-            notifyListeners();
-          } catch (_) {
-            rejected++;
-            status = '数据格式待校准';
-            notifyListeners();
-          }
-        },
-        (error) {
-          _connected = false;
-          _connectionTimer?.cancel();
-          status = error;
-          notifyListeners();
-        },
-      );
+      addresses = await _udp.start(settings.port, _receivePacket, (error) {
+        _connected = false;
+        _connectionTimer?.cancel();
+        status = error;
+        notifyListeners();
+      });
       if (_disposed) {
         _udp.stop();
         return;
@@ -720,6 +724,56 @@ class AppController extends ChangeNotifier {
       notifyMessage(error.toString());
     }
     if (!_disposed) notifyListeners();
+  }
+
+  void _resetTelemetry() {
+    _connected = false;
+    _connectionTimer?.cancel();
+    _gainTimer?.cancel();
+    _messageTimer?.cancel();
+    gain = false;
+    message = '';
+    destination = null;
+    navigation?.stop();
+    navigation?.resetLocation();
+    racing = false;
+    final previous = _beforeRace;
+    _beforeRace = null;
+    if (previous != null) _applyDashboard(previous);
+    _detector = RaceDetector();
+    _previous = null;
+    _limiter.interrupt();
+    _limiterUsable = false;
+    _lastReceive = null;
+    _lastCheckpoint = null;
+    _gap = false;
+    packets = 0;
+    rejected = 0;
+    frame = TelemetryFrame();
+    status = '等待游戏数据';
+  }
+
+  void _receivePacket(Uint8List bytes) {
+    if (_disposed) return;
+    packets++;
+    _connected = true;
+    _connectionTimer?.cancel();
+    _connectionTimer = Timer(const Duration(seconds: 2), () {
+      if (_disposed) return;
+      _connected = false;
+      status = '数据中断 · 暂停或回溯待判断';
+      _tick();
+      notifyListeners();
+    });
+    try {
+      status = '实验协议 · 正在接收';
+      ingest(decodePacket(bytes, game: game), notify: false);
+    } catch (_) {
+      rejected++;
+      status = '数据格式待校准';
+    }
+    // Publish once, including connection changes for stale packets.
+    notifyListeners();
   }
 
   @override

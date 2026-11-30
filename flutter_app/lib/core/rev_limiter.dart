@@ -1,3 +1,4 @@
+import 'horizon_game.dart';
 import 'telemetry.dart';
 
 /// Adapted from 23sigma/forza-wheel-leds (MIT), with interruption and
@@ -14,12 +15,15 @@ Map<String, LimiterCalibration> readLimiterCalibrations(Object? value) {
     throw const FormatException('Invalid limiter calibrations');
   }
   final result = <String, LimiterCalibration>{};
+  final vehicleKey = RegExp(
+    r'^(?:fh5:)?([1-9][0-9]{0,9}):(0|[1-9][0-9]{0,4})$',
+  );
   for (final entry in value.entries) {
     final key = entry.key;
     final v = entry.value;
-    if (key is! String ||
-        !RegExp(r'^[1-9][0-9]{0,9}:(0|[1-9][0-9]{0,4})$').hasMatch(key) ||
-        int.parse(key.split(':').first) > 2147483647 ||
+    final match = key is String ? vehicleKey.firstMatch(key) : null;
+    if (match == null ||
+        int.parse(match[1]!) > 2147483647 ||
         v is! Map ||
         v.length != 2 ||
         !v.containsKey('rpm') ||
@@ -39,9 +43,11 @@ Map<String, LimiterCalibration> readLimiterCalibrations(Object? value) {
 }
 
 bool validRpm(num value) => value.isFinite && value > 0 && value <= 60000;
-String? limiterVehicleKey(TelemetryFrame f) =>
-    f.carId > 0 && f.carId <= 2147483647 && f.pi >= 0 && f.pi <= 99999
-    ? '${f.carId}:${f.pi}'
+String? limiterVehicleKey(
+  TelemetryFrame f, {
+  HorizonGame game = HorizonGame.fh6,
+}) => f.carId > 0 && f.carId <= 2147483647 && f.pi >= 0 && f.pi <= 99999
+    ? '${game == HorizonGame.fh5 ? 'fh5:' : ''}${f.carId}:${f.pi}'
     : null;
 
 class LimiterSnapshot {
@@ -77,8 +83,9 @@ class RevLimiterLearner {
     TelemetryFrame f,
     Map<String, LimiterCalibration> saved, {
     bool interrupted = false,
+    HorizonGame game = HorizonGame.fh6,
   }) {
-    final key = limiterVehicleKey(f);
+    final key = limiterVehicleKey(f, game: game);
     if (key != _key) {
       interrupt();
       _key = key;
@@ -152,8 +159,9 @@ class RevLimiterLearner {
     TelemetryFrame f,
     Map<String, LimiterCalibration> saved, {
     required bool available,
+    HorizonGame game = HorizonGame.fh6,
   }) {
-    final key = limiterVehicleKey(f);
+    final key = limiterVehicleKey(f, game: game);
     final candidate = saved[key];
     final calibration =
         candidate != null &&

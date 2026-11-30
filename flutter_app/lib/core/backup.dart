@@ -19,6 +19,14 @@ Map<String, dynamic> parseUserBackup(String text) {
     );
   }
   final settings = value['settings'] as Map<String, dynamic>;
+  void checkGame(Map<String, dynamic> entry) {
+    if (entry.containsKey('game') &&
+        !const ['fh5', 'fh6'].contains(entry['game'])) {
+      throw const FormatException('Invalid game');
+    }
+  }
+
+  checkGame(settings);
   validateCustomSettings(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
   for (final key in [
@@ -72,6 +80,7 @@ Map<String, dynamic> parseUserBackup(String text) {
         session['samples'] is! List) {
       throw const FormatException('Invalid recording');
     }
+    checkGame(session);
     date(session['started']);
     if (session['ended'] != null) date(session['ended']);
     for (final key in ['rewinds', 'interruptions', 'finalPosition']) {

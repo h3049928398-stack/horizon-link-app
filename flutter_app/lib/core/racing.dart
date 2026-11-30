@@ -1,3 +1,4 @@
+import 'horizon_game.dart';
 import 'telemetry.dart';
 
 class RaceDetector {
@@ -152,15 +153,20 @@ class Sample {
 
 class DrivingSession {
   final String id, source;
+  final HorizonGame game;
   final DateTime started;
   DateTime? ended;
   int? finalPosition;
   int rewinds = 0, interruptions = 0;
   int _segment = 0;
   final List<Sample> samples = [];
-  DrivingSession(this.source, {String? id, DateTime? started})
-    : id = id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      started = started ?? DateTime.now();
+  DrivingSession(
+    this.source, {
+    String? id,
+    DateTime? started,
+    this.game = HorizonGame.fh6,
+  }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+       started = started ?? DateTime.now();
   List<Sample> get effective => samples.where((s) => !s.superseded).toList();
   void rewindTo(TelemetryFrame f) {
     _segment = (samples.isEmpty ? _segment : samples.last.segment) + 1;
@@ -199,6 +205,7 @@ class DrivingSession {
   Map<String, dynamic> toJson() => {
     'id': id,
     'source': source,
+    if (game == HorizonGame.fh5) 'game': game.name,
     'started': started.toIso8601String(),
     'ended': ended?.toIso8601String(),
     'finalPosition': finalPosition,
@@ -211,6 +218,7 @@ class DrivingSession {
       j['source'] ?? 'unknown',
       id: j['id'],
       started: DateTime.tryParse(j['started'] ?? ''),
+      game: HorizonGame.fromJson(j['game']),
     );
     s.ended = DateTime.tryParse(j['ended'] ?? '');
     s.finalPosition = j['finalPosition'];
