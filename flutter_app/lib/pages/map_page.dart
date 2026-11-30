@@ -64,10 +64,17 @@ const _fh5PlaceCategories = [
 ];
 
 // Shared vector symbols for map pins, result lists and selection cards.
-void _paintPlaceSymbol(Canvas canvas, String category, Color color) {
+void _paintPlaceSymbol(
+  Canvas canvas,
+  String category,
+  Color color,
+  HorizonGame game,
+) {
   switch (category) {
     case '广告牌':
       _paintBillboard(canvas, color);
+    case '地标' when game == HorizonGame.fh5:
+      _paintMexicoPyramid(canvas);
     case '地标':
       _paintTokyoTower(canvas, color);
     case '吉祥物':
@@ -152,6 +159,51 @@ void _paintTokyoTower(Canvas canvas, Color color) {
   );
 }
 
+// A stepped pyramid with a central stairway, inspired by Teotihuacan.
+final _pyramid = Path()
+  ..moveTo(-10, 7.5)
+  ..lineTo(-10, 4)
+  ..lineTo(-7.5, 4)
+  ..lineTo(-7.5, 0)
+  ..lineTo(-5.5, 0)
+  ..lineTo(-5.5, -4)
+  ..lineTo(-3.5, -4)
+  ..lineTo(-3.5, -7.5)
+  ..lineTo(3.5, -7.5)
+  ..lineTo(3.5, -4)
+  ..lineTo(5.5, -4)
+  ..lineTo(5.5, 0)
+  ..lineTo(7.5, 0)
+  ..lineTo(7.5, 4)
+  ..lineTo(10, 4)
+  ..lineTo(10, 7.5)
+  ..close();
+
+final _pyramidStairs = Path()
+  ..moveTo(-3.2, 7.5)
+  ..lineTo(-1.1, -4)
+  ..lineTo(1.1, -4)
+  ..lineTo(3.2, 7.5)
+  ..close();
+
+void _paintMexicoPyramid(Canvas canvas) {
+  canvas.drawPath(_pyramid, Paint()..color = const Color(0xffffd38c));
+  final terrace = Paint()
+    ..color = const Color(0xffbe7946)
+    ..strokeWidth = 1.1;
+  canvas.drawLine(const Offset(-5.5, 1.1), const Offset(5.5, 1.1), terrace);
+  canvas.drawLine(const Offset(-7.5, 5.1), const Offset(7.5, 5.1), terrace);
+  canvas.drawPath(_pyramidStairs, Paint()..color = const Color(0xffa24d32));
+  canvas.drawPath(
+    _pyramid,
+    Paint()
+      ..color = const Color(0xff704530)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeJoin = StrokeJoin.round,
+  );
+}
+
 void _paintDango(Canvas canvas, Color color) {
   canvas.drawLine(
     const Offset(-4.8, -9.5),
@@ -186,10 +238,12 @@ void _paintDango(Canvas canvas, Color color) {
 
 class _PlaceCategoryIcon extends StatelessWidget {
   final String category;
+  final HorizonGame game;
   final Color color;
   final double size;
   const _PlaceCategoryIcon(
     this.category, {
+    required this.game,
     required this.color,
     this.size = 24,
   });
@@ -199,7 +253,9 @@ class _PlaceCategoryIcon extends StatelessWidget {
       ? SizedBox(
           width: size,
           height: size,
-          child: CustomPaint(painter: _PlaceSymbolPainter(category, color)),
+          child: CustomPaint(
+            painter: _PlaceSymbolPainter(category, color, game),
+          ),
         )
       : Icon(_placeIcon(category), color: color, size: size);
 }
@@ -207,19 +263,20 @@ class _PlaceCategoryIcon extends StatelessWidget {
 class _PlaceSymbolPainter extends CustomPainter {
   final String category;
   final Color color;
-  const _PlaceSymbolPainter(this.category, this.color);
+  final HorizonGame game;
+  const _PlaceSymbolPainter(this.category, this.color, this.game);
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(math.min(size.width, size.height) / 22);
-    _paintPlaceSymbol(canvas, category, color);
+    _paintPlaceSymbol(canvas, category, color, game);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _PlaceSymbolPainter old) =>
-      old.color != color || old.category != category;
+      old.color != color || old.category != category || old.game != game;
 }
 
 class _PlaceMarker {
@@ -283,7 +340,8 @@ class _MapPageState extends State<MapPage>
   bool results = false, roads = true, follow = true;
   final transform = TransformationController();
   final _resultsGroup = Object();
-  late final _pins = _MapPinAtlas(() {
+  // AppShell keys each map page by game, including its cached marker artwork.
+  late final _pins = _MapPinAtlas(widget.app.game, () {
     if (mounted) setState(() {});
   });
   final _markerCache = _MapMarkerCache();
@@ -479,6 +537,7 @@ class _MapPageState extends State<MapPage>
                             key: ValueKey('place-filter-$c'),
                             secondary: _PlaceCategoryIcon(
                               c,
+                              game: widget.app.game,
                               color: context.appAccent,
                             ),
                             title: Text('${context.tr(c)} · ${counts[c] ?? 0}'),
@@ -629,6 +688,7 @@ class _MapPageState extends State<MapPage>
                 (p) => ListTile(
                   leading: _PlaceCategoryIcon(
                     p.category,
+                    game: widget.app.game,
                     color: context.appAccent,
                   ),
                   title: LText(widget.app.placeName(p)),
@@ -1252,6 +1312,7 @@ class _MapPageState extends State<MapPage>
                                   dense: true,
                                   leading: _PlaceCategoryIcon(
                                     p.category,
+                                    game: app.game,
                                     color: context.appAccent,
                                     size: 20,
                                   ),
@@ -1357,6 +1418,7 @@ class _MapPageState extends State<MapPage>
                             children: [
                               _PlaceCategoryIcon(
                                 selected!.category,
+                                game: app.game,
                                 color: context.appAccent,
                               ),
                               const SizedBox(width: 10),
@@ -1714,7 +1776,8 @@ class _MapOverlayPainter extends CustomPainter {
 
 // Finite category atlas: layout each glyph once, reuse on every map frame.
 class _MapPinAtlas {
-  _MapPinAtlas(this.onReady);
+  _MapPinAtlas(this.game, this.onReady);
+  final HorizonGame game;
   final VoidCallback onReady;
   final _pictures = <(IconData, Color), ui.Picture>{};
   final _images = <(IconData, Color), ui.Image>{};
@@ -1781,7 +1844,7 @@ class _MapPinAtlas {
       if (symbolCategory != null) {
         c.save();
         c.translate(0, -21);
-        _paintPlaceSymbol(c, symbolCategory, color);
+        _paintPlaceSymbol(c, symbolCategory, color, game);
         c.restore();
       } else {
         final glyph = TextPainter(
