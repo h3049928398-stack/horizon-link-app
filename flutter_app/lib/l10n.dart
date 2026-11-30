@@ -259,7 +259,6 @@ const _english = <String, String>{
   "FH5：设置 → 抬头显示与游戏 → 数据输出": "FH5: Settings → HUD and Gameplay → Data Out",
   "墨西哥 · UDP 定位": "Mexico · UDP positioning",
   "墨西哥 · 四季原始地图\n24,498 个道路节点 · 47,725 条有向路段\n50,430 条允许通行的路段连接": "Mexico · Original maps for four seasons\n24,498 road nodes · 47,725 directed road segments\n50,430 permitted road transitions",
-  "261 个赛道几何起点来自墨西哥主地图的游戏文件，赛事触发点待实测。": "261 track geometry starts come from the Mexico game files. Event activation points remain unverified.",
   "游戏赛道几何起点": "Game track geometry start",
   "查看游戏公开地图": "View the published game map",
   "攻略内容在小黑盒原站展示，版权归原作者所有。当前尚未接入本周真实季节赛事数据。": "Guides are displayed on the original Xiaoheihe site and belong to their creators. Live weekly seasonal events are not connected yet.",
@@ -286,6 +285,7 @@ const _english = <String, String>{
   "全部": "All",
   "赛事": "Events",
   "广告牌": "Bonus boards",
+  "快速旅行广告牌": "Fast travel boards",
   "吉祥物": "Mascots",
   "地标": "Landmarks",
   "特技": "PR stunts",
@@ -396,6 +396,7 @@ const _english = <String, String>{
   "开源许可": "Open-source licenses",
 };
 const _templateCopy = <String, String>{
+  "另有 {0} 个地点来自 Guides4Gamers，通过道路图像对齐换算坐标。261 个赛道几何起点来自游戏文件。地点坐标和赛事触发点待实测。": "{0} places are from Guides4Gamers, with coordinates aligned to road imagery. The 261 track geometry starts are from the game files. Place coordinates and event activation points await in-game verification.",
   "已确认第 {0} 名": "Confirmed P{0}",
   "{0} 个采样 · 回溯分段 {1} 次": "{0} samples · {1} rewind segments",
   "浏览 {0} 个地点": "Browse {0} places",

@@ -18,7 +18,7 @@ FH5 当前接受 324 字节小端 Dash。偏移 `232–243` 跳过，`PositionX/
 
 四张 2048 × 2048 底图来自 `UI/Textures/Data_Bound/Map_Hendrix_{季节}.zip`。将拼接图与游戏概览层对比，各季平均通道误差为 2.508–2.827 / 255。1024 单位地图投影为 `u = 598.127 + 0.044417 × X`、`v = 563.950 − 0.044417 × Z`，以铺装道路影像拟合。实时位置、选点、路线、道路层及回放共用该投影，寻路使用游戏三维坐标。真实游戏车辆位置、Yaw 和底图的偏差待核对。
 
-从 `OpenWorld/hendrix/AITracks/Route*.nav` 读出 261 个赛道几何起点，可按 Route ID 搜索或在「赛道」分类显示。普通全图优先显示道路，底部「浏览 261 个地点」可打开赛道列表。赛道几何起点的实际赛事触发位置待核对。范围为墨西哥主地图，Hot Wheels、Rally Adventure 及 FH5 收藏品和每周清单尚未接入。
+从 `OpenWorld/hendrix/AITracks/Route*.nav` 读出 261 个赛道几何起点，可按 Route ID 搜索或在「赛道」分类显示。实际赛事触发位置待核对。Hot Wheels 与 Rally Adventure 属于独立地图，本轮范围是墨西哥主地图。
 
 重建命令使用本机已有 Python 与 Pillow，输出游戏资产来源指纹和拼接检查至 `artifacts/fh5-map-extraction.json`。底图及地图数据的权利归原权利人，解析器的 MIT 声明适用于解析器源码。资产随本地开发包使用，公开分发前按发行清单核对素材范围。
 
@@ -26,6 +26,35 @@ FH5 当前接受 324 字节小端 Dash。偏移 `232–243` 跳过，`PositionX/
 python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
 ```
 
-## 本轮验证
+## 地点与分类
+
+默认「全部」显示 577 个社区地图地点，另有 261 个游戏赛道几何起点可从「赛道」分类或按 Route ID 搜索。和 FH6 共用地点图标、分类快捷选项、多选筛选、搜索列表、重叠地点选择、单点高亮和导航入口。默认显示量及类别数量都按当前墨西哥数据计算。
+
+| 地点 | 数量 |
+| --- | ---: |
+| 经验广告牌 | 200 |
+| 快速旅行广告牌 | 50 |
+| 车房宝物 | 14 |
+| 房屋 | 7 |
+| 地标 | 56 |
+| 嘉年华 | 6 |
+| 壁画拍照点 | 7 |
+| 赛事、展示赛、故事、探险及竞技场入口 | 115 |
+| 测速照相、测速区间、危险标志、漂移区间及开拓者特技 | 122 |
+
+坐标和类别来自 Guides4Gamers 的墨西哥地图（119，版本 3，8192 × 4608）。用本机 `Hendrix_00.nav` 的铺装路和高速公路拟合该图坐标，再转换成游戏 X/Z。高度来自附近路网节点的估计。14 个车房宝物标记与本机 `Hendrix.track` 中最近的车房外观模型相距 2.4–34.3 米。导入保留各地点来源及验证状态，尚无实车测量。部分越野地点远离路网，应用沿用原有道路寻路规则。游戏官方成就页确认墨西哥的 250 块广告牌、14 个车房宝物和 7 栋玩家房屋。[社区地图](https://guides4gamers.com/forza-horizon-5/maps/mexico/) · [Forza 官方成就](https://forza.net/fh5achievements)
+
+匹配本机 `EN.zip`、`CHS.zip` 中的地标、赛事、房屋及特技名称。广告牌按奖励和编号命名，车房宝物保留车型，壁画与少数缺少对应词条的地标补充中文名称。历届季节宝箱、任务内目标、开拓者终点和临时杂项保留在导入审计结果中。
+
+如需重建，保存公开地图的 JSON 后执行下面命令。生成的 `community_places.json` 和赛道几何 `places.json` 独立，重提路网和赛道时保留已导入的社区地点。App 直接读取随包文件。导入审计为 `artifacts/fh5-place-import.json`。
+
+```powershell
+Invoke-WebRequest -Uri 'https://guides4gamers.com/json/map.2.0.php?id=119' -OutFile 'artifacts/fh5-g4g-mexico.json'
+python scripts/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
+```
+
+## 验证
 
 Flutter 全量 300 项、Dart 静态分析和 984 字形审计通过。回归涵盖 FH5 固定字节偏移、本机 UDP 回环、地图包加载和道路寻路、三页同步、iOS 控件回调模拟、旧备份及回放。ARM64 调试 APK 已构建，包内 15 个地图文件与源码逐字节一致。ADB 未发现安卓设备。本机未运行 iPhone 构建或从 FH5 游戏采集 UDP。赛时切换、实际驾驶定位和设备横竖屏待真机验收。
+
+地点分类加入后复跑 301 项 Flutter 全量回归、Dart 分析和 1139 字形审计。检查了默认总览数量、地点类别、多选后跨中英文搜索及选点卡片。ARM64 调试 APK 已重建并核对 16 个地图文件及中文字库，包内包含全部 577 个社区地点。实际设备地图展示仍待验收。

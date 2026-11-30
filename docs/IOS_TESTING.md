@@ -124,3 +124,7 @@ Windows 可使用 [Sideloadly 官方站点](https://sideloadly.io/) 提供的工
 ## FH6/FH5 选择与地图（2026-11-30）
 
 Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻略共享选中游戏。用包含第 96 节改动的 iPhone 包检查三个顶栏居中、原生点击与 VoiceOver、降低透明度后的回退、FH5 四季地图及实际 LAN UDP。Windows 枚举到 iPhone，本机无 Xcode，尚未生成 IPA 或装机。[FH5 专项](FH5_SUPPORT.md)
+
+## FH5 墨西哥地点分类（2026-11-30）
+
+在 iPhone 上选择 FH5，检查默认的 577 个地点、分类计数、UIKit 多选与应用、双语搜索和单点高亮。用车房宝物、房屋和越野地点检查导航入口及说明。关闭「降低透明度」时检查原生选项，开启后检查 Flutter 回退。地点来源见 [FH5 专项](FH5_SUPPORT.md)。

@@ -49,8 +49,8 @@ class MapPlace {
     ),
     quality: j['quality'] ?? 'community',
     note: j['note'] ?? '社区坐标 · 待游戏实测',
-    nameZh: names?['zh'] as String?,
-    nameEn: names?['en'] as String?,
+    nameZh: (names?['zh'] ?? j['nameZh']) as String?,
+    nameEn: (names?['en'] ?? j['nameEn']) as String?,
   );
 }
 
@@ -144,14 +144,20 @@ class RoadGraph {
       [
         '$base/navgraph.json',
         '$base/places.json',
-        if (game == HorizonGame.fh6) '$base/place_names.json',
+        game == HorizonGame.fh6
+            ? '$base/place_names.json'
+            : '$base/community_places.json',
       ].map(rootBundle.loadString),
     );
-    return compute(fromAssetTexts, texts, debugLabel: 'offline-road-graph');
+    return compute(_fromAssetTexts, (
+      texts,
+      game,
+    ), debugLabel: 'offline-road-graph');
   }
 
   /// Decode and build the spatial index together, away from the UI isolate.
-  static RoadGraph fromAssetTexts(List<String> texts) {
+  static RoadGraph _fromAssetTexts((List<String>, HorizonGame) assets) {
+    final (texts, game) = assets;
     final j = jsonDecode(texts[0]) as Map<String, dynamic>;
     final pts = (j['points'] as List)
         .map(
@@ -178,20 +184,24 @@ class RoadGraph {
     for (final t in j['transitions']) {
       adjacency[t[0]].add(t[1]);
     }
-    final names = texts.length < 3
-        ? const <String, dynamic>{}
-        : (jsonDecode(texts[2]) as Map<String, dynamic>)['names']
-              as Map<String, dynamic>;
-    final places = (jsonDecode(texts[1]) as List)
-        .map(
-          (p) => MapPlace.fromJson(
-            Map<String, dynamic>.from(p),
-            names[p['id']] == null
-                ? null
-                : Map<String, dynamic>.from(names[p['id']]),
-          ),
-        )
-        .toList();
+    final extra = jsonDecode(texts[2]);
+    final names = game == HorizonGame.fh6
+        ? extra['names'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final places =
+        [
+              ...jsonDecode(texts[1]) as List,
+              if (game == HorizonGame.fh5) ...extra as List,
+            ]
+            .map(
+              (p) => MapPlace.fromJson(
+                Map<String, dynamic>.from(p),
+                names[p['id']] == null
+                    ? null
+                    : Map<String, dynamic>.from(names[p['id']]),
+              ),
+            )
+            .toList();
     return RoadGraph(
       pts,
       segs,

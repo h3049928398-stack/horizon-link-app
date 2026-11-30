@@ -80,7 +80,34 @@ void main() {
         graph.next.fold<int>(0, (length, list) => length + list.length),
         50430,
       );
-      expect(graph.places.length, 261);
+      expect(graph.places, hasLength(838));
+      expect(graph.places.map((p) => p.id).toSet(), hasLength(838));
+      expect(
+        graph.places.where((p) => p.quality == 'route_geometry'),
+        hasLength(261),
+      );
+      final community = graph.places.where((p) => p.quality == 'community');
+      final counts = <String, int>{};
+      for (final place in community) {
+        counts.update(place.category, (n) => n + 1, ifAbsent: () => 1);
+        final pixel = MapProjection.fh5.toMap(place.point.x, place.point.z);
+        expect(pixel.dx, inInclusiveRange(0, 1024));
+        expect(pixel.dy, inInclusiveRange(0, 1024));
+      }
+      expect(counts, {
+        '赛事': 115,
+        '嘉年华': 6,
+        '广告牌': 200,
+        '特技': 122,
+        '快速旅行广告牌': 50,
+        '房屋': 7,
+        '车房宝物': 14,
+        '地标': 56,
+        '拍照点': 7,
+      });
+      final house = community.singleWhere((p) => p.name == 'Casa Bella');
+      expect(house.matchesName('美丽别墅'), isTrue);
+      expect(house.displayName('en'), 'Casa Bella');
       final start = graph.nearby(graph.points.first).first;
       final goal = graph.places.singleWhere((p) => p.id == 'Route101');
       final route = graph.route(start, goal.point)!;
@@ -120,6 +147,60 @@ void main() {
     app.selectGame(HorizonGame.fh6);
     await app.mapLoaded;
     expect(app.roadGraph, same(japan));
+  });
+
+  testWidgets('FH5 map shows the shared category and selection workflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final graph = (await tester.runAsync(RoadGraph.loadFh5))!;
+    final app = AppController(
+      persist: false,
+      tick: false,
+      loadFh5RoadGraph: () async => graph,
+    );
+    addTearDown(app.dispose);
+    app.selectGame(HorizonGame.fh5);
+    await app.mapLoaded;
+    await tester.pumpWidget(HorizonApp(controller: app));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('地图'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('浏览 577 个地点'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('map-place-filters')));
+    await tester.pumpAndSettle();
+    expect(find.text('广告牌 · 200'), findsOneWidget);
+    expect(find.text('快速旅行广告牌 · 50'), findsOneWidget);
+    expect(find.text('车房宝物 · 14'), findsOneWidget);
+    await tester.tap(find.text('清空'));
+    await tester.pumpAndSettle();
+    final houses = find.byKey(const ValueKey('place-filter-房屋'));
+    await tester.ensureVisible(houses);
+    await tester.pumpAndSettle();
+    await tester.tap(houses);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(houses).value, isTrue);
+    await tester.tap(find.byKey(const ValueKey('apply-place-filters')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Casa Bella');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('美丽别墅'));
+    await tester.pumpAndSettle();
+    expect(find.text('导航到这里'), findsOneWidget);
+    expect(find.text('社区坐标 · 待游戏实测'), findsOneWidget);
+    await tester.tap(find.byTooltip('取消选点'));
+    await tester.pumpAndSettle();
+    expect(find.text('筛选地点 (1)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test(

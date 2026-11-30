@@ -19,6 +19,7 @@ IconData _placeIcon(String category) => switch (category) {
   '本周活动' || '上期活动' => Icons.event_available_rounded,
   '赛事' => Icons.flag_rounded,
   '广告牌' => Icons.ad_units_rounded,
+  '快速旅行广告牌' => Icons.bolt_rounded,
   '吉祥物' => Icons.pets_rounded,
   '地标' => Icons.landscape_rounded,
   '特技' => Icons.speed_rounded,
@@ -46,6 +47,19 @@ const _placeCategories = [
   '拍照点',
   '车聚',
   '其他',
+  '赛道',
+];
+
+const _fh5PlaceCategories = [
+  '赛事',
+  '广告牌',
+  '快速旅行广告牌',
+  '地标',
+  '车房宝物',
+  '特技',
+  '房屋',
+  '嘉年华',
+  '拍照点',
   '赛道',
 ];
 
@@ -297,7 +311,7 @@ class _MapPageState extends State<MapPage>
   bool _wasNavigating = false;
   bool get _mexico => widget.app.game == HorizonGame.fh5;
   List<String> get _availableCategories =>
-      _mexico ? const ['赛道'] : _placeCategories;
+      _mexico ? _fh5PlaceCategories : _placeCategories;
   MapProjection get _projection => MapProjection.forGame(widget.app.game);
   bool get _navigating => widget.app.navigation?.route != null;
   bool get _canReturn =>
@@ -419,7 +433,7 @@ class _MapPageState extends State<MapPage>
     }
     var draft = {...?_categories};
     if (_categories == null) {
-      draft = _availableCategories.where((c) => _mexico || c != '赛道').toSet();
+      draft = _availableCategories.where((c) => c != '赛道').toSet();
     }
     final applied = await showModalBottomSheet<Set<String>>(
       context: context,
@@ -632,6 +646,11 @@ class _MapPageState extends State<MapPage>
   }
 
   void _information() {
+    final communityCount =
+        widget.app.roadGraph?.places
+            .where((p) => p.quality == 'community')
+            .length ??
+        0;
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -656,8 +675,8 @@ class _MapPageState extends State<MapPage>
               const SizedBox(height: 14),
               LText(
                 _mexico
-                    ? '261 个赛道几何起点来自墨西哥主地图的游戏文件，赛事触发点待实测。'
-                    : '170 个赛道几何起点来自游戏文件，尚未核对赛事触发点。另有 ${widget.app.roadGraph?.places.where((p) => p.quality == "community").length ?? 0} 个公开地图地点，包含赛事与收藏品，来源为 Forza Horizon Hub 等社区地图；坐标和邻近道路高度尚待游戏实测。',
+                    ? '另有 $communityCount 个地点来自 Guides4Gamers，通过道路图像对齐换算坐标。261 个赛道几何起点来自游戏文件。地点坐标和赛事触发点待实测。'
+                    : '170 个赛道几何起点来自游戏文件，尚未核对赛事触发点。另有 $communityCount 个公开地图地点，包含赛事与收藏品，来源为 Forza Horizon Hub 等社区地图；坐标和邻近道路高度尚待游戏实测。',
                 style: TextStyle(color: context.appMuted, height: 1.7),
               ),
               const SizedBox(height: 12),
@@ -754,7 +773,7 @@ class _MapPageState extends State<MapPage>
           .where(
             (p) =>
                 (_categories?.contains(p.category) ??
-                    (_mexico || p.category != '赛道' || query.isNotEmpty)) &&
+                    (p.category != '赛道' || query.isNotEmpty)) &&
                 p.matchesName(query),
           )
           .toList();
@@ -772,9 +791,9 @@ class _MapPageState extends State<MapPage>
           _places.add(_focusedWeekly!);
         }
       }
-      _markers = _mexico && _categories == null && query.isEmpty
-          ? const []
-          : _places.map((place) => _PlaceMarker(place, _projection)).toList();
+      _markers = _places
+          .map((place) => _PlaceMarker(place, _projection))
+          .toList();
     }
     final places = _places;
     // The selected pin is drawn by the overlay. Hide other pins from both
@@ -1241,8 +1260,16 @@ class _MapPageState extends State<MapPage>
                                     maxLines: 2,
                                     style: const TextStyle(fontSize: 12),
                                   ),
-                                  subtitle: LText(
-                                    '${n?.location == null ? '' : '直线 ${mapDistance(p.point.distance(n!.location!))} · '}${p.quality == 'community' ? '社区坐标 · 待实测' : '游戏赛道几何'}',
+                                  subtitle: Text(
+                                    [
+                                      if (n?.location case final location?)
+                                        '${context.tr('直线 ')}${mapDistance(p.point.distance(location))}',
+                                      context.tr(
+                                        p.quality == 'community'
+                                            ? '社区坐标 · 待实测'
+                                            : '游戏赛道几何',
+                                      ),
+                                    ].join(' · '),
                                     style: TextStyle(
                                       fontSize: 9,
                                       color: context.appMuted,
@@ -1498,6 +1525,7 @@ Color _placeColor(String category) => switch (category) {
   '本周活动' || '上期活动' => const Color(0xff65d8ff),
   '赛事' || '赛道' => const Color(0xffeeeede),
   '广告牌' => const Color(0xffffb05e),
+  '快速旅行广告牌' => const Color(0xff90b9ff),
   '吉祥物' => const Color(0xfff38bcc),
   '地标' => const Color(0xff7edbd1),
   '车房宝物' || '秘藏座驾' => const Color(0xffffd66d),
