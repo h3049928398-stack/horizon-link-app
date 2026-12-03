@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'horizon_game.dart';
+import 'map_projection.dart';
 import 'road_graph.dart';
 import 'web_navigation.dart';
 
@@ -104,7 +106,11 @@ class WeeklyContent {
     return past.isEmpty ? null : past.first;
   }
 
-  factory WeeklyContent.parse(String text, RoadGraph graph) {
+  factory WeeklyContent.parse(
+    String text,
+    RoadGraph graph, {
+    HorizonGame game = HorizonGame.fh6,
+  }) {
     if (utf8.encode(text).length > weeklyMaxBytes) {
       throw const FormatException('Weekly content too large');
     }
@@ -114,7 +120,13 @@ class WeeklyContent {
         (j['revision'] < 1 || j['revision'] > 2147483647)) {
       throw const FormatException('Unsupported schema or revision');
     }
-    final guideUrl = parseWeeklyGuideUrl(j['guideUrl']);
+    final declaredGame = j['game'];
+    if (declaredGame != game.name &&
+        !(declaredGame == null && game == HorizonGame.fh6)) {
+      throw const FormatException('Weekly content belongs to another game');
+    }
+    final guideUrl = parseWeeklyGuideUrl(j['guideUrl'], game: game);
+    final projection = MapProjection.forGame(game);
     final ids = <String>{};
     String id(dynamic value) {
       final s = _text(value);
@@ -158,12 +170,11 @@ class WeeklyContent {
             }
 
             point = MapPoint(number('x'), number('y'), number('z'));
-            final u = 582.896 + point.x * .046504;
-            final v = 499.376 - point.z * .046504;
-            if (u < 0 ||
-                u > 1024 ||
-                v < 0 ||
-                v > 1024 ||
+            final map = projection.toMap(point.x, point.z);
+            if (map.dx < 0 ||
+                map.dx > 1024 ||
+                map.dy < 0 ||
+                map.dy > 1024 ||
                 point.y.abs() > 10000) {
               throw const FormatException('Coordinate outside map');
             }

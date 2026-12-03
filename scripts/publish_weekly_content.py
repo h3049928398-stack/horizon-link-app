@@ -1,18 +1,26 @@
-"""Validate and prepare a weekly COS JSON object; never uploads or handles credentials."""
+"""Validate and prepare a game's weekly JSON; never uploads or handles credentials."""
 import argparse
 from datetime import datetime
 import json
 import math
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 1024 * 1024
 
 
 def validate(data):
-    places = {p['id'] for p in json.loads(
-        (ROOT / 'flutter_app/assets/map/places.json').read_text(encoding='utf-8'))}
+    game = data.get('game', 'fh6') if isinstance(data, dict) else None
+    maps = {'fh6': ('map', 582.896, 499.376, .046504),
+            'fh5': ('map_fh5', 598.127, 563.950, .044417)}
+    if not isinstance(game, str) or game not in maps:
+        raise ValueError('Unknown game for weekly content')
+    folder, u0, v0, scale = maps[game]
+    names = ('places.json', 'community_places.json') if game == 'fh5' else ('places.json',)
+    places = {p['id'] for name in names for p in json.loads(
+        (ROOT / 'flutter_app/assets' / folder / name).read_text(encoding='utf-8'))}
     seen = set()
 
     def obj(value):
@@ -56,6 +64,18 @@ def validate(data):
         raise ValueError('schemaVersion must be 1')
     if type(data.get('revision')) is not int or not 1 <= data['revision'] <= 2147483647:
         raise ValueError('revision must be a positive 32-bit integer')
+    if data.get('guideUrl') is not None:
+        guide = data['guideUrl']
+        if not isinstance(guide, str) or not 1 <= len(guide) <= 4096 or any(
+                c.isspace() or ord(c) < 32 or ord(c) == 127 for c in guide):
+            raise ValueError('Invalid guide URL')
+        parsed = urlsplit(guide)
+        host = parsed.hostname or ''
+        allowed = (host == 'xiaoheihe.cn' or host.endswith('.xiaoheihe.cn')) if game == 'fh6' else (
+            host in ('forza.net', 'www.forza.net', 'forums.forza.net', 'forzahorizonwiki.com'))
+        if (not allowed or parsed.scheme != 'https' or parsed.port not in (None, 443) or
+                parsed.username is not None or '#' in guide):
+            raise ValueError('Invalid guide URL for the specified game')
     periods = []
     for p in items(data.get('periods')):
         obj(p); ident(p.get('id')); name(p.get('name'))
@@ -81,8 +101,8 @@ def validate(data):
                     if any(type(v) not in (int, float) or not math.isfinite(v) for v in xyz):
                         raise ValueError('Coordinates must be finite numbers')
                     x, y, z = xyz
-                    if not (0 <= 582.896 + x * .046504 <= 1024 and
-                            0 <= 499.376 - z * .046504 <= 1024 and abs(y) <= 10000):
+                    if not (0 <= u0 + x * scale <= 1024 and
+                            0 <= v0 - z * scale <= 1024 and abs(y) <= 10000):
                         raise ValueError('Coordinates outside map')
                 located = place_id is not None or coordinate is not None
                 if loc.get('quality') not in (('community', 'verified') if located else ('unknown',)):
@@ -109,6 +129,8 @@ def main():
     previous_path = args.previous or (args.output if args.output and args.output.exists() else None)
     if previous_path:
         previous = json.loads(previous_path.read_text(encoding='utf-8-sig'))
+        if data.get('game', 'fh6') != previous.get('game', 'fh6'):
+            parser.error('Previous content belongs to another game')
         if data['revision'] <= previous['revision']:
             parser.error('Revision must exceed the latest published revision')
     encoded = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode('utf-8')

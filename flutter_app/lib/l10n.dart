@@ -252,9 +252,8 @@ const _english = <String, String>{
   "游戏更新与社区动态": "Game updates & community news",
   "FH6 官方地图参考": "Official FH6 map",
   "FH5 官方地图参考": "Official FH5 map",
-  "FH5 官方攻略": "Official FH5 guide",
-  "从墨西哥的新手教程开始，了解赛事与节日播放列表。":
-      "Get started in Mexico and learn about events and the Festival Playlist.",
+  "查看墨西哥的节日播放列表、季节赛事和每周挑战。": "Explore Mexico's Festival Playlist, seasonal events and weekly challenges.",
+  "墨西哥活动的赛事与日期按来源整理，地点详情显示坐标来源和验证状态。": "Event dates follow the playlist sources. Location details show the source and verification status.",
   "选择游戏": "Select game",
   "FH5：设置 → 抬头显示与游戏 → 数据输出": "FH5: Settings → HUD and Gameplay → Data Out",
   "墨西哥 · UDP 定位": "Mexico · UDP positioning",

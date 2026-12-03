@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'core/telemetry.dart';
 import 'core/rev_limiter.dart';
@@ -179,7 +180,6 @@ class AppController extends ChangeNotifier {
 
   AppSettings settings = AppSettings();
   HorizonGame get game => settings.game;
-  bool get showsWeeklyContent => game == HorizonGame.fh6;
   bool get canSelectGame => !_dataMutation && (ready || !persist);
   final language = ValueNotifier<String>('zh');
   final appearance = ValueNotifier<AppAppearance>(AppAppearance.dark);
@@ -205,14 +205,18 @@ class AppController extends ChangeNotifier {
   RoadGraph? roadGraph;
   NavigationState? navigation;
   String mapError = '';
-  final WeeklyContentService weekly;
+  final WeeklyContentService _fh6Weekly, _fh5Weekly;
+  WeeklyContentService get weekly =>
+      game == HorizonGame.fh6 ? _fh6Weekly : _fh5Weekly;
   ({int serial, MapPlace place})? mapFocus;
   int _focusSerial = 0;
-  String get guideUrl => showsWeeklyContent
-      ? weekly.content?.guideUrl ?? AppSettings.guideWebsiteUrl
-      : 'https://forza.net/news/forza-horizon-5-first-drive';
+  String get guideUrl =>
+      weekly.content?.guideUrl ??
+      switch (game) {
+        HorizonGame.fh6 => AppSettings.guideWebsiteUrl,
+        HorizonGame.fh5 => 'https://forza.net/news/forza-horizon-5-first-drive',
+      };
   void focusWeeklyPlace(MapPlace place) {
-    if (!showsWeeklyContent) return;
     mapFocus = (serial: ++_focusSerial, place: place);
     notifyListeners();
   }
@@ -245,12 +249,23 @@ class AppController extends ChangeNotifier {
     this.persist = true,
     bool tick = true,
     WeeklyContentService? weekly,
+    WeeklyContentService? fh5Weekly,
     this.readData = storage.readSaved,
     this.writeData = storage.writeSaved,
     this.loadRoadGraph = RoadGraph.load,
     this.loadFh5RoadGraph = RoadGraph.loadFh5,
-  }) : weekly = weekly ?? WeeklyContentService(persist: persist) {
-    this.weekly.addListener(_weeklyChanged);
+  }) : _fh6Weekly = weekly ?? WeeklyContentService(persist: persist),
+       _fh5Weekly =
+           fh5Weekly ??
+           WeeklyContentService(
+             game: HorizonGame.fh5,
+             persist: persist,
+             readSeed: persist
+                 ? () => rootBundle.loadString('assets/weekly/fh5.json')
+                 : null,
+           ) {
+    _fh6Weekly.addListener(_weeklyChanged);
+    _fh5Weekly.addListener(_weeklyChanged);
     if (tick) {
       _ticker = Timer.periodic(
         const Duration(milliseconds: 100),
@@ -315,7 +330,7 @@ class AppController extends ChangeNotifier {
     }
     if (!_disposed) {
       notifyListeners();
-      if (showsWeeklyContent && roadGraph != null) {
+      if (roadGraph != null) {
         unawaited(weekly.initialize(roadGraph!));
       }
     }
@@ -779,8 +794,10 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    weekly.removeListener(_weeklyChanged);
-    weekly.dispose();
+    _fh6Weekly.removeListener(_weeklyChanged);
+    _fh5Weekly.removeListener(_weeklyChanged);
+    _fh6Weekly.dispose();
+    _fh5Weekly.dispose();
     _ticker?.cancel();
     _saveTimer?.cancel();
     _gainTimer?.cancel();

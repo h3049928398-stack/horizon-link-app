@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../app_controller.dart';
+import '../core/horizon_game.dart';
 import '../core/web_navigation.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/liquid_glass.dart';
@@ -36,15 +37,15 @@ class GuidesPage extends StatelessWidget {
               color: context.appAccent,
             ),
             const SizedBox(height: 21),
-            LText(
-              app.showsWeeklyContent ? '本周，开出新成绩' : 'FH5 官方攻略',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            const LText(
+              '本周，开出新成绩',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             LText(
-              app.showsWeeklyContent
+              app.game == HorizonGame.fh6
                   ? '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。'
-                  : '从墨西哥的新手教程开始，了解赛事与节日播放列表。',
+                  : '查看墨西哥的节日播放列表、季节赛事和每周挑战。',
               style: TextStyle(
                 fontSize: 12,
                 color: context.appMuted,
@@ -60,7 +61,7 @@ class GuidesPage extends StatelessWidget {
           ],
         ),
       ),
-      if (app.showsWeeklyContent) WeeklyActivities(app: app),
+      WeeklyActivities(app: app),
       const SectionLabel('我的摄影作品'),
       AppGroup(
         children: [
@@ -123,25 +124,22 @@ class GuidesPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => _open(
               context,
-              app.showsWeeklyContent
+              app.game == HorizonGame.fh6
                   ? 'https://forza.net/news/forza-horizon-6-full-map-reveal'
                   : 'https://forza.net/news/forza-horizon-5-road-to-mexico-august-update',
             ),
           ),
         ],
       ),
-      if (app.showsWeeklyContent)
-        Padding(
-          padding: EdgeInsets.only(top: 22),
-          child: LText(
-            '攻略内容在小黑盒原站展示，版权归原作者所有，已获得作者的展示允许。活动位置来源及验证状态请查看地图说明。',
-            style: TextStyle(
-              fontSize: 11,
-              color: context.appMuted,
-              height: 1.9,
-            ),
-          ),
+      Padding(
+        padding: EdgeInsets.only(top: 22),
+        child: LText(
+          app.game == HorizonGame.fh6
+              ? '攻略内容在小黑盒原站展示，版权归原作者所有，已获得作者的展示允许。活动位置来源及验证状态请查看地图说明。'
+              : '墨西哥活动的赛事与日期按来源整理，地点详情显示坐标来源和验证状态。',
+          style: TextStyle(fontSize: 11, color: context.appMuted, height: 1.9),
         ),
+      ),
     ],
   );
   Future<void> _openPhotos(BuildContext context) async {

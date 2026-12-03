@@ -844,7 +844,7 @@ class _MapPageState extends State<MapPage>
               .compareTo(b.point.distance(n.location!)),
         );
       }
-      if (app.showsWeeklyContent && _showWeekly) {
+      if (_showWeekly) {
         _places.addAll(app.weekly.mapPlaces.where((p) => p.matchesName(query)));
         if (_focusedWeekly != null &&
             !_places.any((p) => p.id == _focusedWeekly!.id)) {
@@ -1178,7 +1178,7 @@ class _MapPageState extends State<MapPage>
                         : EdgeInsets.zero,
                     child: Column(
                       children: [
-                        if (app.showsWeeklyContent) ...[
+                        ...[
                           IconButton.filledTonal(
                             key: const ValueKey('weekly-map-layer'),
                             style: mapButtonStyle,

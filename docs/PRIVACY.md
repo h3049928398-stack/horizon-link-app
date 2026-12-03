@@ -1,7 +1,7 @@
 # Horizon Link 隐私政策与使用说明
 
-- 政策版本：2026-11-24.1
-- 生效日期：2026-11-24
+- 政策版本：2026-12-03.1
+- 生效日期：2026-12-03
 - 开发者：黄家欣
 - 隐私与支持联系邮箱：h3049928398@gmail.com
 
@@ -11,11 +11,11 @@
 
 ## 二、每周内容
 
-同意后通过 HTTPS 从腾讯云 COS 请求公开活动 JSON。COS 为提供内容会接收网络 IP 地址和常规请求信息；基础设施访问日志可能按腾讯云规则处理。请求不附带遥测或设置。启动、进入相关页面或返回前台触发检查，成功检查后六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从同一服务器读取公开版本清单，在本机比较版本。
+同意后，应用通过 HTTPS 请求所选游戏的公开每周活动 JSON。正式安卓发行版的 FH6 内容由腾讯云 COS 提供，FH5 内容由 GitHub 提供。内容托管方会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
 
 ## 三、第三方网页
 
-只有主动打开攻略时才创建 WebView。小黑盒和 Forza 网站会收到网络请求，并可能按其自身政策使用 Cookie、网页存储及您主动输入的账号信息；本应用不读取密码。跨站 HTTPS 链接经确认后交由系统浏览器打开，My Forza 同样在系统浏览器打开。浏览器数据由浏览器管理。撤回同意会清除本应用 WebView 的 Cookie 和网页本地存储。
+只有主动打开攻略时才创建 WebView。小黑盒、Forza 及提供攻略链接的社区网站会收到网络请求，并可能按其自身政策使用 Cookie、网页存储及您主动输入的账号信息；本应用不读取密码。跨站 HTTPS 链接经确认后交由系统浏览器打开，My Forza 同样在系统浏览器打开。浏览器数据由浏览器管理。撤回同意会清除本应用 WebView 的 Cookie 和网页本地存储。
 
 ## 四、问题反馈
 
@@ -37,8 +37,8 @@
 
 ## Horizon Link Privacy Notice
 
-- Policy version: 2026-11-24.1
-- Effective date: 2026-11-24
+- Policy version: 2026-12-03.1
+- Effective date: 2026-12-03
 - Developer: 黄家欣
 - Privacy / support contact: h3049928398@gmail.com
 
@@ -48,11 +48,11 @@ After you agree, the app reads local IPv4 addresses to help configure the game a
 
 ### 2. Weekly content
 
-After agreement, the app requests public JSON from Tencent Cloud COS over HTTPS. COS receives the network IP address and normal request information to serve content; infrastructure access logs may be processed under Tencent Cloud's rules. No telemetry or settings are attached to these requests. Checks triggered by startup, selected pages or returning to the app are limited to once per six hours after success; manual refresh can bypass this interval. There is no cloud push or continuous polling. Tapping the version in Settings requests a separate public version list from the same server. The app compares versions on your device.
+After you agree, the app requests public weekly JSON over HTTPS for the selected game. The official Android distribution uses Tencent Cloud COS for FH6 and GitHub for FH5. The content host receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
 
 ### 3. Websites and browser
 
-WebView is created only when you choose to open a guide. Xiaoheihe and Forza websites receive network requests and may use cookies, web storage and account information you enter under their own policies. The app does not read your passwords. Other HTTPS sites require confirmation before opening in your system browser. My Forza also opens in the system browser. Browser data is managed by that browser. Withdrawing consent clears this app's WebView cookies and local web storage.
+WebView is created only when you choose to open a guide. Xiaoheihe, Forza and linked community guide websites receive network requests and may use cookies, web storage and account information you enter under their own policies. The app does not read your passwords. Other HTTPS sites require confirmation before opening in your system browser. My Forza also opens in the system browser. Browser data is managed by that browser. Withdrawing consent clears this app's WebView cookies and local web storage.
 
 ### 4. Problem reports
 

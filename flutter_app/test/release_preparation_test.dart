@@ -132,7 +132,14 @@ void main() {
         await tester.tap(find.text('English'));
         await tester.pumpAndSettle();
       }
-      await tester.ensureVisible(find.byKey(const ValueKey('decline-privacy')));
+      expect(
+        find.textContaining(en ? 'GitHub (FH5)' : 'GitHub（FH5）'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('decline-privacy')),
+        150,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('decline-privacy')));
       await tester.pumpAndSettle();

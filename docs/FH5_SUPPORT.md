@@ -1,6 +1,12 @@
 # FH5 遥测与墨西哥地图
 
-在仪表盘、地图或攻略页顶部选择 **FH5**。三个页面共用同一选择，下次打开会恢复。FH5 复用五款内置仪表、自定义仪表、录制和道路导航。地图覆盖游戏本体的墨西哥区域。攻略提供 Forza 官方入门指南和地图参考。FH6 继续使用日本地图、小黑盒攻略及其每周活动。
+在仪表盘、地图或攻略页顶部选择 **FH5**。三个页面共用同一选择，下次打开会恢复。FH5 复用五款内置仪表、自定义仪表、录制和道路导航。地图覆盖游戏本体的墨西哥区域。攻略页提供节日播放列表、Forza 指南与地图参考，和 FH6 共用每周活动界面。FH6 继续使用日本地图、小黑盒攻略及自己的每周活动。
+
+## 节日播放列表
+
+FH5 与 FH6 共用本周活动卡片、分类、手动刷新、缓存和地图定位操作。两款游戏的来源、缓存、修订与地图投影各自独立。FH5 当前活动的对应地点显示于墨西哥「本周活动」图层，过期内容可在攻略中作为上期参考阅读。
+
+随包首批资料为 FH5 第 66 系列「赛道日」春季，从 `2026-11-26 14:30 UTC` 到 `2026-12-03 14:30 UTC`。包含 7 项活动，4 个参考点，其中两项劲敌的点位对应常设赛道，实际从游戏内节日播放列表进入。资料依据官方当期公告与社区周表，地点仍待实测。官方已预告随后轮换至节日主题，第 67 系列的 2026 年当周细目另行核对后写入公开数据。[Forza 第 66 系列公告](https://forza.net/news/forza-horizon-5-horizon-track-day-2026) · [第 66 系列春季周表](https://forzahorizonwiki.com/wiki/forza-horizon-5/series-66/spring-season/) · [更新内容说明](WEEKLY_CONTENT.md)
 
 ## Data Out
 
@@ -20,7 +26,7 @@ FH5 当前接受 324 字节小端 Dash。偏移 `232–243` 跳过，`PositionX/
 
 从 `OpenWorld/hendrix/AITracks/Route*.nav` 读出 261 个赛道几何起点，可按 Route ID 搜索或在「赛道」分类显示。实际赛事触发位置待核对。Hot Wheels 与 Rally Adventure 属于独立地图，本轮范围是墨西哥主地图。
 
-重建命令使用本机已有 Python 与 Pillow，输出游戏资产来源指纹和拼接检查至 `artifacts/fh5-map-extraction.json`。底图及地图数据的权利归原权利人，解析器的 MIT 声明适用于解析器源码。资产随本地开发包使用，公开分发前按发行清单核对素材范围。
+重建命令使用本机已有 Python 与 Pillow，输出游戏资产来源指纹和拼接检查至 `artifacts/fh5-map-extraction.json`。底图及地图数据的权利归原权利人，解析器的 MIT 声明适用于解析器源码。2026-12-03，开发者确认 FH5 墨西哥底图、道路和赛道数据及社区地点的公开分发授权，随 Android `v0.4.0` 发行。[GitHub 发行记录](GITHUB_RELEASE.md)
 
 ```powershell
 python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'

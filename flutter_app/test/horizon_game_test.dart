@@ -338,11 +338,12 @@ void main() {
     await tester.pumpAndSettle();
     await tab('地图');
     expect(tester.getCenter(selector).dx, closeTo(160, .1));
-    expect(find.byKey(const ValueKey('weekly-map-layer')), findsNothing);
+    expect(find.byKey(const ValueKey('weekly-map-layer')), findsOneWidget);
     expect(find.text('墨西哥 · UDP 定位'), findsOneWidget);
     await tab('攻略');
     expect(selected(), {HorizonGame.fh5});
-    expect(find.text('FH5 官方攻略'), findsOneWidget);
+    expect(find.text('本周，开出新成绩'), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-refresh')), findsOneWidget);
     expect(app.guideUrl, contains('forza-horizon-5-first-drive'));
     await tester.tap(find.text('FH6'));
     await tester.pumpAndSettle();

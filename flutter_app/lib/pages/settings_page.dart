@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../widgets/ios_options.dart';
 
 import '../app_controller.dart';
+import '../core/horizon_game.dart';
 import '../widgets/race_dashboard_selector.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/liquid_glass.dart';
@@ -305,7 +306,7 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          if (app.showsWeeklyContent)
+                          if (app.game == HorizonGame.fh6)
                             const ConnectionTutorial()
                           else
                             const LText('FH5：设置 → 抬头显示与游戏 → 数据输出'),

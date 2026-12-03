@@ -1,21 +1,22 @@
-param([string]$DeviceId = '', [switch]$SkipBuild, [string]$WeeklyContentUrl = '', [ValidateSet('debug','profile')][string]$Mode = 'debug')
+param([string]$DeviceId = '', [switch]$SkipBuild, [string]$WeeklyContentUrl = '', [ValidateSet('debug','profile')][string]$Mode = 'debug', [string]$Fh5WeeklyContentUrl = '')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-if ($SkipBuild -and $PSBoundParameters.ContainsKey('WeeklyContentUrl')) { throw 'Changing WeeklyContentUrl requires a new build; omit -SkipBuild.' }
+if ($SkipBuild -and ($PSBoundParameters.ContainsKey('WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl'))) { throw 'Changing a weekly content URL requires a new build; omit -SkipBuild.' }
 # This is a public content URL, never a cloud credential. Keep ordinary debug
 # rebuilds connected after the initial COS setup. Explicit arguments override it.
-if (-not $PSBoundParameters.ContainsKey('WeeklyContentUrl') -and -not $SkipBuild) {
+if (-not $SkipBuild) {
     $weeklyConfiguration = Join-Path $projectRoot 'config\weekly-content.json'
     if (Test-Path -LiteralPath $weeklyConfiguration) {
-        $WeeklyContentUrl = [string](Get-Content -LiteralPath $weeklyConfiguration -Raw | ConvertFrom-Json).url
+        $weekly = Get-Content -LiteralPath $weeklyConfiguration -Raw | ConvertFrom-Json
+        if (-not $PSBoundParameters.ContainsKey('WeeklyContentUrl')) { $WeeklyContentUrl = [string]$weekly.url }
+        if (-not $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl')) { $Fh5WeeklyContentUrl = [string]$weekly.fh5Url }
     }
 }
-if ($WeeklyContentUrl) {
+foreach ($contentUrl in @($WeeklyContentUrl, $Fh5WeeklyContentUrl) | Where-Object { $_ }) {
     $weeklyUri = $null
-    if (-not [Uri]::TryCreate($WeeklyContentUrl, [UriKind]::Absolute, [ref]$weeklyUri) -or $weeklyUri.Scheme -ne 'https' -or $weeklyUri.UserInfo -or $weeklyUri.Fragment) {
-        throw 'WeeklyContentUrl must be an HTTPS URL without credentials or fragment.'
+    if (-not [Uri]::TryCreate($contentUrl, [UriKind]::Absolute, [ref]$weeklyUri) -or $weeklyUri.Scheme -ne 'https' -or $weeklyUri.UserInfo -or $weeklyUri.Fragment) {
+        throw 'Weekly content URLs must use HTTPS without credentials or fragment.'
     }
-    if ($SkipBuild) { throw 'Changing WeeklyContentUrl requires a new build; omit -SkipBuild.' }
 }
 . (Join-Path $projectRoot 'android-env.ps1')
 if (-not $env:ANDROID_HOME) { throw 'Android SDK is not configured. See docs/ANDROID_DEBUG.md.' }
@@ -51,6 +52,7 @@ try {
         $publicMetadata = Join-Path $projectRoot '.tools/release/public-metadata.json'
         if (Test-Path -LiteralPath $publicMetadata) { $buildArguments += "--dart-define-from-file=$publicMetadata" }
         if ($WeeklyContentUrl) { $buildArguments += "--dart-define=WEEKLY_CONTENT_URL=$WeeklyContentUrl" }
+        if ($Fh5WeeklyContentUrl) { $buildArguments += "--dart-define=FH5_WEEKLY_CONTENT_URL=$Fh5WeeklyContentUrl" }
         $buildRoot = Join-Path $projectRoot 'flutter_app'
         if ($Mode -eq 'profile') { $buildRoot = & (Join-Path $PSScriptRoot 'prepare_android_build_workspace.ps1') -ProjectRoot $projectRoot }
         Push-Location $buildRoot

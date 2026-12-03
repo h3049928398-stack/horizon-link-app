@@ -141,7 +141,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.app.setLimiterForeground(state == AppLifecycleState.resumed);
-    if (state == AppLifecycleState.resumed && widget.app.showsWeeklyContent) {
+    if (state == AppLifecycleState.resumed) {
       widget.app.weekly.onForeground();
     }
     if (state == AppLifecycleState.inactive ||
@@ -202,7 +202,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void _selectTab(int value) {
     setState(() => tab = value);
-    if (widget.app.showsWeeklyContent && (value == 1 || value == 2)) {
+    if (value == 1 || value == 2) {
       unawaited(widget.app.weekly.refresh());
     }
   }

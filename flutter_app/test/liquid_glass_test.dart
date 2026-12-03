@@ -238,7 +238,8 @@ void main() {
     await _activate('tabs', 2);
     await tester.pumpAndSettle();
     expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
-    expect(find.text('FH5 官方攻略'), findsOneWidget);
+    expect(find.text('本周，开出新成绩'), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-refresh')), findsOneWidget);
   }, variant: _ios);
 
   testWidgets(

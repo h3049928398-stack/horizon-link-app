@@ -1,6 +1,12 @@
 # 每周活动内容更新
 
-每周 COS 内容和活动坐标用于 FH6。选择 FH5 时，地图与攻略显示墨西哥数据及 Forza 官方指南，FH6 活动定位入口与常规更新触发暂停。重新选择 FH6 后恢复原有内容和刷新规则。[FH5 专项](FH5_SUPPORT.md)
+## FH6 与 FH5 内容入口
+
+两款游戏共用攻略卡片、过期提示、手动刷新和地图定位。FH6 读取腾讯云 COS 原对象，沿用原缓存文件和无 `game` 字段的 version 1 快照。FH5 从 GitHub 的 `flutter_app/assets/weekly/fh5.json` 读取独立快照，构建时通过 `config/weekly-content.json` 的 `fh5Url` 或 `FH5_WEEKLY_CONTENT_URL` 传入。APK 同时内置快照用于首次离线打开。两款游戏各自缓存、计修订号和执行六小时节流。设置中的应用版本检查仍读取原 COS 目录清单。
+
+FH5 数据必须包含 `"game": "fh5"`，按墨西哥投影及 `assets/map_fh5/{places,community_places}.json` 校验点位。`guideUrl` 可指向 Forza 官方站点或 Forza Horizon Wiki 的 FH5 攻略。FH6 保留小黑盒的 HTTPS 域名限制。
+
+维护 FH5 时，先从公开 URL 取回最新修订，按游戏周表确认周期与位置，再用 `scripts/publish_weekly_content.py --input <草稿> --previous <上一版快照> --revision <更高修订> --output <候选>` 校验和生成。审查来源、差异和有效期后，把候选更新到公开 App 源码的同一路径。已有客户端可通过手动刷新或下次检查获取新周次。首批 r1 包含已核对的第 66 系列春季活动。没有已核实新周期时，客户端显示上期内容。下列 COS 操作对应 FH6。[FH5 专项](FH5_SUPPORT.md)
 
 2026-11-08 App 扩展：根级可选 `guideUrl` 可随同一 revision 更新小黑盒攻略网页地址，字段缺失/null 使用内置地址，非法字段拒收整份更新。完整网站对接契约和验收见 [攻略网页地址更新交接](WEEKLY_GUIDE_URL_HANDOFF.md)。本轮仅实现 App，不改变线上文件或内容源地址。
 

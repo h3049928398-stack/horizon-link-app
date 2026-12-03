@@ -40,7 +40,7 @@ def app_characters():
     text = ''.join(p.read_text(encoding='utf-8') for p in sorted((ROOT / 'flutter_app/lib').rglob('*.dart')))
     escapes = re.findall(r'\\u(?:\{([0-9a-fA-F]{1,6})\}|([0-9a-fA-F]{4}))', text)
     text += ''.join(chr(int(braced or short, 16)) for braced, short in escapes)
-    for directory in ('map', 'map_fh5'):
+    for directory in ('map', 'map_fh5', 'weekly'):
         for path in sorted((ASSETS / directory).glob('*.json')):
             text += json.dumps(json.loads(path.read_text(encoding='utf-8')), ensure_ascii=False)
     return set(text + ''.join(chr(i) for i in range(32, 127)))

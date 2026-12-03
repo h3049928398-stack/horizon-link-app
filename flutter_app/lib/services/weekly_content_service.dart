@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/horizon_game.dart';
 import '../core/road_graph.dart';
 import '../core/weekly_content.dart';
 import 'weekly_platform.dart' as platform;
@@ -10,11 +11,13 @@ import 'weekly_platform.dart' as platform;
 enum WeeklyStatus { unconfigured, idle, checking, ready, failed }
 
 class WeeklyContentService extends ChangeNotifier {
+  final HorizonGame game;
   final String url;
   final bool persist;
   final Future<String> Function(Uri) fetch;
   final Future<String?> Function() readCache;
   final Future<void> Function(String) writeCache;
+  final Future<String> Function()? readSeed;
   final DateTime Function() clock;
   WeeklyContent? content;
   DateTime? lastChecked;
@@ -24,13 +27,28 @@ class WeeklyContentService extends ChangeNotifier {
   bool _disposed = false, _loading = false;
   Timer? _boundary;
   WeeklyContentService({
-    this.url = const String.fromEnvironment('WEEKLY_CONTENT_URL'),
+    this.game = HorizonGame.fh6,
+    String? url,
     this.persist = true,
     this.fetch = platform.fetchWeekly,
-    this.readCache = platform.readWeeklyCache,
-    this.writeCache = platform.writeWeeklyCache,
+    Future<String?> Function()? readCache,
+    Future<void> Function(String)? writeCache,
+    this.readSeed,
     DateTime Function()? clock,
-  }) : clock = clock ?? DateTime.now;
+  }) : url =
+           url ??
+           switch (game) {
+             HorizonGame.fh6 => const String.fromEnvironment(
+               'WEEKLY_CONTENT_URL',
+             ),
+             HorizonGame.fh5 => const String.fromEnvironment(
+               'FH5_WEEKLY_CONTENT_URL',
+             ),
+           },
+       readCache = readCache ?? (() => platform.readWeeklyCache(game)),
+       writeCache =
+           writeCache ?? ((value) => platform.writeWeeklyCache(value, game)),
+       clock = clock ?? DateTime.now;
 
   WeeklyPeriod? get current => content?.current(clock());
   WeeklyPeriod? get displayed => current ?? content?.previous(clock());
@@ -44,7 +62,8 @@ class WeeklyContentService extends ChangeNotifier {
   }
 
   Future<void> initialize(RoadGraph graph) async {
-    if (_disposed || _graph != null) return;
+    if (_disposed) return;
+    if (_graph != null) return refresh();
     _graph = graph;
     _loading = true;
     if (persist) {
@@ -55,7 +74,7 @@ class WeeklyContentService extends ChangeNotifier {
           final j = jsonDecode(saved) as Map<String, dynamic>;
           if (j['url'] == url) {
             final text = j['content'] as String;
-            final parsed = WeeklyContent.parse(text, graph);
+            final parsed = WeeklyContent.parse(text, graph, game: game);
             final checked = DateTime.parse(j['checkedAt'] as String);
             content = parsed;
             _raw = text;
@@ -64,6 +83,20 @@ class WeeklyContentService extends ChangeNotifier {
         }
       } catch (_) {
         /* Invalid cache never touches user settings or telemetry. */
+      }
+    }
+    if (readSeed != null) {
+      try {
+        final text = await readSeed!();
+        if (_disposed) return;
+        final seed = WeeklyContent.parse(text, graph, game: game);
+        if (content == null || seed.revision > content!.revision) {
+          content = seed;
+          _raw = text;
+          lastChecked = null;
+        }
+      } catch (_) {
+        // Keep any valid cached snapshot and continue to the public feed.
       }
     }
     _loading = false;
@@ -101,7 +134,7 @@ class WeeklyContentService extends ChangeNotifier {
     try {
       final text = await fetch(uri).timeout(const Duration(seconds: 16));
       if (_disposed) return;
-      final parsed = WeeklyContent.parse(text, _graph!);
+      final parsed = WeeklyContent.parse(text, _graph!, game: game);
       if (content != null &&
           (parsed.revision < content!.revision ||
               (parsed.revision == content!.revision && text != _raw))) {

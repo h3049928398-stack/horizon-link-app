@@ -2,9 +2,15 @@
 
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
+## v0.4.0 Android（2026-12-03）
+
+- [正式最新版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.4.0) 提供 `Horizon-Link-v0.4.0-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.4.0+7`，沿用备案证书，支持 `arm64-v8a`、`armeabi-v7a` 和 `x86_64`，最低 API 24、目标 API 36。[更新说明](releases/v0.4.0-android.md)
+- 包含 FH6/FH5 三页同步切换、FH5 遥测、墨西哥四季地图、577 个社区地点及地标定位针。发布前开发者确认新增 FH5 地图、道路/赛道及社区地点素材已获公开分发授权。
+- 标签与公开 `main` 指向审核后的 App 源码提交 `f6f787b9c62da13fa4bfddce8bd859f58926f5af`。通过公开 API 和匿名下载两次核对 APK 长度为 74,942,249 字节，SHA-256 为 `33c77da1d5f0a7dfef62ed7f0e0c010cc044fda66fe399bf197a9133224b6835`，校验文件也与本地一致。包内及公开政策版本均为 `2026-11-24.1`。
+
 ## v0.3.2 Android（2026-11-24）
 
-- [正式最新版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.3.2) 提供 `Horizon-Link-v0.3.2-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.3.2+5`，使用原备案证书签名。见 [Android 更新说明](releases/v0.3.2-android.md)。
+- [v0.3.2](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.3.2) 提供 `Horizon-Link-v0.3.2-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.3.2+5`，使用原备案证书签名。见 [Android 更新说明](releases/v0.3.2-android.md)。
 - 新增「设置 → 关于与帮助 → 问题反馈」，包内与 [在线双语隐私告知](PRIVACY.md) 同为 `2026-11-24.1`。公开标签指向 `292fe5c0e049a4e7367309aa0daa70b73847b7b1`，公开附件的 SHA-256 已比对。COS 版本清单单独维护。
 
 ## v0.3.1 Android（2026-11-24）

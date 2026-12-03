@@ -1,10 +1,15 @@
+import 'horizon_game.dart';
+
 enum WebNavigation { internal, external, blocked }
 
 bool _isXiaoheiheHost(String? host) =>
     host == 'xiaoheihe.cn' || (host?.endsWith('.xiaoheihe.cn') ?? false);
 
 /// Optional root-level weekly guide override. Preserve query/escaping verbatim.
-String? parseWeeklyGuideUrl(dynamic value) {
+String? parseWeeklyGuideUrl(
+  dynamic value, {
+  HorizonGame game = HorizonGame.fh6,
+}) {
   if (value == null) return null;
   if (value is! String ||
       value.isEmpty ||
@@ -13,14 +18,23 @@ String? parseWeeklyGuideUrl(dynamic value) {
     throw const FormatException('Invalid weekly guide URL');
   }
   final uri = Uri.tryParse(value);
+  final host = uri?.host.toLowerCase();
+  final allowed = switch (game) {
+    HorizonGame.fh6 => _isXiaoheiheHost(host),
+    HorizonGame.fh5 =>
+      host == 'forzahorizonwiki.com' ||
+          host == 'forza.net' ||
+          host == 'www.forza.net' ||
+          host == 'forums.forza.net',
+  };
   if (uri == null ||
       uri.scheme != 'https' ||
       !uri.hasAuthority ||
-      !_isXiaoheiheHost(uri.host.toLowerCase()) ||
+      !allowed ||
       uri.userInfo.isNotEmpty ||
       uri.port != 443 ||
       uri.hasFragment) {
-    throw const FormatException('Weekly guide must use Xiaoheihe HTTPS');
+    throw const FormatException('Weekly guide must use an approved HTTPS host');
   }
   return value;
 }

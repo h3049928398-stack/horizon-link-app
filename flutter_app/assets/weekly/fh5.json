@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "game": "fh5",
+  "revision": 1,
+  "guideUrl": "https://forza.net/news/forza-horizon-5-horizon-track-day-2026",
+  "periods": [
+    {
+      "id": "fh5-s66-spring",
+      "name": {
+        "zh": "第 66 系列 · 赛道日 · 春季",
+        "en": "Series 66 · Horizon Track Day · Spring"
+      },
+      "startsAt": "2026-11-26T14:30:00Z",
+      "endsAt": "2026-12-03T14:30:00Z",
+      "events": [
+        {
+          "id": "fh5-s66-spring-trial",
+          "type": "seasonal",
+          "name": {
+            "zh": "终极考验：肘部较量",
+            "en": "The Trial: Elbows Out"
+          },
+          "locations": []
+        },
+        {
+          "id": "fh5-s66-spring-porsche",
+          "type": "seasonal",
+          "name": {
+            "zh": "季节锦标赛：保时捷 911 Turbo 五十周年",
+            "en": "Seasonal Championship: 50 Years of Porsche 911 Turbo"
+          },
+          "locations": []
+        },
+        {
+          "id": "fh5-s66-spring-estadio",
+          "type": "seasonal",
+          "name": {
+            "zh": "测速照相：体育场",
+            "en": "Speed Trap: Estadio"
+          },
+          "locations": [
+            {
+              "id": "fh5-s66-spring-estadio-location",
+              "name": {
+                "zh": "体育场测速照相",
+                "en": "Estadio Speed Trap"
+              },
+              "placeId": "fh5-g4g-28798",
+              "quality": "community",
+              "source": "https://forzahorizonwiki.com/wiki/forza-horizon-5/series-66/spring-season/ · Guides4Gamers 墨西哥地图"
+            }
+          ]
+        },
+        {
+          "id": "fh5-s66-spring-festivalspeed",
+          "type": "seasonal",
+          "name": {
+            "zh": "测速区间：嘉年华测速区间",
+            "en": "Festival Speed Zone"
+          },
+          "locations": [
+            {
+              "id": "fh5-s66-spring-festivalspeed-location",
+              "name": {
+                "zh": "嘉年华测速区间",
+                "en": "Festival Speed Zone"
+              },
+              "placeId": "fh5-g4g-28971",
+              "quality": "community",
+              "source": "https://forzahorizonwiki.com/wiki/forza-horizon-5/series-66/spring-season/ · Guides4Gamers 墨西哥地图"
+            }
+          ]
+        },
+        {
+          "id": "fh5-s66-spring-weekly",
+          "type": "other",
+          "name": {
+            "zh": "每周挑战：科学遇上速度",
+            "en": "Weekly Forzathon: Science Meets Speed"
+          },
+          "locations": []
+        },
+        {
+          "id": "fh5-s66-spring-monthly-baja",
+          "type": "other",
+          "name": {
+            "zh": "每月劲敌：下加利福尼亚小径",
+            "en": "Monthly Rivals: Baja California Trail"
+          },
+          "locations": [
+            {
+              "id": "fh5-s66-spring-monthly-baja-location",
+              "name": {
+                "zh": "对应赛道参考点",
+                "en": "Course reference"
+              },
+              "placeId": "fh5-g4g-29005",
+              "quality": "community",
+              "source": "对应常设赛道。劲敌从游戏内节日播放列表进入。"
+            }
+          ]
+        },
+        {
+          "id": "fh5-s66-spring-monthly-circuit",
+          "type": "other",
+          "name": {
+            "zh": "每月劲敌：地平线墨西哥环道",
+            "en": "Monthly Rivals: Horizon Mexico Circuit"
+          },
+          "locations": [
+            {
+              "id": "fh5-s66-spring-monthly-circuit-location",
+              "name": {
+                "zh": "对应赛道参考点",
+                "en": "Course reference"
+              },
+              "placeId": "fh5-g4g-28625",
+              "quality": "community",
+              "source": "对应常设赛道。劲敌从游戏内节日播放列表进入。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

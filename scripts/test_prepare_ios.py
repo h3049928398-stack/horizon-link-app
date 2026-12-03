@@ -28,6 +28,10 @@ class IosPreparationTest(unittest.TestCase):
             source = root / 'config/weekly-content.json'
             source.write_text(json.dumps({'url': 'https://example.com/weekly.json'}))
             self.assertEqual(build_defines(root), {'WEEKLY_CONTENT_URL': 'https://example.com/weekly.json'})
+            source.write_text(json.dumps({'url': 'https://example.com/weekly.json',
+                                          'fh5Url': 'https://example.com/mexico.json'}))
+            self.assertEqual(build_defines(root), {'WEEKLY_CONTENT_URL': 'https://example.com/weekly.json',
+                                                   'FH5_WEEKLY_CONTENT_URL': 'https://example.com/mexico.json'})
             metadata = root / 'private.json'
             metadata.write_text(json.dumps({'APPLE_PASSWORD': 'fixture-only'}))
             with self.assertRaises(ValueError):
