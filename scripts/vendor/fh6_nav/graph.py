@@ -31,7 +31,7 @@ def _right_turn(a,b,c):
     return v1[0]*v2[1]-v1[1]*v2[0] < -1e-7
 
 
-def build_graph(doc:WvanDocument)->Graph:
+def build_graph(doc:WvanDocument, *, enforce_no_left_turn=False)->Graph:
     segs=[]
     for sec in doc.sections:
         ids=doc.point_sequence[sec.sequence_start:sec.sequence_start+sec.sequence_count]
@@ -51,18 +51,22 @@ def build_graph(doc:WvanDocument)->Graph:
                 segs.append(Segment(len(segs),sec.id,b,a,length,False,road_type,satnav,tunnel,layered))
     outgoing={}
     for s in segs: outgoing.setdefault(s.from_point,[]).append(s)
-    transitions=[]; forbidden_uturn=0; forbidden_right=0
+    transitions=[]; forbidden_uturn=0; forbidden_right=0; forbidden_left=0
     for incoming in segs:
         junction=incoming.to_point
         pmeta=_point_attrs(doc,junction); smeta=_section_attrs(doc,incoming.section_id)
         no_right=_true(pmeta,'no_right_turn') or _true(smeta,'no_right_turn')
+        no_left=enforce_no_left_turn and (_true(pmeta,'no_left_turn') or _true(smeta,'no_left_turn'))
         for out in outgoing.get(junction,()):
             if out.to_point==incoming.from_point:
                 forbidden_uturn+=1; continue
             if no_right and _right_turn(doc.points[incoming.from_point],doc.points[junction],doc.points[out.to_point]):
                 forbidden_right+=1; continue
+            if no_left and _right_turn(doc.points[out.to_point],doc.points[junction],doc.points[incoming.from_point]):
+                forbidden_left+=1; continue
             transitions.append((incoming.id,out.id))
     caps={'geometry':True,'road_attributes':True,'directed_segments':True,'turn_transitions':True,'route_validated':doc.source_sha256==KNOWN_VALIDATED_SHA}
     stats={'forbidden_immediate_uturn':forbidden_uturn,'forbidden_no_right_turn':forbidden_right}
+    if enforce_no_left_turn: stats['forbidden_no_left_turn']=forbidden_left
     return Graph(doc.source_sha256,doc.source_size,doc.points,tuple(segs),tuple(transitions),caps,stats)
 

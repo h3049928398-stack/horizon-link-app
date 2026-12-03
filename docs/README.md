@@ -6,7 +6,7 @@
 - [iPhone 自签测试准备](IOS_TESTING.md)
 - [GitHub 版本发布](GITHUB_RELEASE.md)
 - [仪表布局](DASHBOARD_LAYOUTS.md) / [JSON 自定义仪表](CUSTOM_DASHBOARDS.md)
-- [地图资料](MAP_DATA.md)
+- [地图资料](MAP_DATA.md) / [FH5 遥测与墨西哥地图](FH5_SUPPORT.md)
 - [性能优化与测量](PERFORMANCE.md)
 - [每周活动协议](WEEKLY_CONTENT.md) / [手机内容网关](WEEKLY_GATEWAY.md)
 - [攻略网页地址更新：网站项目对接契约](WEEKLY_GUIDE_URL_HANDOFF.md)

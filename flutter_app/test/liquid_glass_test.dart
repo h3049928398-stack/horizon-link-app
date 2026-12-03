@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
+import 'package:horizon_link/core/horizon_game.dart';
 import 'package:horizon_link/core/navigation.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/services/weekly_content_service.dart';
@@ -219,6 +220,25 @@ void main() {
     await _activate('tabs', -1);
     await tester.pumpAndSettle();
     expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+  }, variant: _ios);
+
+  testWidgets('UIKit game selection is shared by the dashboard and guides', (
+    tester,
+  ) async {
+    final app = AppController(
+      persist: false,
+      tick: false,
+      loadFh5RoadGraph: () async => graph,
+    );
+    await _mountApp(tester, app);
+    expect(_updates['segments/选择游戏']!.arguments['labels'], ['FH6', 'FH5']);
+    await _activate('segments/选择游戏', 1);
+    await tester.pumpAndSettle();
+    expect(app.game, HorizonGame.fh5);
+    await _activate('tabs', 2);
+    await tester.pumpAndSettle();
+    expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
+    expect(find.text('FH5 官方攻略'), findsOneWidget);
   }, variant: _ios);
 
   testWidgets(

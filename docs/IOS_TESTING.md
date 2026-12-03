@@ -119,4 +119,16 @@ Windows 可使用 [Sideloadly 官方站点](https://sideloadly.io/) 提供的工
 
 ## 问题反馈验收（2026-11-24）
 
-Android 和 iOS 共用反馈页面与 HTTPS 契约。Windows Flutter 测试以 iOS 平台配置打开「设置 → 关于与帮助 → 问题反馈」。本轮没有 Xcode 构建、IPA 或 iPhone 安装。网站接口就绪后，在同身份安装包上确认新版隐私告知、中英文表单、键盘下的发送按钮、VoiceOver 对错误和成功回执的播报、断网重试和实际后台收件。见 [反馈协议](PROBLEM_FEEDBACK.md)。
+Android 和 iOS 共用反馈页面与 HTTPS 契约。代码已同步到私有仓库 `ios` 的 `ac5d042`，该分支 Windows Flutter 全量 291 项通过，包含 iOS 配置打开「设置 → 关于与帮助 → 问题反馈」。本轮没有 Xcode 构建、IPA 或 iPhone 安装。使用下一份同身份安装包确认新版隐私告知、中英文表单、键盘下的发送按钮、VoiceOver 对错误和成功回执的播报、断网重试和实际后台收件。见 [反馈协议](PROBLEM_FEEDBACK.md)。
+
+## FH6/FH5 选择与地图（2026-11-30）
+
+Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻略共享选中游戏。用包含第 96 节改动的 iPhone 包检查三个顶栏居中、原生点击与 VoiceOver、降低透明度后的回退、FH5 四季地图及实际 LAN UDP。Windows 枚举到 iPhone，本机无 Xcode，尚未生成 IPA 或装机。[FH5 专项](FH5_SUPPORT.md)
+
+私有 `ios` 分支已同步至 `189fedb`，版本仍为 `0.2.0+2`。隔离副本的 298 项 Flutter 回归、Dart 分析与字体审计通过。iOS 源码导出校验包含全部 FH5 地图资源。原生构建和设备验收见上段。
+
+## FH5 墨西哥地点分类（2026-11-30）
+
+私有 `ios` 分支已同步至 `b9a0193`，包含全部 577 个墨西哥地点。隔离副本的 299 项 Flutter 回归、Dart 分析与字体审计通过。iPhone 上检查默认总览、多选分类计数、VoiceOver、中英文搜索、单点高亮及导航入口。分别验收 UIKit 原生控件与开启「降低透明度」时的 Flutter 回退。[地点来源](FH5_SUPPORT.md#地点与分类)
+
+墨西哥地标定位针已同步至 `b6754f7`。隔离副本通过 300 项 Flutter 回归和 Dart 分析。iPhone 地图验收包含常规及选中标记、分类筛选、地点列表和选点卡片的阶梯金字塔图案。

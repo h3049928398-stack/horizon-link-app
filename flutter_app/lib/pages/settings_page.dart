@@ -305,7 +305,10 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const ConnectionTutorial(),
+                          if (app.showsWeeklyContent)
+                            const ConnectionTutorial()
+                          else
+                            const LText('FH5：设置 → 抬头显示与游戏 → 数据输出'),
                           const SizedBox(height: 20),
                           TextField(
                             controller: port,

@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../widgets/ios_options.dart';
 
 import '../app_controller.dart';
+import '../core/horizon_game.dart';
+import '../core/map_projection.dart';
 import '../core/road_graph.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/liquid_glass.dart';
@@ -17,6 +19,7 @@ IconData _placeIcon(String category) => switch (category) {
   '本周活动' || '上期活动' => Icons.event_available_rounded,
   '赛事' => Icons.flag_rounded,
   '广告牌' => Icons.ad_units_rounded,
+  '快速旅行广告牌' => Icons.bolt_rounded,
   '吉祥物' => Icons.pets_rounded,
   '地标' => Icons.landscape_rounded,
   '特技' => Icons.speed_rounded,
@@ -29,9 +32,6 @@ IconData _placeIcon(String category) => switch (category) {
   '车聚' => Icons.groups_rounded,
   _ => Icons.place_rounded,
 };
-
-Offset _mapPixel(MapPoint p) =>
-    Offset(582.896 + p.x * .046504, 499.376 - p.z * .046504);
 
 const _customPlaceCategories = {'广告牌', '地标', '吉祥物'};
 const _placeCategories = [
@@ -50,11 +50,31 @@ const _placeCategories = [
   '赛道',
 ];
 
+const _fh5PlaceCategories = [
+  '赛事',
+  '广告牌',
+  '快速旅行广告牌',
+  '地标',
+  '车房宝物',
+  '特技',
+  '房屋',
+  '嘉年华',
+  '拍照点',
+  '赛道',
+];
+
 // Shared vector symbols for map pins, result lists and selection cards.
-void _paintPlaceSymbol(Canvas canvas, String category, Color color) {
+void _paintPlaceSymbol(
+  Canvas canvas,
+  String category,
+  Color color,
+  HorizonGame game,
+) {
   switch (category) {
     case '广告牌':
       _paintBillboard(canvas, color);
+    case '地标' when game == HorizonGame.fh5:
+      _paintMexicoPyramid(canvas);
     case '地标':
       _paintTokyoTower(canvas, color);
     case '吉祥物':
@@ -139,6 +159,51 @@ void _paintTokyoTower(Canvas canvas, Color color) {
   );
 }
 
+// A stepped pyramid with a central stairway, inspired by Teotihuacan.
+final _pyramid = Path()
+  ..moveTo(-10, 7.5)
+  ..lineTo(-10, 4)
+  ..lineTo(-7.5, 4)
+  ..lineTo(-7.5, 0)
+  ..lineTo(-5.5, 0)
+  ..lineTo(-5.5, -4)
+  ..lineTo(-3.5, -4)
+  ..lineTo(-3.5, -7.5)
+  ..lineTo(3.5, -7.5)
+  ..lineTo(3.5, -4)
+  ..lineTo(5.5, -4)
+  ..lineTo(5.5, 0)
+  ..lineTo(7.5, 0)
+  ..lineTo(7.5, 4)
+  ..lineTo(10, 4)
+  ..lineTo(10, 7.5)
+  ..close();
+
+final _pyramidStairs = Path()
+  ..moveTo(-3.2, 7.5)
+  ..lineTo(-1.1, -4)
+  ..lineTo(1.1, -4)
+  ..lineTo(3.2, 7.5)
+  ..close();
+
+void _paintMexicoPyramid(Canvas canvas) {
+  canvas.drawPath(_pyramid, Paint()..color = const Color(0xffffd38c));
+  final terrace = Paint()
+    ..color = const Color(0xffbe7946)
+    ..strokeWidth = 1.1;
+  canvas.drawLine(const Offset(-5.5, 1.1), const Offset(5.5, 1.1), terrace);
+  canvas.drawLine(const Offset(-7.5, 5.1), const Offset(7.5, 5.1), terrace);
+  canvas.drawPath(_pyramidStairs, Paint()..color = const Color(0xffa24d32));
+  canvas.drawPath(
+    _pyramid,
+    Paint()
+      ..color = const Color(0xff704530)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15
+      ..strokeJoin = StrokeJoin.round,
+  );
+}
+
 void _paintDango(Canvas canvas, Color color) {
   canvas.drawLine(
     const Offset(-4.8, -9.5),
@@ -173,10 +238,12 @@ void _paintDango(Canvas canvas, Color color) {
 
 class _PlaceCategoryIcon extends StatelessWidget {
   final String category;
+  final HorizonGame game;
   final Color color;
   final double size;
   const _PlaceCategoryIcon(
     this.category, {
+    required this.game,
     required this.color,
     this.size = 24,
   });
@@ -186,7 +253,9 @@ class _PlaceCategoryIcon extends StatelessWidget {
       ? SizedBox(
           width: size,
           height: size,
-          child: CustomPaint(painter: _PlaceSymbolPainter(category, color)),
+          child: CustomPaint(
+            painter: _PlaceSymbolPainter(category, color, game),
+          ),
         )
       : Icon(_placeIcon(category), color: color, size: size);
 }
@@ -194,25 +263,27 @@ class _PlaceCategoryIcon extends StatelessWidget {
 class _PlaceSymbolPainter extends CustomPainter {
   final String category;
   final Color color;
-  const _PlaceSymbolPainter(this.category, this.color);
+  final HorizonGame game;
+  const _PlaceSymbolPainter(this.category, this.color, this.game);
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(math.min(size.width, size.height) / 22);
-    _paintPlaceSymbol(canvas, category, color);
+    _paintPlaceSymbol(canvas, category, color, game);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _PlaceSymbolPainter old) =>
-      old.color != color || old.category != category;
+      old.color != color || old.category != category || old.game != game;
 }
 
 class _PlaceMarker {
   final MapPlace place;
   final Offset position;
-  _PlaceMarker(this.place) : position = _mapPixel(place.point);
+  _PlaceMarker(this.place, MapProjection projection)
+    : position = projection.toMap(place.point.x, place.point.z);
 
   bool contains(Offset point, Size viewport, double zoom) =>
       MapMarkerGeometry.hitBounds(position, viewport, zoom).contains(point);
@@ -225,6 +296,7 @@ class MapPage extends StatefulWidget {
   static Object viewState(AppController app) {
     final n = app.navigation;
     return (
+      app.game,
       app.roadGraph,
       app.mapFocus,
       app.weekly.content,
@@ -268,7 +340,8 @@ class _MapPageState extends State<MapPage>
   bool results = false, roads = true, follow = true;
   final transform = TransformationController();
   final _resultsGroup = Object();
-  late final _pins = _MapPinAtlas(() {
+  // AppShell keys each map page by game, including its cached marker artwork.
+  late final _pins = _MapPinAtlas(widget.app.game, () {
     if (mounted) setState(() {});
   });
   final _markerCache = _MapMarkerCache();
@@ -294,6 +367,10 @@ class _MapPageState extends State<MapPage>
   double _followZoom = 5;
   bool _interacting = false, _visible = true, _foreground = true;
   bool _wasNavigating = false;
+  bool get _mexico => widget.app.game == HorizonGame.fh5;
+  List<String> get _availableCategories =>
+      _mexico ? _fh5PlaceCategories : _placeCategories;
+  MapProjection get _projection => MapProjection.forGame(widget.app.game);
   bool get _navigating => widget.app.navigation?.route != null;
   bool get _canReturn =>
       _visible &&
@@ -301,8 +378,7 @@ class _MapPageState extends State<MapPage>
       _navigating &&
       !_interacting &&
       widget.app.navigation?.location != null;
-  Offset pixel(MapPoint p) =>
-      Offset(582.896 + p.x * .046504, 499.376 - p.z * .046504);
+  Offset pixel(MapPoint p) => _projection.toMap(p.x, p.z);
   @override
   void initState() {
     super.initState();
@@ -415,7 +491,7 @@ class _MapPageState extends State<MapPage>
     }
     var draft = {...?_categories};
     if (_categories == null) {
-      draft = _placeCategories.where((c) => c != '赛道').toSet();
+      draft = _availableCategories.where((c) => c != '赛道').toSet();
     }
     final applied = await showModalBottomSheet<Set<String>>(
       context: context,
@@ -443,7 +519,7 @@ class _MapPageState extends State<MapPage>
                     children: [
                       TextButton(
                         onPressed: () =>
-                            update(() => draft = _placeCategories.toSet()),
+                            update(() => draft = _availableCategories.toSet()),
                         child: const LText('全选'),
                       ),
                       TextButton(
@@ -455,12 +531,13 @@ class _MapPageState extends State<MapPage>
                 ),
                 Expanded(
                   child: ListView(
-                    children: _placeCategories
+                    children: _availableCategories
                         .map(
                           (c) => CheckboxListTile(
                             key: ValueKey('place-filter-$c'),
                             secondary: _PlaceCategoryIcon(
                               c,
+                              game: widget.app.game,
                               color: context.appAccent,
                             ),
                             title: Text('${context.tr(c)} · ${counts[c] ?? 0}'),
@@ -611,6 +688,7 @@ class _MapPageState extends State<MapPage>
                 (p) => ListTile(
                   leading: _PlaceCategoryIcon(
                     p.category,
+                    game: widget.app.game,
                     color: context.appAccent,
                   ),
                   title: LText(widget.app.placeName(p)),
@@ -628,6 +706,11 @@ class _MapPageState extends State<MapPage>
   }
 
   void _information() {
+    final communityCount =
+        widget.app.roadGraph?.places
+            .where((p) => p.quality == 'community')
+            .length ??
+        0;
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -643,13 +726,17 @@ class _MapPageState extends State<MapPage>
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 14),
-              const LText(
-                '游戏本体 · 四季原始地图\n38,473 个道路节点 · 71,222 条有向路段\n75,626 条允许通行的路段连接',
-                style: TextStyle(height: 1.8),
+              LText(
+                _mexico
+                    ? '墨西哥 · 四季原始地图\n24,498 个道路节点 · 47,725 条有向路段\n50,430 条允许通行的路段连接'
+                    : '游戏本体 · 四季原始地图\n38,473 个道路节点 · 71,222 条有向路段\n75,626 条允许通行的路段连接',
+                style: const TextStyle(height: 1.8),
               ),
               const SizedBox(height: 14),
               LText(
-                '170 个赛道几何起点来自游戏文件，尚未核对赛事触发点。另有 ${widget.app.roadGraph?.places.where((p) => p.quality == "community").length ?? 0} 个公开地图地点，包含赛事与收藏品，来源为 Forza Horizon Hub 等社区地图；坐标和邻近道路高度尚待游戏实测。',
+                _mexico
+                    ? '另有 $communityCount 个地点来自 Guides4Gamers，通过道路图像对齐换算坐标。261 个赛道几何起点来自游戏文件。地点坐标和赛事触发点待实测。'
+                    : '170 个赛道几何起点来自游戏文件，尚未核对赛事触发点。另有 $communityCount 个公开地图地点，包含赛事与收藏品，来源为 Forza Horizon Hub 等社区地图；坐标和邻近道路高度尚待游戏实测。',
                 style: TextStyle(color: context.appMuted, height: 1.7),
               ),
               const SizedBox(height: 12),
@@ -757,14 +844,16 @@ class _MapPageState extends State<MapPage>
               .compareTo(b.point.distance(n.location!)),
         );
       }
-      if (_showWeekly) {
+      if (app.showsWeeklyContent && _showWeekly) {
         _places.addAll(app.weekly.mapPlaces.where((p) => p.matchesName(query)));
         if (_focusedWeekly != null &&
             !_places.any((p) => p.id == _focusedWeekly!.id)) {
           _places.add(_focusedWeekly!);
         }
       }
-      _markers = _places.map(_PlaceMarker.new).toList();
+      _markers = _places
+          .map((place) => _PlaceMarker(place, _projection))
+          .toList();
     }
     final places = _places;
     // The selected pin is drawn by the overlay. Hide other pins from both
@@ -855,7 +944,7 @@ class _MapPageState extends State<MapPage>
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: ['全部', ..._placeCategories]
+                        children: ['全部', ..._availableCategories]
                             .map(
                               (c) => Padding(
                                 padding: const EdgeInsets.only(right: 7),
@@ -986,14 +1075,11 @@ class _MapPageState extends State<MapPage>
                                 (_size.width - side) / 2,
                                 (_size.height - side) / 2,
                               );
-                          final p = (d.localPosition - offset) * (1024 / side),
-                              world = MapPoint(
-                                (p.dx - 582.896) / .046504,
-                                0,
-                                (499.376 - p.dy) / .046504,
-                              );
+                          final world = _projection.toWorld(
+                            (d.localPosition - offset) * (1024 / side),
+                          );
                           final matches = g.nearby(
-                            world,
+                            MapPoint(world.dx, 0, world.dy),
                             altitude: false,
                             radius: 1000,
                           );
@@ -1018,7 +1104,7 @@ class _MapPageState extends State<MapPage>
                             fit: StackFit.expand,
                             children: [
                               Image.asset(
-                                'assets/map/map_$season.jpg',
+                                app.game.mapImage(season),
                                 fit: BoxFit.contain,
                                 gaplessPlayback: true,
                               ),
@@ -1044,6 +1130,7 @@ class _MapPageState extends State<MapPage>
                               RepaintBoundary(
                                 child: CustomPaint(
                                   painter: _MapOverlayPainter(
+                                    _projection,
                                     _pins,
                                     selected,
                                     n?.route,
@@ -1075,7 +1162,7 @@ class _MapPageState extends State<MapPage>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: LText(
-                    '游戏原图 · UDP 定位',
+                    _mexico ? '墨西哥 · UDP 定位' : '游戏原图 · UDP 定位',
                     style: TextStyle(fontSize: 10, color: context.appAccent),
                   ),
                 ),
@@ -1091,29 +1178,32 @@ class _MapPageState extends State<MapPage>
                         : EdgeInsets.zero,
                     child: Column(
                       children: [
-                        IconButton.filledTonal(
-                          key: const ValueKey('weekly-map-layer'),
-                          style: mapButtonStyle,
-                          tooltip: context.tr(
-                            _showWeekly ? '隐藏本周活动' : '显示本周活动',
-                          ),
-                          onPressed: () => setState(() {
-                            _showWeekly = !_showWeekly;
-                            if (!_showWeekly) {
-                              _focusedWeekly = null;
-                              if (selected?.id.startsWith('weekly:') == true) {
-                                selected = null;
-                                _pendingCenter = null;
+                        if (app.showsWeeklyContent) ...[
+                          IconButton.filledTonal(
+                            key: const ValueKey('weekly-map-layer'),
+                            style: mapButtonStyle,
+                            tooltip: context.tr(
+                              _showWeekly ? '隐藏本周活动' : '显示本周活动',
+                            ),
+                            onPressed: () => setState(() {
+                              _showWeekly = !_showWeekly;
+                              if (!_showWeekly) {
+                                _focusedWeekly = null;
+                                if (selected?.id.startsWith('weekly:') ==
+                                    true) {
+                                  selected = null;
+                                  _pendingCenter = null;
+                                }
                               }
-                            }
-                          }),
-                          icon: Icon(
-                            _showWeekly
-                                ? Icons.event_available_rounded
-                                : Icons.event_busy_rounded,
-                          ),
-                        ).forChoice(context, _showWeekly, 'calendar'),
-                        const SizedBox(height: 6),
+                            }),
+                            icon: Icon(
+                              _showWeekly
+                                  ? Icons.event_available_rounded
+                                  : Icons.event_busy_rounded,
+                            ),
+                          ).forChoice(context, _showWeekly, 'calendar'),
+                          const SizedBox(height: 6),
+                        ],
                         PopupMenuButton<String>(
                           tooltip: context.tr('切换季节'),
                           initialValue: season,
@@ -1222,6 +1312,7 @@ class _MapPageState extends State<MapPage>
                                   dense: true,
                                   leading: _PlaceCategoryIcon(
                                     p.category,
+                                    game: app.game,
                                     color: context.appAccent,
                                     size: 20,
                                   ),
@@ -1230,8 +1321,16 @@ class _MapPageState extends State<MapPage>
                                     maxLines: 2,
                                     style: const TextStyle(fontSize: 12),
                                   ),
-                                  subtitle: LText(
-                                    '${n?.location == null ? '' : '直线 ${mapDistance(p.point.distance(n!.location!))} · '}${p.quality == 'community' ? '社区坐标 · 待实测' : '游戏赛道几何'}',
+                                  subtitle: Text(
+                                    [
+                                      if (n?.location case final location?)
+                                        '${context.tr('直线 ')}${mapDistance(p.point.distance(location))}',
+                                      context.tr(
+                                        p.quality == 'community'
+                                            ? '社区坐标 · 待实测'
+                                            : '游戏赛道几何',
+                                      ),
+                                    ].join(' · '),
                                     style: TextStyle(
                                       fontSize: 9,
                                       color: context.appMuted,
@@ -1319,6 +1418,7 @@ class _MapPageState extends State<MapPage>
                             children: [
                               _PlaceCategoryIcon(
                                 selected!.category,
+                                game: app.game,
                                 color: context.appAccent,
                               ),
                               const SizedBox(width: 10),
@@ -1487,6 +1587,7 @@ Color _placeColor(String category) => switch (category) {
   '本周活动' || '上期活动' => const Color(0xff65d8ff),
   '赛事' || '赛道' => const Color(0xffeeeede),
   '广告牌' => const Color(0xffffb05e),
+  '快速旅行广告牌' => const Color(0xff90b9ff),
   '吉祥物' => const Color(0xfff38bcc),
   '地标' => const Color(0xff7edbd1),
   '车房宝物' || '秘藏座驾' => const Color(0xffffd66d),
@@ -1571,6 +1672,7 @@ class _MapMarkersPainter extends CustomPainter {
 }
 
 class _MapOverlayPainter extends CustomPainter {
+  final MapProjection projection;
   final _MapPinAtlas pins;
   final MapPlace? selected;
   final NavigationRoute? route;
@@ -1580,6 +1682,7 @@ class _MapOverlayPainter extends CustomPainter {
   final TransformationController transform;
   final int atlasRevision;
   _MapOverlayPainter(
+    this.projection,
     this.pins,
     this.selected,
     this.route,
@@ -1589,6 +1692,8 @@ class _MapOverlayPainter extends CustomPainter {
     this.transform,
   ) : atlasRevision = pins.revision,
       super(repaint: transform);
+
+  Offset _mapPixel(MapPoint p) => projection.toMap(p.x, p.z);
 
   static final _arrow = Path()
     ..moveTo(0, -17)
@@ -1660,6 +1765,7 @@ class _MapOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MapOverlayPainter old) =>
+      old.projection != projection ||
       old.routePath != routePath ||
       old.selected != selected ||
       old.location?.x != location?.x ||
@@ -1670,7 +1776,8 @@ class _MapOverlayPainter extends CustomPainter {
 
 // Finite category atlas: layout each glyph once, reuse on every map frame.
 class _MapPinAtlas {
-  _MapPinAtlas(this.onReady);
+  _MapPinAtlas(this.game, this.onReady);
+  final HorizonGame game;
   final VoidCallback onReady;
   final _pictures = <(IconData, Color), ui.Picture>{};
   final _images = <(IconData, Color), ui.Image>{};
@@ -1737,7 +1844,7 @@ class _MapPinAtlas {
       if (symbolCategory != null) {
         c.save();
         c.translate(0, -21);
-        _paintPlaceSymbol(c, symbolCategory, color);
+        _paintPlaceSymbol(c, symbolCategory, color, game);
         c.restore();
       } else {
         final glyph = TextPainter(

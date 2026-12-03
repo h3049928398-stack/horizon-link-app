@@ -1,15 +1,18 @@
+import 'horizon_game.dart';
 import 'racing.dart';
 import 'telemetry.dart';
 
 /// A detached, read-only view of the retained recording. Playback never ingests
 /// frames into the live controller or interpolates driving inputs.
 class ReplayTimeline {
+  final HorizonGame game;
   final List<Sample> samples;
   final List<double> times = [0];
   final Set<int> breaks = {};
 
   ReplayTimeline(DrivingSession session)
-    : samples = List.unmodifiable(
+    : game = session.game,
+      samples = List.unmodifiable(
         session.effective.map((s) => Sample.fromJson(s.toJson())),
       ) {
     for (var i = 1; i < samples.length; i++) {

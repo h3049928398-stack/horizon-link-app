@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_controller.dart';
+import 'core/horizon_game.dart';
 import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/ios_glass_controls.dart';
+import 'widgets/ios_options.dart';
 import 'widgets/liquid_glass.dart';
 import 'pages/dashboard_library.dart';
 import 'pages/map_page.dart';
@@ -66,6 +68,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Object? _mapViewState;
   Object? _settingsViewState, _guidesViewState;
   Widget _updatedPage(int index) {
+    if (index == 1 && _pages[index]?.key != ValueKey(widget.app.game)) {
+      _pages[index] = null;
+    }
     if (index != tab) return _pages[index] ?? const SizedBox.shrink();
     if (index == 1) {
       final state = MapPage.viewState(widget.app);
@@ -75,6 +80,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _mapViewState = state;
     } else if (index == 2) {
       final state = (
+        widget.app.game,
         widget.app.settings.language,
         widget.app.guideUrl,
         widget.app.weekly.content,
@@ -115,7 +121,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   Widget _page(int index) => switch (index) {
     0 => DashboardLibrary(app: widget.app),
-    1 => MapPage(app: widget.app),
+    1 => MapPage(key: ValueKey(widget.app.game), app: widget.app),
     2 => GuidesPage(app: widget.app),
     _ => SettingsPage(app: widget.app),
   };
@@ -135,7 +141,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     widget.app.setLimiterForeground(state == AppLifecycleState.resumed);
-    if (state == AppLifecycleState.resumed) widget.app.weekly.onForeground();
+    if (state == AppLifecycleState.resumed && widget.app.showsWeeklyContent) {
+      widget.app.weekly.onForeground();
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused) {
       unawaited(
@@ -158,13 +166,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Widget _connectionButton(BuildContext context, bool glass) {
-    final button = TextButton.icon(
+    final button = TextButton(
       onPressed: () => showConnection(context, widget.app),
-      icon: const Icon(Icons.circle, size: 8),
-      label: LText(
-        widget.app.connected ? '已连接' : '未连接',
-        style: const TextStyle(fontSize: 10),
-      ),
       style: TextButton.styleFrom(
         foregroundColor: widget.app.connected
             ? context.appAccent
@@ -172,6 +175,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             ? Theme.of(context).colorScheme.onSurface
             : context.appMuted,
         minimumSize: glass ? const Size(44, 44) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.circle, size: 8),
+          const SizedBox(width: 4),
+          Flexible(
+            child: LText(
+              widget.app.connected ? '已连接' : '未连接',
+              style: const TextStyle(fontSize: 10),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
     if (!glass) return button;
@@ -183,7 +202,49 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void _selectTab(int value) {
     setState(() => tab = value);
-    if (value == 1 || value == 2) unawaited(widget.app.weekly.refresh());
+    if (widget.app.showsWeeklyContent && (value == 1 || value == 2)) {
+      unawaited(widget.app.weekly.refresh());
+    }
+  }
+
+  Widget _gameToolbar(BuildContext context, bool glass) {
+    final app = widget.app;
+    return Row(
+      children: [
+        Expanded(
+          child: LText(
+            ['仪表盘', '地图', '攻略'][tab],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        SegmentedButton<HorizonGame>(
+          key: const ValueKey('horizon-game-selector'),
+          segments: [
+            for (final game in HorizonGame.values)
+              ButtonSegment(value: game, label: Text(game.label)),
+          ],
+          selected: {app.game},
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            textStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          onSelectionChanged: app.canSelectGame
+              ? (selection) => app.selectGame(selection.single)
+              : null,
+        ).forPhone(context, context.tr('选择游戏')),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: _connectionButton(context, glass),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget? _navigationBar(BuildContext context, bool floating) {
@@ -248,14 +309,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             return Scaffold(
               extendBody: glass,
               appBar: AppBar(
-                title: LText(['仪表盘', '地图', '攻略', '设置'][tab]),
-                actions: [
-                  if (tab != 3)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _connectionButton(context, glass),
-                    ),
-                ],
+                title: tab == 3
+                    ? const LText('设置')
+                    : _gameToolbar(context, glass),
               ),
               body: Column(
                 children: [

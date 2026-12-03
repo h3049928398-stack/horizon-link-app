@@ -82,4 +82,14 @@ cd flutter_app
 
 ## 2026-11-24 问题反馈
 
-手机当前是正式签名的 `0.3.0+3`。使用英文源码副本构建 `0.3.2+5`，仅在副本中将包名改为 `com.horizonlink.horizon_link.feedbackqa`，标签为「Horizon Link QA」。APK 经英文路径暂存，安装目标已核对。手机返回 `INSTALL_FAILED_USER_RESTRICTED`，需要手机端允许 USB 安装。复查独立包未安装，正式包的版本和更新时间未变。见 `artifacts/problem-feedback/android-qa-build.log` 和 [反馈验收说明](PROBLEM_FEEDBACK.md)。
+独立验收时手机是正式签名的 `0.3.0+3`。使用英文源码副本构建 `0.3.2+5`，仅在副本中将包名改为 `com.horizonlink.horizon_link.feedbackqa`，标签为「Horizon Link QA」。APK 经英文路径暂存，安装目标已核对。手机返回 `INSTALL_FAILED_USER_RESTRICTED`，需要手机端允许 USB 安装。复查独立包未安装，正式包的版本和更新时间未变。见 `artifacts/problem-feedback/android-qa-build.log` 和 [反馈验收说明](PROBLEM_FEEDBACK.md)。
+
+正式发行时已从 `0.3.0+3` 验证原备案签名，经英文路径覆盖安装 `0.3.2+5` 并冷启动。新版显示更新后的隐私告知。覆盖前后通过应用导出的 version 2 备份逐字节一致，设备有 0 段记录。问题反馈入口和空表单校验通过，真机送达回执待实测。见交接第 94 节。
+
+## 2026-11-30 FH5 适配
+
+使用根目录 `flutter.ps1` 和既有工具链构建 ARM64 调试 APK，带现有公开配置及 COS 地址。包内两款游戏的 15 个地图资源均与源码文件逐字节一致，见 `artifacts/fh5-apk-audit.json`。本轮 ADB 列表为空。设备上线后使用原调试部署和英文 APK 暂存流程，先核对已装应用签名及备份。实车收包与定位待验。[FH5 配置和地图](FH5_SUPPORT.md)
+
+## 2026-12-03 FH5 本地覆盖安装
+
+M2104K10AC 此次安装前为备案签名 `0.3.2+5`。以英文源码副本构建 ARM64 release `0.3.2+6`，使用原密钥签名，经英文 APK 暂存并核对证书后通过 ADB 覆盖安装。安装前后导出的 version 2 备份逐字节一致，设备当时有 0 段驾驶记录。已验 FH5 三页切换、地图总览、地标筛选和特奥蒂瓦坎定位针。参见交接第 101 节，后续安装仍须重新检查设备、签名和当时的数据。

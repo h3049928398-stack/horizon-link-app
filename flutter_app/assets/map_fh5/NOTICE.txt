@@ -1,0 +1,20 @@
+Forza Horizon 5: Mexico (Hendrix)
+
+The four seasonal textures, road geometry and track geometry start points are
+derived from a local PC installation of Forza Horizon 5. Game assets and map
+data belong to their respective rights holders. This app is independent of
+Microsoft, Xbox Game Studios and Playground Games.
+
+Terrain: media/UI/Textures/Data_Bound/Map_Hendrix_{Summer,Autumn,Winter,Spring}.zip
+Roads: media/Tracks/Hendrix/Ribbon_00/Hendrix_00.nav (WVAN 0x101)
+Road SHA-256: a82c0d6e2dd3406743896e2ee8ec877e4f91e2e1db7838fc679cf9a14a0e47e6
+Track geometry: media/OpenWorld/hendrix/AITracks/Route*.nav
+
+Community markers: Guides4Gamers' Mexico map, map 119 revision 3.
+https://guides4gamers.com/forza-horizon-5/maps/mexico/
+Marker coordinates are aligned to the local road network. Where available,
+the localized names come from the installed FH5 EN and CHS string tables.
+
+Game files were read only. Track geometry starts do not identify confirmed
+event activation points. The map projection was fitted to the terrain imagery.
+The WVAN parser's MIT license applies to parser code, not the extracted data.

@@ -69,15 +69,22 @@ def _decode_strings(r, start, blob_size, offsets, label):
     return tuple(result)
 
 
-def _candidate_strings(r, meta_end, key_count, value_count, key_blob_size, value_blob_size, metadata, shifted):
+def _candidate_strings(r, meta_end, key_count, value_count, key_blob_size, value_blob_size, metadata, shifted, version):
     key_offsets=[r.u64(meta_end+i*8) for i in range(key_count)]
     value_off_base=meta_end+key_count*8
+    padding=0
+    if version==0x101:
+        aligned=align_up(value_off_base,16)
+        padding=0x3f
+        if any(b != padding for b in r.read(value_off_base,aligned-value_off_base)):
+            raise CorruptWvanError(f'{r.source}: invalid WVAN v1 key offset alignment')
+        value_off_base=aligned
     stored_count=value_count+(1 if shifted else 0)
     stored=[r.u64(value_off_base+i*8) for i in range(stored_count)]
     offsets_end=value_off_base+stored_count*8
     key_blob=align_up(offsets_end,16)
-    if any(r.read(offsets_end,key_blob-offsets_end)):
-        raise CorruptWvanError(f'{r.source}: non-zero offset-table alignment padding')
+    if any(b != padding for b in r.read(offsets_end,key_blob-offsets_end)):
+        raise CorruptWvanError(f'{r.source}: invalid offset-table alignment padding')
     keys=_decode_strings(r,key_blob,key_blob_size,key_offsets,'key') if key_count else ()
     value_blob=align_up(key_blob+key_blob_size,16)
     voffs=stored[1:] if shifted else stored
@@ -86,7 +93,7 @@ def _candidate_strings(r, meta_end, key_count, value_count, key_blob_size, value
         if rec.key_id >= len(keys) or rec.value_id >= len(values):
             raise CorruptWvanError(f'{r.source}: metadata key/value id out of range')
     footer=align_up(value_blob+value_blob_size,16)
-    if r.read(footer,4) != b'WVAN' or r.u32(footer+4) != 0x200:
+    if r.read(footer,4) != b'WVAN' or r.u32(footer+4) != version:
         raise CorruptWvanError(f'{r.source}: WVAN footer not found for candidate')
     return keys,values,footer
 
@@ -115,11 +122,14 @@ def _group_metadata(points, sections, records, keys, values, metadata_count):
 
 def parse_wvan_bytes(data: bytes, source='<bytes>') -> WvanDocument:
     r=Reader(data,source)
-    if r.size < 0x80 or r.read(0,4) != b'WVAN' or r.u32(4) != 0x200:
+    if r.size < 0x80 or r.read(0,4) != b'WVAN' or r.u32(4) not in (0x101, 0x200):
         raise UnsupportedWvanError(f'{source}: unsupported WVAN layout')
+    version=r.u32(4)
+    legacy=version==0x101
+    point_size=40 if legacy else 48
     nav_count,section_count,seq_count,aux_count,meta_count,key_count,value_count,key_blob_size,value_blob_size,_opaque = r.unpack('<10I',0x58)
-    nav_off=0x80; nav_end=nav_off+nav_count*0x30
-    sec_off=nav_end; sec_end=sec_off+section_count*0x18
+    nav_off=0x80; nav_end=nav_off+nav_count*point_size
+    sec_off=align_up(nav_end,16); sec_end=sec_off+section_count*0x18
     seq_off=align_up(sec_end,16); seq_end=seq_off+seq_count*8
     aux_off=align_up(seq_end,16); aux_end=aux_off+aux_count*16
     meta_off=aux_end; meta_end=meta_off+meta_count*16
@@ -127,10 +137,16 @@ def parse_wvan_bytes(data: bytes, source='<bytes>') -> WvanDocument:
 
     points=[]
     for i in range(nav_count):
-        off=nav_off+i*0x30
-        prefix=r.unpack('<4I',off)
-        x,y,z=r.unpack('<3f',off+16); nx,ny,nz=r.unpack('<3f',off+28)
-        m=None if prefix[2] == 0xffffffff else int(prefix[2])
+        off=nav_off+i*point_size
+        if legacy:
+            metadata_start=r.u32(off+8)
+            x,y,z=r.unpack('<3f',off+20)
+            nx,ny,nz=0.0,0.0,0.0  # The v1 point record has no inline normal.
+        else:
+            metadata_start=r.u32(off+8)
+            x,y,z=r.unpack('<3f',off+16)
+            nx,ny,nz=r.unpack('<3f',off+28)
+        m=None if metadata_start == 0xffffffff else metadata_start
         points.append(NavPoint(i,x,y,z,nx,ny,nz,m))
     sections=[]
     for i in range(section_count):
@@ -146,9 +162,9 @@ def parse_wvan_bytes(data: bytes, source='<bytes>') -> WvanDocument:
         raise CorruptWvanError(f'{source}: section partition does not consume sequence')
     metadata=tuple(MetadataRecord(i,*r.unpack('<QQ',meta_off+i*16)) for i in range(meta_count))
     candidates=[]
-    for shifted in (False,True):
+    for shifted in ((False,) if legacy else (False,True)):
         try:
-            candidates.append(('shifted' if shifted else 'direct', *_candidate_strings(r,meta_end,key_count,value_count,key_blob_size,value_blob_size,metadata,shifted)))
+            candidates.append(('shifted' if shifted else 'direct', *_candidate_strings(r,meta_end,key_count,value_count,key_blob_size,value_blob_size,metadata,shifted,version)))
         except CorruptWvanError:
             pass
     if not candidates: raise CorruptWvanError(f'{source}: metadata string layout unresolved')

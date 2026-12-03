@@ -2,6 +2,11 @@
 
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
+## v0.3.2 Android（2026-11-24）
+
+- [正式最新版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.3.2) 提供 `Horizon-Link-v0.3.2-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.3.2+5`，使用原备案证书签名。见 [Android 更新说明](releases/v0.3.2-android.md)。
+- 新增「设置 → 关于与帮助 → 问题反馈」，包内与 [在线双语隐私告知](PRIVACY.md) 同为 `2026-11-24.1`。公开标签指向 `292fe5c0e049a4e7367309aa0daa70b73847b7b1`，公开附件的 SHA-256 已比对。COS 版本清单单独维护。
+
 ## v0.3.1 Android（2026-11-24）
 
 - 「设置 → 关于与隐私」中的「开发者」默认折叠，点击展开或收起姓名。版本号为 `0.3.1+4`。见 [Android 更新说明](releases/v0.3.1-android.md)。

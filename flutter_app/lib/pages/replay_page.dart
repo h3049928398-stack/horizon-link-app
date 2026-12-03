@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../core/racing.dart';
+import '../core/map_projection.dart';
 import '../core/replay.dart';
 import '../core/telemetry.dart';
 import '../widgets/app_theme.dart';
@@ -67,8 +68,10 @@ class _ReplayPageState extends State<ReplayPage>
 
   Future<void> _loadMap() async {
     try {
-      final bytes = await rootBundle.load('assets/map/map_summer.jpg');
-      final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+      final bytes = await rootBundle.load(timeline.game.mapImage('summer'));
+      final codec = await ui.instantiateImageCodec(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
       final image = (await codec.getNextFrame()).image;
       codec.dispose();
       if (!mounted) {
@@ -824,7 +827,7 @@ class ReplayTrack {
     : points = timeline.samples.map((s) {
         final f = s.frame;
         return f.driving && f.x.isFinite && f.z.isFinite
-            ? Offset(582.896 + f.x * .046504, 499.376 - f.z * .046504)
+            ? MapProjection.forGame(timeline.game).toMap(f.x, f.z)
             : null;
       }).toList(),
       breaks = timeline.breaks {

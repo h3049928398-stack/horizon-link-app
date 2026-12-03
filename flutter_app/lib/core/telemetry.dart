@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'horizon_game.dart';
 import 'protocol.dart';
 
 class TelemetryFrame {
@@ -108,13 +109,22 @@ class TelemetryFrame {
   }
 }
 
-/// Experimental layout from the supplied document: 323 described field bytes,
-/// despite a declared datagram size of 324. Validate real offsets before release.
-TelemetryFrame decodePacket(Uint8List bytes, {DateTime? receivedAt}) {
+/// Horizon Dash uses 323 described bytes in a 324-byte datagram.
+/// The selected title controls how the words before the Dash block are read.
+TelemetryFrame decodePacket(
+  Uint8List bytes, {
+  DateTime? receivedAt,
+  HorizonGame game = HorizonGame.fh6,
+}) {
   if (bytes.length != 324) throw const FormatException('当前实验协议要求 324 字节');
   final view = ByteData.sublistView(bytes), raw = <String, num>{};
   int offset = 0;
   for (final field in protocolFields) {
+    // FH5's three words here are not decoded as the FH6-only fields.
+    if (game == HorizonGame.fh5 && offset >= 232 && offset < 244) {
+      offset += 4;
+      continue;
+    }
     final type = field.$2;
     final num value = switch (type) {
       'F32' => view.getFloat32(offset, Endian.little),
