@@ -211,11 +211,7 @@ class AppController extends ChangeNotifier {
   ({int serial, MapPlace place})? mapFocus;
   int _focusSerial = 0;
   String get guideUrl =>
-      weekly.content?.guideUrl ??
-      switch (game) {
-        HorizonGame.fh6 => AppSettings.guideWebsiteUrl,
-        HorizonGame.fh5 => 'https://forza.net/news/forza-horizon-5-first-drive',
-      };
+      weekly.content?.guideUrl ?? AppSettings.guideWebsiteUrl;
   void focusWeeklyPlace(MapPlace place) {
     mapFocus = (serial: ++_focusSerial, place: place);
     notifyListeners();

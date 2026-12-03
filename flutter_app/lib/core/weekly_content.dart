@@ -125,7 +125,7 @@ class WeeklyContent {
         !(declaredGame == null && game == HorizonGame.fh6)) {
       throw const FormatException('Weekly content belongs to another game');
     }
-    final guideUrl = parseWeeklyGuideUrl(j['guideUrl'], game: game);
+    final guideUrl = parseWeeklyGuideUrl(j['guideUrl']);
     final projection = MapProjection.forGame(game);
     final ids = <String>{};
     String id(dynamic value) {

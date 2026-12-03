@@ -45,7 +45,7 @@ class GuidesPage extends StatelessWidget {
             LText(
               app.game == HorizonGame.fh6
                   ? '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。'
-                  : '查看墨西哥的节日播放列表、季节赛事和每周挑战。',
+                  : '小黑盒攻略沿用 FH6 的入口，墨西哥每周赛事见下方。',
               style: TextStyle(
                 fontSize: 12,
                 color: context.appMuted,
@@ -136,7 +136,7 @@ class GuidesPage extends StatelessWidget {
         child: LText(
           app.game == HorizonGame.fh6
               ? '攻略内容在小黑盒原站展示，版权归原作者所有，已获得作者的展示允许。活动位置来源及验证状态请查看地图说明。'
-              : '墨西哥活动的赛事与日期按来源整理，地点详情显示坐标来源和验证状态。',
+              : '攻略在小黑盒原站打开。墨西哥活动地点的来源和验证状态见地图详情。',
           style: TextStyle(fontSize: 11, color: context.appMuted, height: 1.9),
         ),
       ),

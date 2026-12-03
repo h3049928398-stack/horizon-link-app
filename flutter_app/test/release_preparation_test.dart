@@ -133,7 +133,9 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(
-        find.textContaining(en ? 'GitHub (FH5)' : 'GitHub（FH5）'),
+        find.textContaining(
+          en ? 'FH6 and FH5 weekly content' : 'FH6 和 FH5 的每周公开内容',
+        ),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(

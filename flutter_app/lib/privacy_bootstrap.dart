@@ -125,8 +125,8 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
                 const SizedBox(height: 20),
                 Text(
                   english
-                      ? 'With your agreement, Horizon Link listens for local game UDP data, displays local network addresses and checks public weekly content from Tencent Cloud COS (FH6) or GitHub (FH5). Recordings and settings stay on this device. Websites only open when you choose them. Game coordinates are not phone location.'
-                      : '同意后，Horizon Link 将监听局域网游戏 UDP、显示本机局域网地址，并从腾讯云 COS（FH6）或 GitHub（FH5）检查每周公开内容。驾驶记录与设置保存在本机；第三方网页仅在主动打开时加载。游戏坐标不是手机定位。',
+                      ? 'With your agreement, Horizon Link listens for local game UDP data, displays local network addresses and checks public FH6 and FH5 weekly content from Tencent Cloud COS. Recordings and settings stay on this device. Websites only open when you choose them. Game coordinates are not phone location.'
+                      : '同意后，Horizon Link 将监听局域网游戏 UDP、显示本机局域网地址，并从腾讯云 COS 检查 FH6 和 FH5 的每周公开内容。驾驶记录与设置保存在本机；第三方网页仅在主动打开时加载。游戏坐标不是手机定位。',
                   style: const TextStyle(height: 1.8),
                 ),
                 TextButton(

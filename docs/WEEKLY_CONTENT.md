@@ -2,11 +2,13 @@
 
 ## FH6 与 FH5 内容入口
 
-两款游戏共用攻略卡片、过期提示、手动刷新和地图定位。FH6 读取腾讯云 COS 原对象，沿用原缓存文件和无 `game` 字段的 version 1 快照。FH5 从 GitHub 的 `flutter_app/assets/weekly/fh5.json` 读取独立快照，构建时通过 `config/weekly-content.json` 的 `fh5Url` 或 `FH5_WEEKLY_CONTENT_URL` 传入。APK 同时内置快照用于首次离线打开。两款游戏各自缓存、计修订号和执行六小时节流。设置中的应用版本检查仍读取原 COS 目录清单。
+两款游戏共用攻略卡片、过期提示、手动刷新和地图定位。FH6 读取腾讯云 COS 的 `weekly/weekly.json`，兼容无 `game` 字段的旧快照。FH5 新构建配置指向同一桶的 `weekly/fh5.json`，使用 `config/weekly-content.json` 的 `fh5Url` 或 `FH5_WEEKLY_CONTENT_URL`。APK 同时内置 FH5 快照用于首次离线打开。两款游戏各自缓存、计修订号和执行六小时节流。设置中的应用版本检查仍读取原 COS 目录清单。已公开的 Android `0.5.0+8` 仍按其包内地址读取 GitHub，切换 COS 需要新的安装包。
 
-FH5 数据必须包含 `"game": "fh5"`，按墨西哥投影及 `assets/map_fh5/{places,community_places}.json` 校验点位。`guideUrl` 可指向 Forza 官方站点或 Forza Horizon Wiki 的 FH5 攻略。FH6 保留小黑盒的 HTTPS 域名限制。
+FH5 数据必须包含 `"game": "fh5"`，按墨西哥投影及 `assets/map_fh5/{places,community_places}.json` 校验点位。两个 `guideUrl` 都使用完整小黑盒 HTTPS 分享链接，缺省或 `null` 使用共同的 App 内置地址。首份 FH5 COS 候选 r2 的 `guideUrl` 对齐了线上 FH6 r15 的小黑盒地址。两个对象可独立保存各自的攻略地址。
 
-维护 FH5 时，先从公开 URL 取回最新修订，按游戏周表确认周期与位置，再用 `scripts/publish_weekly_content.py --input <草稿> --previous <上一版快照> --revision <更高修订> --output <候选>` 校验和生成。审查来源、差异和有效期后，把候选更新到公开 App 源码的同一路径。已有客户端可通过手动刷新或下次检查获取新周次。首批 r1 包含已核对的第 66 系列春季活动。没有已核实新周期时，客户端显示上期内容。下列 COS 操作对应 FH6。[FH5 专项](FH5_SUPPORT.md)
+维护周赛时，先读取该游戏的线上 JSON 和修订，再核对游戏内播放列表、真实有效期及地点来源。对于名称匹配但未实测的位置，使用 `community`；没有可靠地点的活动留空或用 `unknown`，以待定位状态保存。随后在网站私密编辑页选择对应游戏，导入候选或编辑草稿，执行服务端校验、预览和发布核验。也可运行 `scripts/publish_weekly_content.py --input <草稿> --previous <线上活动快照> --revision <更高修订> --output <候选>` 生成可审查文件。首次 FH5 COS 对象确认存在且匿名回读通过后，才应使用它作为后续发布基线。
+
+用户希望后续把活动地点整理与编辑交给协作者处理。接到维护任务时记录游戏、周期、最低修订、来源及待验证地点，把交付内容落到正确游戏的后台草稿。这项约定适用于用户交办的活动维护，无定时任务。线上发布继续沿用网站已有的内容核对及固定对象发布流程。[FH5 专项](FH5_SUPPORT.md)
 
 2026-11-08 App 扩展：根级可选 `guideUrl` 可随同一 revision 更新小黑盒攻略网页地址，字段缺失/null 使用内置地址，非法字段拒收整份更新。完整网站对接契约和验收见 [攻略网页地址更新交接](WEEKLY_GUIDE_URL_HANDOFF.md)。本轮仅实现 App，不改变线上文件或内容源地址。
 

@@ -88,7 +88,7 @@ void main() {
 
   test('FH5 requires its own snapshot and applies the Mexico projection', () {
     final data = fixture()..['game'] = 'fh5';
-    data['guideUrl'] = 'https://forza.net/news/forza-horizon-5-first-drive';
+    data['guideUrl'] = AppSettings.guideWebsiteUrl;
     final point = location(data)..remove('placeId');
     point['coordinates'] = {'x': -13200, 'y': 0, 'z': 0};
     final payload = jsonEncode(data);
@@ -123,6 +123,7 @@ void main() {
     await service.initialize(mexico);
     expect(service.status, WeeklyStatus.failed);
     expect(service.current?.id, 'fh5-s66-spring');
+    expect(service.content?.guideUrl, contains('xiaoheihe.cn'));
     expect(service.mapPlaces, hasLength(4));
     expect(
       service.mapPlaces.every((place) => place.quality == 'community'),

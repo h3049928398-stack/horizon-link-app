@@ -1,6 +1,6 @@
 # Horizon Link 隐私政策与使用说明
 
-- 政策版本：2026-12-03.1
+- 政策版本：2026-12-03.2
 - 生效日期：2026-12-03
 - 开发者：黄家欣
 - 隐私与支持联系邮箱：h3049928398@gmail.com
@@ -11,7 +11,7 @@
 
 ## 二、每周内容
 
-同意后，应用通过 HTTPS 请求所选游戏的公开每周活动 JSON。正式安卓发行版的 FH6 内容由腾讯云 COS 提供，FH5 内容由 GitHub 提供。内容托管方会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
+同意后，应用通过 HTTPS 从腾讯云 COS 请求所选游戏的公开每周活动 JSON。腾讯云会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
 
 ## 三、第三方网页
 
@@ -37,7 +37,7 @@
 
 ## Horizon Link Privacy Notice
 
-- Policy version: 2026-12-03.1
+- Policy version: 2026-12-03.2
 - Effective date: 2026-12-03
 - Developer: 黄家欣
 - Privacy / support contact: h3049928398@gmail.com
@@ -48,7 +48,7 @@ After you agree, the app reads local IPv4 addresses to help configure the game a
 
 ### 2. Weekly content
 
-After you agree, the app requests public weekly JSON over HTTPS for the selected game. The official Android distribution uses Tencent Cloud COS for FH6 and GitHub for FH5. The content host receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
+After you agree, the app requests public weekly JSON from Tencent Cloud COS over HTTPS for the selected game. Tencent Cloud receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
 
 ### 3. Websites and browser
 

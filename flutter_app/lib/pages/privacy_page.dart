@@ -17,7 +17,7 @@ Privacy / support contact: ${info(ReleaseInfo.email)}
 After you agree, the app reads local IPv4 addresses to help configure the game and listens for UDP on your selected port. Game telemetry includes vehicle status, game world coordinates, race timers and positions. These are not your phone's geographic location. Telemetry, up to eight recordings (12,000 samples each), preferences and content cache stay in the app's local storage. An unfinished recording may be recovered after restart. This app does not upload these records to the developer.
 
 2. Weekly content
-After you agree, the app requests public weekly JSON over HTTPS for the selected game. The official Android distribution uses Tencent Cloud COS for FH6 and GitHub for FH5. The content host receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
+After you agree, the app requests public weekly JSON from Tencent Cloud COS over HTTPS for the selected game. Tencent Cloud receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
 
 3. Websites and browser
 WebView is created only when you choose to open a guide. Xiaoheihe, Forza and linked community guide websites receive network requests and may use cookies, web storage and account information you enter under their own policies. The app does not read your passwords. Other HTTPS sites require confirmation before opening in your system browser. My Forza also opens in the system browser. Browser data is managed by that browser. Withdrawing consent clears this app's WebView cookies and local web storage.
@@ -44,7 +44,7 @@ This app supports in-game driving and navigation. Experimental UDP fields and ga
 同意后，本应用读取本机局域网 IPv4 地址以帮助配置游戏，并在指定端口监听 UDP。游戏遥测包含车辆状态、游戏世界坐标、赛事计时与名次；游戏坐标不是手机地理位置。设置、最近八段记录（每段最多 12,000 点）与内容缓存保存在本应用本地目录，未结束的记录可在重启后恢复查看。本应用不向开发者上传这些记录。
 
 二、每周内容
-同意后，应用通过 HTTPS 请求所选游戏的公开每周活动 JSON。正式安卓发行版的 FH6 内容由腾讯云 COS 提供，FH5 内容由 GitHub 提供。内容托管方会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
+同意后，应用通过 HTTPS 从腾讯云 COS 请求所选游戏的公开每周活动 JSON。腾讯云会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
 
 三、第三方网页
 只有主动打开攻略时才创建 WebView。小黑盒、Forza 及提供攻略链接的社区网站会收到网络请求，并可能按其自身政策使用 Cookie、网页存储及您主动输入的账号信息；本应用不读取密码。跨站 HTTPS 链接经确认后交由系统浏览器打开，My Forza 同样在系统浏览器打开。浏览器数据由浏览器管理。撤回同意会清除本应用 WebView 的 Cookie 和网页本地存储。

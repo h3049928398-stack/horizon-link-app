@@ -344,7 +344,7 @@ void main() {
     expect(selected(), {HorizonGame.fh5});
     expect(find.text('本周，开出新成绩'), findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-refresh')), findsOneWidget);
-    expect(app.guideUrl, contains('forza-horizon-5-first-drive'));
+    expect(app.guideUrl, AppSettings.guideWebsiteUrl);
     await tester.tap(find.text('FH6'));
     await tester.pumpAndSettle();
     expect(app.guideUrl, AppSettings.guideWebsiteUrl);

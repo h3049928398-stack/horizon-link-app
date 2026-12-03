@@ -71,8 +71,7 @@ def validate(data):
             raise ValueError('Invalid guide URL')
         parsed = urlsplit(guide)
         host = parsed.hostname or ''
-        allowed = (host == 'xiaoheihe.cn' or host.endswith('.xiaoheihe.cn')) if game == 'fh6' else (
-            host in ('forza.net', 'www.forza.net', 'forums.forza.net', 'forzahorizonwiki.com'))
+        allowed = host == 'xiaoheihe.cn' or host.endswith('.xiaoheihe.cn')
         if (not allowed or parsed.scheme != 'https' or parsed.port not in (None, 443) or
                 parsed.username is not None or '#' in guide):
             raise ValueError('Invalid guide URL for the specified game')
