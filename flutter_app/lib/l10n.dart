@@ -252,7 +252,6 @@ const _english = <String, String>{
   "游戏更新与社区动态": "Game updates & community news",
   "FH6 官方地图参考": "Official FH6 map",
   "FH5 官方地图参考": "Official FH5 map",
-  "小黑盒攻略沿用 FH6 的入口，墨西哥每周赛事见下方。": "Open the same Xiaoheihe guide as FH6. Weekly Mexico events are listed below.",
   "攻略在小黑盒原站打开。墨西哥活动地点的来源和验证状态见地图详情。": "Guides open on the original Xiaoheihe site. Mexico event details show each location's source and verification status.",
   "选择游戏": "Select game",
   "FH5：设置 → 抬头显示与游戏 → 数据输出": "FH5: Settings → HUD and Gameplay → Data Out",

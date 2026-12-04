@@ -43,9 +43,7 @@ class GuidesPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             LText(
-              app.game == HorizonGame.fh6
-                  ? '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。'
-                  : '小黑盒攻略沿用 FH6 的入口，墨西哥每周赛事见下方。',
+              '季节赛、调校与探索攻略，\n在熟悉的作者页面里找到答案。',
               style: TextStyle(
                 fontSize: 12,
                 color: context.appMuted,
