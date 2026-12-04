@@ -1,8 +1,22 @@
 # Android 发布构建与迁移
 
-GitHub 测试版本单独记录在 [GitHub 版本发布](GITHUB_RELEASE.md)。`v0.2.0` 使用现有 debug 身份、保持 `0.2.0+2`，不能将 GitHub Release 名称理解为正式签名的 Android release 构建。商店包仍需完成下述资料、签名和迁移流程。
+GitHub 发行记录见 [GitHub 版本发布](GITHUB_RELEASE.md)。Android `v0.3.0`（构建号 `3`）已使用备案对应的正式签名发布。历史版本 `v0.2.0` 使用调试签名，从该版本迁移前请先完成备份验证。
 
-2026-11-02：当前名称/包名/版本仍为 Horizon Link / `com.horizonlink.horizon_link` / `0.2.0+2`。用户确认免费、无广告，正在做备案前准备，尚无备案号、隐私政策网址或正式签名密钥。本文件是软件准备流程，不代表已具备商店发行资格。
+Android `0.5.2+10` 为导航修复更新，沿用原备案证书和三 ABI 构建，修复离路重算并移除已走导航高亮。隐私版本仍为 `2026-12-03.2`，没有存档格式或新增权限变更。[发行页面](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.2)
+
+Android `0.5.1+9` 已使用原备案证书公开发行。从 `0.5.0+8` 覆盖安装后，真机备份逐字节一致，并已验收 FH6、FH5 手动刷新。两款游戏的独立周内容地址都指向腾讯云 COS，包内和公开隐私版本为 `2026-12-03.2`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.1)
+
+Android `0.5.0+8` 已沿用原备案证书发布。发行构建从 `config/weekly-content.json` 注入两款游戏的每周内容地址，并使用生效日期为 `2026-12-03` 的公开资料。包内同意摘要、完整政策及公开页面都对应 `2026-12-03.1`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.0)
+
+Android `0.4.0+7` 已使用原备案证书公开发行，支持三种 ABI。M2104K10AC 从同签名 `0.3.2+6` 覆盖安装后冷启动成功，安装前后 version 2 备份逐字节一致。包内隐私政策仍为 `2026-11-24.1`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.4.0)
+
+`0.3.2+5` 反馈版已在 GitHub 公开发行，使用原备案签名。该次正式构建通过 `-MetadataPath` 读取 `artifacts/problem-feedback/public-metadata-candidate.json`，包内与在线隐私政策同为 `2026-11-24.1`。网站接口和反馈真机验收要求见 [问题反馈联调](PROBLEM_FEEDBACK.md)。
+
+应用名称为 Horizon Link，包名为 `com.horizonlink.horizon_link`，免费且无广告。腾讯云已确认 APP 备案号 `赣ICP备2026030532号-2A`，正式签名文件的公开证书指纹与备案信息一致。在线文本见 [隐私政策](PRIVACY.md)。
+
+## 2026-12-04 公告新版
+
+`0.6.0+11` 沿用原备案证书和三 ABI，新增 COS 图文公告，包内政策为 `2026-12-04.1`。正式构建自动传入 `ANNOUNCEMENT_URL`，缺项失败。升级需要重新选择隐私告知；version 2 驾驶备份格式不变，公告缓存和已读状态独立。完整 325 项 Flutter 回归、Dart 分析、15 项工具及字体/1150字形检查通过，实际签名包和英文构建副本的110项输入逐字节一致。[公告维护](ANNOUNCEMENTS.md) · [版本说明](releases/v0.6.0-android.md)
 
 ## 主体与签名
 

@@ -280,6 +280,27 @@ class RoadGraph {
     return matches;
   }
 
+  /// Fallback for periodic replanning off road. Does not fabricate an off-road
+  /// connection: A* still starts at the projected point on a real road.
+  RoadSnap? nearest(MapPoint point, {double? heading}) {
+    RoadSnap? best;
+    var bestScore = double.infinity;
+    for (final s in segments) {
+      final candidate = project(point, s.id);
+      var score = candidate.distance;
+      if (heading != null) {
+        final a = points[s.from], b = points[s.to];
+        score +=
+            (1 - math.cos(math.atan2(b.x - a.x, b.z - a.z) - heading)) * 35;
+      }
+      if (score < bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
   /// A* over directed segments, honoring the extracted legal transition table.
   NavigationRoute? route(RoadSnap start, MapPoint destination) {
     final goals = nearby(destination, radius: 600);

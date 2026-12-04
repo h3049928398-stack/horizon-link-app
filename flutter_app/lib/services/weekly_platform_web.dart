@@ -4,6 +4,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import '../core/horizon_game.dart';
 import '../core/weekly_content.dart';
 
 final _activeRequests = <web.AbortController>{};
@@ -14,10 +15,16 @@ void cancelWeeklyRequests() {
   _activeRequests.clear();
 }
 
-Future<String?> readWeeklyCache() async =>
-    web.window.localStorage.getItem('horizon-link-weekly-v1');
-Future<void> writeWeeklyCache(String value) async =>
-    web.window.localStorage.setItem('horizon-link-weekly-v1', value);
+String _cacheKey(HorizonGame game) => game == HorizonGame.fh6
+    ? 'horizon-link-weekly-v1'
+    : 'horizon-link-weekly-fh5-v1';
+
+Future<String?> readWeeklyCache([HorizonGame game = HorizonGame.fh6]) async =>
+    web.window.localStorage.getItem(_cacheKey(game));
+Future<void> writeWeeklyCache(
+  String value, [
+  HorizonGame game = HorizonGame.fh6,
+]) async => web.window.localStorage.setItem(_cacheKey(game), value);
 Future<String> fetchWeekly(Uri uri) async {
   final abort = web.AbortController();
   _activeRequests.add(abort);

@@ -28,6 +28,10 @@ class IosPreparationTest(unittest.TestCase):
             source = root / 'config/weekly-content.json'
             source.write_text(json.dumps({'url': 'https://example.com/weekly.json'}))
             self.assertEqual(build_defines(root), {'WEEKLY_CONTENT_URL': 'https://example.com/weekly.json'})
+            source.write_text(json.dumps({'url': 'https://example.com/weekly.json',
+                                          'fh5Url': 'https://example.com/mexico.json'}))
+            self.assertEqual(build_defines(root), {'WEEKLY_CONTENT_URL': 'https://example.com/weekly.json',
+                                                   'FH5_WEEKLY_CONTENT_URL': 'https://example.com/mexico.json'})
             metadata = root / 'private.json'
             metadata.write_text(json.dumps({'APPLE_PASSWORD': 'fixture-only'}))
             with self.assertRaises(ValueError):
@@ -37,6 +41,20 @@ class IosPreparationTest(unittest.TestCase):
                 source.write_text(json.dumps({'url': url}))
                 with self.subTest(url=url), self.assertRaises(ValueError):
                     build_defines(root)
+
+    def test_announcement_url_is_exported_and_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'config').mkdir()
+            source = root / 'config/weekly-content.json'
+            for url in ('https://invalid.test/announcements/current.json', 'http://invalid.test/x'):
+                source.write_text(json.dumps({'url': 'https://invalid.test/weekly.json',
+                                              'announcementUrl': url}))
+                if url.startswith('https:'):
+                    self.assertEqual(build_defines(root)['ANNOUNCEMENT_URL'], url)
+                else:
+                    with self.assertRaises(ValueError):
+                        build_defines(root)
 
     def test_archive_uses_current_bytes_manifest_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:

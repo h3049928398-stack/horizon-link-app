@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../core/horizon_game.dart';
 import '../core/weekly_content.dart';
 
 final _activeClients = <HttpClient>{};
@@ -13,19 +14,25 @@ void cancelWeeklyRequests() {
   _activeClients.clear();
 }
 
-Future<File> _file() async {
+Future<File> _file(HorizonGame game) async {
   final directory = await getApplicationSupportDirectory();
   await directory.create(recursive: true);
-  return File('${directory.path}/horizon_link_weekly_v1.json');
+  final name = game == HorizonGame.fh6
+      ? 'horizon_link_weekly_v1.json'
+      : 'horizon_link_weekly_fh5_v1.json';
+  return File('${directory.path}/$name');
 }
 
-Future<String?> readWeeklyCache() async {
-  final file = await _file();
+Future<String?> readWeeklyCache([HorizonGame game = HorizonGame.fh6]) async {
+  final file = await _file(game);
   return await file.exists() ? file.readAsString() : null;
 }
 
-Future<void> writeWeeklyCache(String value) async {
-  final file = await _file();
+Future<void> writeWeeklyCache(
+  String value, [
+  HorizonGame game = HorizonGame.fh6,
+]) async {
+  final file = await _file(game);
   final temporary = File('${file.path}.tmp');
   await temporary.writeAsString(value, flush: true);
   if (Platform.isWindows && await file.exists()) await file.delete();

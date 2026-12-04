@@ -1,3 +1,5 @@
 {
-  "url": "https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/weekly/weekly.json"
+  "url": "https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/weekly/weekly.json",
+  "fh5Url": "https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/weekly/fh5.json",
+  "announcementUrl": "https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/announcements/current.json"
 }

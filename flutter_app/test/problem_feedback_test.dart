@@ -132,6 +132,8 @@ void main() {
       );
       final row = find.byKey(const ValueKey('problem-feedback'));
       await tester.scrollUntilVisible(row, 230);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
       await tester.tap(row);
       await tester.pumpAndSettle();
       final page = tester.widget<ProblemFeedbackPage>(

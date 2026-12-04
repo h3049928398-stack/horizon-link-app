@@ -119,12 +119,23 @@ Windows 可使用 [Sideloadly 官方站点](https://sideloadly.io/) 提供的工
 
 ## 问题反馈验收（2026-11-24）
 
-「设置 → 关于与帮助 → 问题反馈」与 Android 共用 [HTTPS 接口](PROBLEM_FEEDBACK.md)。包内双语政策版本为 2026-11-24.1，个人测试构建应提供同版本政策地址、生效日期和支持联系资料。使用已签名的测试包确认重新同意、键盘下的发送按钮、VoiceOver、断网重试，并在网站后台用反馈编号核对同一条记录。IPA、签名和真机验收需在 Apple 环境完成。
+Android 和 iOS 共用反馈页面与 HTTPS 契约。代码已同步到私有仓库 `ios` 的 `ac5d042`，该分支 Windows Flutter 全量 291 项通过，包含 iOS 配置打开「设置 → 关于与帮助 → 问题反馈」。本轮没有 Xcode 构建、IPA 或 iPhone 安装。使用下一份同身份安装包确认新版隐私告知、中英文表单、键盘下的发送按钮、VoiceOver 对错误和成功回执的播报、断网重试和实际后台收件。见 [反馈协议](PROBLEM_FEEDBACK.md)。
 
 ## FH6/FH5 选择与地图（2026-11-30）
 
 Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻略共享选中游戏。用包含第 96 节改动的 iPhone 包检查三个顶栏居中、原生点击与 VoiceOver、降低透明度后的回退、FH5 四季地图及实际 LAN UDP。Windows 枚举到 iPhone，本机无 Xcode，尚未生成 IPA 或装机。[FH5 专项](FH5_SUPPORT.md)
 
+私有 `ios` 分支已同步至 `189fedb`，版本仍为 `0.2.0+2`。隔离副本的 298 项 Flutter 回归、Dart 分析与字体审计通过。iOS 源码导出校验包含全部 FH5 地图资源。原生构建和设备验收见上段。
+
 ## FH5 墨西哥地点分类（2026-11-30）
 
-在 iPhone 上选择 FH5，检查默认的 577 个地点、分类计数、UIKit 多选与应用、双语搜索和单点高亮。用车房宝物、房屋和越野地点检查导航入口及说明。关闭「降低透明度」时检查原生选项，开启后检查 Flutter 回退。地点来源见 [FH5 专项](FH5_SUPPORT.md)。
+2026-12-03 的共享 Flutter 源码加入 FH5 周赛卡片。后续 iPhone 构建需传入两个公开周内容 URL；从 FH6 切到 FH5 后检查地图定位、周赛图层、独立缓存、限时和新版隐私告知。此次安卓发布未同步私有 iOS 分支或运行 Xcode。[每周内容](WEEKLY_CONTENT.md)
+
+私有 `ios` 分支已同步至 `b9a0193`，包含全部 577 个墨西哥地点。隔离副本的 299 项 Flutter 回归、Dart 分析与字体审计通过。iPhone 上检查默认总览、多选分类计数、VoiceOver、中英文搜索、单点高亮及导航入口。分别验收 UIKit 原生控件与开启「降低透明度」时的 Flutter 回退。[地点来源](FH5_SUPPORT.md#地点与分类)
+
+墨西哥地标定位针已同步至 `b6754f7`。隔离副本通过 300 项 Flutter 回归和 Dart 分析。iPhone 地图验收包含常规及选中标记、分类筛选、地点列表和选点卡片的阶梯金字塔图案。
+
+
+## 2026-12-04 公告接入（源码待同步/上机）
+
+共享公告读取、缓存、图文弹窗、设置入口已在 Flutter 源码接入，按钮沿用 iOS 26 原生选项桥和降低透明度回退。`prepare_ios.py` 将 `announcementUrl` 输出为 `ANNOUNCEMENT_URL`；policyVersion 已为 `2026-12-04.1`，旧同意需重新选择。协议见 [公告维护说明](ANNOUNCEMENTS.md)。本轮没有推送私有 ios 或启动 GitHub/macOS 构建。iPhone 需检查冷启动/后台恢复、未读/免提示/新修订、离线/图片失败、长文/大字/VoiceOver、驾驶覆盖页延后、撤回停止请求及原数据保留。Windows/Android QA 结果不能代替这些验收。

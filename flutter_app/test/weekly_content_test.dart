@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
+import 'package:horizon_link/core/horizon_game.dart';
 import 'package:horizon_link/core/navigation.dart';
 import 'package:horizon_link/core/road_graph.dart';
 import 'package:horizon_link/core/weekly_content.dart';
@@ -82,6 +84,112 @@ Map<String, dynamic> location(Map<String, dynamic> j) =>
 String encoded([int revision = 1]) => jsonEncode(fixture(revision));
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('FH5 requires its own snapshot and applies the Mexico projection', () {
+    final data = fixture()..['game'] = 'fh5';
+    data['guideUrl'] = AppSettings.guideWebsiteUrl;
+    final point = location(data)..remove('placeId');
+    point['coordinates'] = {'x': -13200, 'y': 0, 'z': 0};
+    final payload = jsonEncode(data);
+    expect(
+      WeeklyContent.parse(payload, graph, game: HorizonGame.fh5).revision,
+      1,
+    );
+    expect(() => WeeklyContent.parse(payload, graph), throwsFormatException);
+    expect(
+      () => WeeklyContent.parse(encoded(), graph, game: HorizonGame.fh5),
+      throwsFormatException,
+    );
+    data['guideUrl'] = 'https://example.com/guide';
+    expect(
+      () => WeeklyContent.parse(jsonEncode(data), graph, game: HorizonGame.fh5),
+      throwsFormatException,
+    );
+  });
+
+  test('bundled FH5 weekly locations match the actual Mexico map', () async {
+    final mexico = await RoadGraph.loadFh5();
+    final raw = await rootBundle.loadString('assets/weekly/fh5.json');
+    final service = WeeklyContentService(
+      game: HorizonGame.fh5,
+      url: 'https://example.test/fh5.json',
+      persist: false,
+      readSeed: () async => raw,
+      fetch: (_) async => throw const SocketException('Offline'),
+      clock: () => DateTime.utc(2026, 12, 3, 5),
+    );
+    addTearDown(service.dispose);
+    await service.initialize(mexico);
+    expect(service.status, WeeklyStatus.failed);
+    expect(service.current?.id, 'fh5-s66-spring');
+    expect(service.content?.guideUrl, contains('xiaoheihe.cn'));
+    expect(service.mapPlaces, hasLength(4));
+    expect(
+      service.mapPlaces.every((place) => place.quality == 'community'),
+      isTrue,
+    );
+  });
+
+  testWidgets('switching games keeps weekly refresh and map focus isolated', (
+    tester,
+  ) async {
+    final pending = Completer<String>();
+    final fh6 = WeeklyContentService(
+      url: 'https://example.test/fh6.json',
+      persist: false,
+      fetch: (_) => pending.future,
+      clock: () => now,
+    );
+    final fh5Data = fixture()..['game'] = 'fh5';
+    fh5Data['periods'][0]['name']['zh'] = '墨西哥测试周期';
+    final fh5 = WeeklyContentService(
+      game: HorizonGame.fh5,
+      url: 'https://example.test/fh5.json',
+      persist: false,
+      fetch: (_) async => jsonEncode(fh5Data),
+      clock: () => now,
+    );
+    final app = AppController(
+      persist: false,
+      tick: false,
+      weekly: fh6,
+      fh5Weekly: fh5,
+      loadRoadGraph: () async => graph,
+      loadFh5RoadGraph: () async => graph,
+    );
+    var disposed = false;
+    addTearDown(() {
+      if (!disposed) app.dispose();
+    });
+    await app.initialize();
+    await app.mapLoaded;
+    await tester.pumpWidget(HorizonApp(controller: app));
+    app.selectGame(HorizonGame.fh5);
+    await tester.pumpAndSettle();
+    pending.complete(encoded(9));
+    await tester.pumpAndSettle();
+    expect(fh6.content?.revision, 9);
+    expect(app.weekly.content?.revision, 1);
+    await tester.tap(find.text('攻略'));
+    await tester.pumpAndSettle();
+    expect(find.text('墨西哥测试周期'), findsOneWidget);
+    final locate = find.byKey(const ValueKey('weekly-locate-location'));
+    await tester.ensureVisible(locate);
+    await tester.pumpAndSettle();
+    await tester.tap(locate);
+    await tester.pumpAndSettle();
+    expect(app.mapFocus?.place.id, 'weekly:location');
+    expect(find.text('墨西哥 · UDP 定位'), findsOneWidget);
+    app.selectGame(HorizonGame.fh6);
+    await tester.pumpAndSettle();
+    expect(app.weekly.content?.revision, 9);
+    expect(app.mapFocus, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+    disposed = true;
+  });
+
   test('native transport receives UTF8 and rejects redirects, errors and oversized bodies', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -69,10 +69,12 @@ class ExpandedNavigationPainter extends CustomPainter {
       final route = n.route;
       if (route != null) {
         final path = Path();
-        for (var i = 0; i < route.points.length; i++) {
-          final p = window.project(route.points[i]);
-          if (i == 0) {
+        var first = true;
+        for (final point in n.remainingPoints) {
+          final p = window.project(point);
+          if (first) {
             path.moveTo(p.dx, p.dy);
+            first = false;
           } else {
             path.lineTo(p.dx, p.dy);
           }

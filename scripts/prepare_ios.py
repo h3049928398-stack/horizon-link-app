@@ -28,12 +28,19 @@ def require_liquid_glass_sdk():
 
 
 def build_defines(root, metadata=None):
-    url = json.loads((root / 'config/weekly-content.json').read_text(encoding='utf-8-sig'))['url']
-    parsed = urlsplit(url)
-    if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or
-            parsed.password or parsed.query or parsed.fragment or any(c.isspace() for c in url)):
-        raise ValueError('Weekly URL must be a stable public HTTPS URL without credentials/query/fragment')
-    defines = {'WEEKLY_CONTENT_URL': url}
+    weekly = json.loads((root / 'config/weekly-content.json').read_text(encoding='utf-8-sig'))
+    defines = {'WEEKLY_CONTENT_URL': weekly['url']}
+    if 'fh5Url' in weekly:
+        defines['FH5_WEEKLY_CONTENT_URL'] = weekly['fh5Url']
+    if 'announcementUrl' in weekly:
+        defines['ANNOUNCEMENT_URL'] = weekly['announcementUrl']
+    for key, url in defines.items():
+        if not isinstance(url, str):
+            raise ValueError(f'{key} must be a stable public HTTPS URL')
+        parsed = urlsplit(url)
+        if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or
+                parsed.password or parsed.query or parsed.fragment or any(c.isspace() for c in url)):
+            raise ValueError(f'{key} must be a stable public HTTPS URL without credentials/query/fragment')
     if metadata:
         public = json.loads(Path(metadata).read_text(encoding='utf-8-sig'))
         if not isinstance(public, dict) or set(public) - PUBLIC_KEYS:

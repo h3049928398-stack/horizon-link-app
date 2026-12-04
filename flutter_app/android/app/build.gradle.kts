@@ -20,10 +20,10 @@ fun validateReleaseInputs() {
         "Release signing is not configured. Set HL_KEYSTORE, HL_STORE_PASSWORD, HL_KEY_ALIAS, HL_KEY_PASSWORD privately; no debug fallback."
     }
     check(file(signingValues.getValue("HL_KEYSTORE")).isFile) { "Release keystore is missing." }
-    for (name in listOf("WEEKLY_CONTENT_URL", "DEVELOPER_NAME", "CONTACT_EMAIL", "PRIVACY_POLICY_URL", "PRIVACY_EFFECTIVE_DATE", "APP_FILING_NUMBER")) {
+    for (name in listOf("WEEKLY_CONTENT_URL", "ANNOUNCEMENT_URL", "DEVELOPER_NAME", "CONTACT_EMAIL", "PRIVACY_POLICY_URL", "PRIVACY_EFFECTIVE_DATE", "APP_FILING_NUMBER")) {
         check(!releaseDefines[name].isNullOrBlank()) { "Missing release metadata: $name. Use scripts/build_android_release.ps1." }
     }
-    for (name in listOf("WEEKLY_CONTENT_URL", "PRIVACY_POLICY_URL")) {
+    for (name in listOf("WEEKLY_CONTENT_URL", "ANNOUNCEMENT_URL", "PRIVACY_POLICY_URL")) {
         val uri = URI(releaseDefines.getValue(name))
         check(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null && uri.fragment == null) { "Invalid HTTPS metadata: $name" }
     }
