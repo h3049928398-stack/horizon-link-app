@@ -134,3 +134,8 @@ Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻�
 私有 `ios` 分支已同步至 `b9a0193`，包含全部 577 个墨西哥地点。隔离副本的 299 项 Flutter 回归、Dart 分析与字体审计通过。iPhone 上检查默认总览、多选分类计数、VoiceOver、中英文搜索、单点高亮及导航入口。分别验收 UIKit 原生控件与开启「降低透明度」时的 Flutter 回退。[地点来源](FH5_SUPPORT.md#地点与分类)
 
 墨西哥地标定位针已同步至 `b6754f7`。隔离副本通过 300 项 Flutter 回归和 Dart 分析。iPhone 地图验收包含常规及选中标记、分类筛选、地点列表和选点卡片的阶梯金字塔图案。
+
+
+## 2026-12-04 公告接入（源码待同步/上机）
+
+共享公告读取、缓存、图文弹窗、设置入口已在 Flutter 源码接入，按钮沿用 iOS 26 原生选项桥和降低透明度回退。`prepare_ios.py` 将 `announcementUrl` 输出为 `ANNOUNCEMENT_URL`；policyVersion 已为 `2026-12-04.1`，旧同意需重新选择。协议见 [公告维护说明](ANNOUNCEMENTS.md)。本轮没有推送私有 ios 或启动 GitHub/macOS 构建。iPhone 需检查冷启动/后台恢复、未读/免提示/新修订、离线/图片失败、长文/大字/VoiceOver、驾驶覆盖页延后、撤回停止请求及原数据保留。Windows/Android QA 结果不能代替这些验收。

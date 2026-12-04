@@ -2,10 +2,19 @@
 
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
+## v0.6.0 Android（2026-12-04）
+
+- [v0.6.0 发行版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.0) 对应 `0.6.0+11`，附件为 `Horizon-Link-v0.6.0-android.apk` 和 `SHA256SUMS.txt`。原备案证书、三种 ABI、最低 API 24 与目标 API 36保持；无新增权限。[更新说明](releases/v0.6.0-android.md)
+- 新增 FH6/FH5 共用的 COS 图文公告、按修订已读免提示、设置重看和驾驶覆盖页延后。首份 r1 为 FH5 适配公告，墨西哥配图与 JSON 均已匿名 HTTP 200 和逐字节核验；后续内容变更至少 r2。见 [公告协议与维护](ANNOUNCEMENTS.md)。
+- 包内和本次源码的双语隐私政策为 `2026-12-04.1`，说明公告及配图网络行为，升级后需重新选择。驾驶存档仍为 version 2，公告缓存和已读状态独立，不上传设置或遥测。
+- 发行 APK 为 75,126,223 字节，SHA-256 `feda445f30e1c08ab30512f851a49d1e7d7258bf29246dc81730f7f21848ff9a`。本轮完整 325 项 Flutter、Dart 静态分析、15 项工具测试和1150中文字形/许可审计通过。原签名覆盖安装已确认数据目录及首次安装时间保留，升级前实际 8 段记录已备份；重导比对与正式公告交互在完成新版隐私选择后另行记录。
+- 不包含 iOS 构建或商店发行；真实两款游戏遥测及实车地图校准继续待验。
+
 ## v0.5.2 Android（2026-12-04）
 
-- [v0.5.2 发行页面](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.2) 对应 `0.5.2+10`，附件为 `Horizon-Link-v0.5.2-android.apk` 和 `SHA256SUMS.txt`。沿用原备案证书、三种 ABI、最低 API 24 与目标 API 36。[更新说明](releases/v0.5.2-android.md)
+- [v0.5.2 发行版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.2) 对应 `0.5.2+10`，附件为 `Horizon-Link-v0.5.2-android.apk` 和 `SHA256SUMS.txt`。沿用原备案证书、三种 ABI、最低 API 24 与目标 API 36。[更新说明](releases/v0.5.2-android.md)
 - 修复离路超过常规匹配范围时无法重算的问题；两款游戏有有效定位时每 2 秒重新规划，主地图及拓展地图仅高亮剩余路线。数据格式、权限、周内容地址及隐私政策 `2026-12-03.2` 保留。
+- 公开 `main` 与标签指向 `7e730615fe85c5a7b109759de692bc3a0cf83d2c`，仅含审核后的 App 源码。APK 为 74,945,063 字节，SHA-256 为 `93715ec82768c72f0691e01c8e13a29d8d77cdaf86eee183b1cf7f6d0eb081ed`。手机已完成原签名覆盖，安装前后含 8 段记录的备份逐字节一致。
 
 ## v0.5.1 Android（2026-12-03）
 

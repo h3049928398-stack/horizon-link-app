@@ -1,7 +1,7 @@
 # Horizon Link 隐私政策与使用说明
 
-- 政策版本：2026-12-03.2
-- 生效日期：2026-12-03
+- 政策版本：2026-12-04.1
+- 生效日期：2026-12-04
 - 开发者：黄家欣
 - 隐私与支持联系邮箱：h3049928398@gmail.com
 
@@ -9,9 +9,11 @@
 
 同意后，本应用读取本机局域网 IPv4 地址以帮助配置游戏，并在指定端口监听 UDP。游戏遥测包含车辆状态、游戏世界坐标、赛事计时与名次；游戏坐标不是手机地理位置。设置、最近八段记录（每段最多 12,000 点）与内容缓存保存在本应用本地目录，未结束的记录可在重启后恢复查看。本应用不向开发者上传这些记录。
 
-## 二、每周内容
+## 二、每周内容与公告
 
 同意后，应用通过 HTTPS 从腾讯云 COS 请求所选游戏的公开每周活动 JSON。腾讯云会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
+
+同意后，应用在每次冷启动和从后台返回时通过 HTTPS 检查腾讯云 COS 公告 JSON，显示公告时从同一 COS 域名读取图片。腾讯云会接收网络 IP 地址和常规请求信息，不附带设置或遥测。上次有效公告与当前修订的已读免提示选择仅保存在本机，独立于驾驶记录备份；公告更新会再次提示。未建立对象、离线或检查失败时保留上次有效公告，没有有效内容则不弹窗。撤回同意停止公告请求。
 
 ## 三、第三方网页
 
@@ -23,11 +25,11 @@
 
 ## 五、权限、导出与保存
 
-安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；当前未集成广告或统计 SDK。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用安卓系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置及驾驶记录，请妥善保管；不含周内容缓存、网页 Cookie 或隐私同意，导入不会代替同意。
+安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；当前未集成广告或统计 SDK。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用安卓系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置及驾驶记录，请妥善保管；不含周内容和公告缓存、公告已读选择、网页 Cookie 或隐私同意，导入不会代替同意。
 
 ## 六、您的选择
 
-同意前不启动 UDP、地址扫描、周内容请求、反馈提交或 WebView。您可拒绝、阅读政策或稍后再决定。在设置可再次查看并撤回；撤回停止上述服务并返回告知页，不删除设置和记录。数据管理可备份、恢复或删除记录。系统清除应用数据或卸载会删除本地数据，请先导出并验证备份。政策版本变化时再次征求同意。隐私请求请联系上述邮箱。
+同意前不启动 UDP、地址扫描、周内容及公告请求、反馈提交或 WebView。您可拒绝、阅读政策或稍后再决定。在设置可再次查看并撤回；撤回停止上述服务并返回告知页，不删除设置和记录。数据管理可备份、恢复或删除记录。系统清除应用数据或卸载会删除本地数据，请先导出并验证备份。政策版本变化时再次征求同意。隐私请求请联系上述邮箱。
 
 ## 使用说明
 
@@ -37,8 +39,8 @@
 
 ## Horizon Link Privacy Notice
 
-- Policy version: 2026-12-03.2
-- Effective date: 2026-12-03
+- Policy version: 2026-12-04.1
+- Effective date: 2026-12-04
 - Developer: 黄家欣
 - Privacy / support contact: h3049928398@gmail.com
 
@@ -46,9 +48,11 @@
 
 After you agree, the app reads local IPv4 addresses to help configure the game and listens for UDP on your selected port. Game telemetry includes vehicle status, game world coordinates, race timers and positions. These are not your phone's geographic location. Telemetry, up to eight recordings (12,000 samples each), preferences and content cache stay in the app's local storage. An unfinished recording may be recovered after restart. This app does not upload these records to the developer.
 
-### 2. Weekly content
+### 2. Weekly content and announcements
 
 After you agree, the app requests public weekly JSON from Tencent Cloud COS over HTTPS for the selected game. Tencent Cloud receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
+
+After agreement, each cold start and return from the background checks public announcement JSON from Tencent Cloud COS over HTTPS. Displaying an announcement loads its images from the same COS origin. Tencent Cloud receives your network IP address and ordinary request information; no settings or telemetry are attached. The last valid announcement and the read dismissal for its revision stay on this device, separately from driving-record backups. Updates appear again. If the object is absent, offline or unavailable, the last valid announcement is kept; without valid content no dialog appears. Withdrawal stops announcement requests.
 
 ### 3. Websites and browser
 
@@ -60,11 +64,11 @@ When you tap Send feedback, the app sends your description, platform, app versio
 
 ### 5. Permissions, export and retention
 
-Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. It contains no advertising or analytics SDK. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the Android document picker; the destination provider you choose may be a cloud drive. Backup files contain settings and recordings in plain text: keep them private. Weekly cache, web cookies and privacy consent are excluded. Imported backups never grant consent.
+Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. It contains no advertising or analytics SDK. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the Android document picker; the destination provider you choose may be a cloud drive. Backup files contain settings and recordings in plain text: keep them private. Weekly and announcement cache, announcement read choices, web cookies and privacy consent are excluded. Imported backups never grant consent.
 
 ### 6. Your choices
 
-Before agreement, no UDP listener, address scan, weekly request, feedback submission or WebView is started. You can decline, read this notice, or return later. Review this notice and withdraw in Settings; withdrawal stops these services and returns to the notice without deleting settings or recordings. Data management lets you back up, restore or delete recordings. Android app-data clearing/uninstall removes local data; export and verify a backup first. A changed policy version requires agreement again. Contact the address above for privacy requests.
+Before agreement, no UDP listener, address scan, weekly or announcement request, feedback submission or WebView is started. You can decline, read this notice, or return later. Review this notice and withdraw in Settings; withdrawal stops these services and returns to the notice without deleting settings or recordings. Data management lets you back up, restore or delete recordings. Android app-data clearing/uninstall removes local data; export and verify a backup first. A changed policy version requires agreement again. Contact the address above for privacy requests.
 
 ### Usage notice
 

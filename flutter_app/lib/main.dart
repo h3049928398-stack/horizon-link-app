@@ -9,6 +9,7 @@ import 'core/horizon_game.dart';
 import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
+import 'widgets/announcement_dialog.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/ios_glass_controls.dart';
 import 'widgets/ios_options.dart';
@@ -67,6 +68,49 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   late List<Widget?> _pages;
   Object? _mapViewState;
   Object? _settingsViewState, _guidesViewState;
+  bool _backgrounded = false,
+      _announcementVisible = false,
+      _announcementScheduled = false;
+  int _presentedOpening = 0;
+
+  void _checkAnnouncement() {
+    if (!mounted || _announcementScheduled) return;
+    _announcementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _announcementScheduled = false;
+      if (!mounted ||
+          _announcementVisible ||
+          !widget.app.ready ||
+          !(ModalRoute.of(context)?.isCurrent ?? false) ||
+          (WidgetsBinding.instance.lifecycleState != null &&
+              WidgetsBinding.instance.lifecycleState !=
+                  AppLifecycleState.resumed)) {
+        return;
+      }
+      final service = widget.app.announcements;
+      if (service.checking || service.opening <= _presentedOpening) return;
+      final content = service.unread;
+      if (content == null) return;
+      _presentedOpening = service.opening;
+      _announcementVisible = true;
+      try {
+        await showAnnouncement(
+          context,
+          service,
+          content,
+          english: widget.app.settings.language == 'en',
+        );
+      } finally {
+        _announcementVisible = false;
+        if (service.content?.identity == content.identity) {
+          _presentedOpening = service.opening;
+        }
+        _checkAnnouncement();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   Widget _updatedPage(int index) {
     if (index == 1 && _pages[index]?.key != ValueKey(widget.app.game)) {
       _pages[index] = null;
@@ -130,16 +174,29 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _pages = List.filled(4, null);
+    widget.app.addListener(_checkAnnouncement);
+    widget.app.announcements.addListener(_checkAnnouncement);
+    unawaited(widget.app.announcements.open());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.app.removeListener(_checkAnnouncement);
+    widget.app.announcements.removeListener(_checkAnnouncement);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _backgrounded = true;
+    }
+    if (state == AppLifecycleState.resumed && _backgrounded) {
+      _backgrounded = false;
+      unawaited(widget.app.announcements.open());
+    }
     widget.app.setLimiterForeground(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       widget.app.weekly.onForeground();
@@ -158,6 +215,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void didUpdateWidget(covariant AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.app != widget.app) {
+      oldWidget.app.removeListener(_checkAnnouncement);
+      oldWidget.app.announcements.removeListener(_checkAnnouncement);
+      widget.app.addListener(_checkAnnouncement);
+      widget.app.announcements.addListener(_checkAnnouncement);
+      _presentedOpening = 0;
+      unawaited(widget.app.announcements.open());
       _focusSerial = 0;
       _pages = List.filled(4, null);
       _mapViewState = null;
@@ -300,6 +363,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               ? widget.app
               : const AlwaysStoppedAnimation(0),
           builder: (context, _) {
+            _checkAnnouncement();
             final glass = LiquidGlass.enabledOf(context);
             final focus = widget.app.mapFocus;
             if (focus != null && focus.serial != _focusSerial) {

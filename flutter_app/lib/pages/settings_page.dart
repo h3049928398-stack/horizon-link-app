@@ -17,6 +17,7 @@ import '../widgets/version_check_tile.dart';
 import 'release_about_page.dart';
 import 'data_management_page.dart';
 import 'problem_feedback_page.dart';
+import 'announcements_page.dart';
 
 class SettingsPage extends StatelessWidget {
   final AppController app;
@@ -151,6 +152,23 @@ class SettingsPage extends StatelessWidget {
       const SectionLabel('关于与帮助'),
       AppGroup(
         children: [
+          ListTile(
+            key: const ValueKey('announcements'),
+            leading: const Icon(Icons.campaign_outlined),
+            title: Text(
+              app.settings.language == 'en' ? 'Announcements' : '公告栏',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => AnnouncementsPage(
+                  service: app.announcements,
+                  english: app.settings.language == 'en',
+                ),
+              ),
+            ),
+          ),
           ListTile(
             key: const ValueKey('data-management'),
             leading: const Icon(Icons.save_alt),

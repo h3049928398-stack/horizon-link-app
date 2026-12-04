@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "enabled": true,
+  "title": "Horizon Link 公告",
+  "titleEn": "Horizon Link announcement",
+  "blocks": [
+    {
+      "type": "text",
+      "text": "欢迎使用 Horizon Link。这里是公告示例，请在上传前替换为实际公告内容。",
+      "english": "Welcome to Horizon Link. This is a sample. Replace it with your announcement before uploading."
+    },
+    {
+      "type": "image",
+      "url": "https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/announcements/images/welcome-r1.jpg",
+      "text": "公告配图说明（先上传对应图片，再上传公告 JSON）",
+      "english": "Announcement image caption (upload the image before publishing the JSON)."
+    },
+    {
+      "type": "text",
+      "text": "点击「已阅读不再提示」后，本条公告不再自动弹出。公告更新后会再次提示。",
+      "english": "Choose Read, don’t show again to dismiss this revision. An updated announcement will appear again."
+    }
+  ]
+}

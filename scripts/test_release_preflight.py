@@ -24,6 +24,16 @@ class ReleasePreflightTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(self.metadata, self.weekly)
 
+    def test_announcement_url_is_forwarded_and_validated(self):
+        self.weekly['announcementUrl'] = 'https://invalid.test/announcements/current.json'
+        self.assertEqual(validate(self.metadata, self.weekly)['ANNOUNCEMENT_URL'],
+                         self.weekly['announcementUrl'])
+        for url in ('http://invalid.test/x', 'https://u:p@invalid.test/x',
+                    'https://invalid.test/x?sign=secret', 'https://invalid.test/x#fragment'):
+            self.weekly['announcementUrl'] = url
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate(self.metadata, self.weekly)
+
     def test_missing_identity_blocks(self):
         self.metadata['DEVELOPER_NAME'] = ''
         with self.assertRaises(ValueError): validate(self.metadata, self.weekly)

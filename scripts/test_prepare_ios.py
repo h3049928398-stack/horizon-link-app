@@ -42,6 +42,20 @@ class IosPreparationTest(unittest.TestCase):
                 with self.subTest(url=url), self.assertRaises(ValueError):
                     build_defines(root)
 
+    def test_announcement_url_is_exported_and_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'config').mkdir()
+            source = root / 'config/weekly-content.json'
+            for url in ('https://invalid.test/announcements/current.json', 'http://invalid.test/x'):
+                source.write_text(json.dumps({'url': 'https://invalid.test/weekly.json',
+                                              'announcementUrl': url}))
+                if url.startswith('https:'):
+                    self.assertEqual(build_defines(root)['ANNOUNCEMENT_URL'], url)
+                else:
+                    with self.assertRaises(ValueError):
+                        build_defines(root)
+
     def test_archive_uses_current_bytes_manifest_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

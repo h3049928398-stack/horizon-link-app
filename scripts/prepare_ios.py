@@ -32,6 +32,8 @@ def build_defines(root, metadata=None):
     defines = {'WEEKLY_CONTENT_URL': weekly['url']}
     if 'fh5Url' in weekly:
         defines['FH5_WEEKLY_CONTENT_URL'] = weekly['fh5Url']
+    if 'announcementUrl' in weekly:
+        defines['ANNOUNCEMENT_URL'] = weekly['announcementUrl']
     for key, url in defines.items():
         if not isinstance(url, str):
             raise ValueError(f'{key} must be a stable public HTTPS URL')

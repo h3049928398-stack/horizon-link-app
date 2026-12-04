@@ -23,7 +23,9 @@ def validate(metadata, weekly):
     values['WEEKLY_CONTENT_URL'] = weekly.get('url', '')
     if 'fh5Url' in weekly:
         values['FH5_WEEKLY_CONTENT_URL'] = weekly['fh5Url']
-    for key in ('WEEKLY_CONTENT_URL', 'FH5_WEEKLY_CONTENT_URL', 'PRIVACY_POLICY_URL'):
+    if 'announcementUrl' in weekly:
+        values['ANNOUNCEMENT_URL'] = weekly['announcementUrl']
+    for key in ('WEEKLY_CONTENT_URL', 'FH5_WEEKLY_CONTENT_URL', 'ANNOUNCEMENT_URL', 'PRIVACY_POLICY_URL'):
         if key not in values:
             continue
         if not isinstance(values[key], str) or any(c.isspace() for c in values[key]):

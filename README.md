@@ -27,6 +27,7 @@ Horizon Link 是面向《极限竞速：地平线 6》（FH6）和《极限竞�
 - **地图和路线**：四季底图、三维路网、地点分类与中英文搜索，支持 A* 寻路和转弯提示；有有效定位时每 2 秒重算，地图只高亮尚未走过的路线。选点会放大并隐藏其他标记，取消后恢复筛选。
 - **驾驶记录**：手动录制和独立的自动录制开关，本地保存最近 8 段记录，每段最多 12,000 个采样。可以看统计、曲线，以及横屏轨迹与驾驶输入同步回放。
 - **攻略和每周活动**：FH6 和 FH5 共用小黑盒原站攻略入口，两款游戏各自读取腾讯云 COS 的周赛数据，支持活动卡片、地图定位、手动刷新与离线缓存。My Forza 在系统浏览器中打开。
+- **图文公告**：打开应用时检查 COS 公告，图片与文字混排；已读免提示只对当前修订生效，更新后再次提示。设置页可以重看，驾驶期间延后至退出驾驶页再提示。
 - **设置与本地数据**：自定义方案、驾驶记录及设置可导出至 JSON 并恢复。设置支持手动检查版本、查看隐私说明及选择浅色、深色或跟随系统。撤回隐私同意后保留本地记录。
 
 仪表依赖真实 UDP 遥测。比赛识别、换挡标定和游戏地图坐标仍在验证中。暂停、回溯和断流会影响实时数据和比赛状态的判断。
@@ -49,7 +50,7 @@ dart analyze
 flutter run --dart-define=WEEKLY_CONTENT_URL=<公开的HTTPS内容地址>
 ```
 
-公开内容地址保存在 [`config/weekly-content.json`](config/weekly-content.json)。直接运行或构建时通过 `WEEKLY_CONTENT_URL` 和 `FH5_WEEKLY_CONTENT_URL` 分别传入。FH5 还随包附带一份带有效期的初始周赛资料。
+公开内容地址保存在 [`config/weekly-content.json`](config/weekly-content.json)。直接运行或构建时通过 `WEEKLY_CONTENT_URL` 和 `FH5_WEEKLY_CONTENT_URL` 分别传入，公告地址通过 `ANNOUNCEMENT_URL` 传入。FH5 还随包附带一份带有效期的初始周赛资料。[公告维护说明](docs/ANNOUNCEMENTS.md)
 
 已有 Windows 本机环境使用根目录 `flutter.ps1` 和 `android-env.ps1`。安卓部署入口会读取每周内容配置，并经英文路径暂存 APK：
 

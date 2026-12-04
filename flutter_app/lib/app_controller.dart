@@ -17,6 +17,7 @@ import 'core/navigation.dart';
 import 'services/storage.dart' as storage;
 import 'services/udp.dart';
 import 'services/weekly_content_service.dart';
+import 'services/announcement_service.dart';
 
 enum DashboardStyle { basic, professional, gt, endurance, rally }
 
@@ -224,6 +225,7 @@ class AppController extends ChangeNotifier {
   final bool persist;
   Future<void> Function()? withdrawConsent;
   final Future<String?> Function() readData;
+  final AnnouncementService announcements;
   final Future<void> Function(String) writeData;
   final Future<RoadGraph> Function() loadRoadGraph;
   final Future<RoadGraph> Function() loadFh5RoadGraph;
@@ -246,11 +248,13 @@ class AppController extends ChangeNotifier {
     bool tick = true,
     WeeklyContentService? weekly,
     WeeklyContentService? fh5Weekly,
+    AnnouncementService? announcements,
     this.readData = storage.readSaved,
     this.writeData = storage.writeSaved,
     this.loadRoadGraph = RoadGraph.load,
     this.loadFh5RoadGraph = RoadGraph.loadFh5,
-  }) : _fh6Weekly = weekly ?? WeeklyContentService(persist: persist),
+  }) : announcements = announcements ?? AnnouncementService(persist: persist),
+       _fh6Weekly = weekly ?? WeeklyContentService(persist: persist),
        _fh5Weekly =
            fh5Weekly ??
            WeeklyContentService(
@@ -794,6 +798,7 @@ class AppController extends ChangeNotifier {
     _fh5Weekly.removeListener(_weeklyChanged);
     _fh6Weekly.dispose();
     _fh5Weekly.dispose();
+    announcements.dispose();
     _ticker?.cancel();
     _saveTimer?.cancel();
     _gainTimer?.cancel();
