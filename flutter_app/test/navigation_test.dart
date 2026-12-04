@@ -67,35 +67,29 @@ void main() {
       1,
     );
   });
-  test(
-    'persistent deviation reroutes, pause does not; rewind can reduce progress',
-    () {
-      final n = NavigationState(square());
-      n.update(const MapPoint(10, 0, 0), moving: false);
-      expect(
-        n.start(const MapPlace('test', '终点', '自定义', MapPoint(90, 0, 0))),
-        true,
-      );
-      n.update(const MapPoint(70, 0, 0));
-      expect(n.remaining, closeTo(20, .01));
-      n.update(const MapPoint(30, 0, 0));
-      expect(n.remaining, closeTo(60, .01));
-      final t = DateTime(2026);
-      n.update(const MapPoint(0, 0, 90), now: t, moving: false);
-      n.update(
-        const MapPoint(0, 0, 90),
-        now: t.add(const Duration(seconds: 2)),
-        moving: false,
-      );
-      expect(n.reroutes, 0);
-      n.update(
-        const MapPoint(0, 0, 90),
-        now: t.add(const Duration(seconds: 3)),
-      );
-      expect(n.reroutes, 1);
-      expect(n.route, isNotNull);
-    },
-  );
+  test('periodic reroutes include low speed; rewind can reduce progress', () {
+    final n = NavigationState(square());
+    final t = DateTime(2026);
+    n.update(const MapPoint(10, 0, 0), moving: false, now: t);
+    expect(
+      n.start(const MapPlace('test', '终点', '自定义', MapPoint(90, 0, 0))),
+      true,
+    );
+    n.update(const MapPoint(70, 0, 0), now: t);
+    expect(n.remaining, closeTo(20, .01));
+    n.update(const MapPoint(30, 0, 0), now: t);
+    expect(n.remaining, closeTo(60, .01));
+    n.update(const MapPoint(0, 0, 90), now: t, moving: false);
+    n.update(
+      const MapPoint(0, 0, 90),
+      now: t.add(const Duration(seconds: 2)),
+      moving: false,
+    );
+    expect(n.reroutes, 1);
+    n.update(const MapPoint(0, 0, 90), now: t.add(const Duration(seconds: 3)));
+    expect(n.reroutes, 1);
+    expect(n.route, isNotNull);
+  });
   test('bundled real game graph loads and routes through allowed transitions', () async {
     final g = await RoadGraph.load();
     expect(g.points.length, 38473);

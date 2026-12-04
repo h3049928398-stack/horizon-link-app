@@ -350,6 +350,8 @@ class _MapPageState extends State<MapPage>
   int _roadGeneration = 0;
   Path? _routePath;
   NavigationRoute? _route;
+  double? _routeProgress;
+  bool? _routeArrived;
   RoadGraph? _graph;
   String? _filter;
   List<MapPlace> _places = [];
@@ -859,9 +861,13 @@ class _MapPageState extends State<MapPage>
     // The selected pin is drawn by the overlay. Hide other pins from both
     // painting and hit testing, without changing the user's saved filters.
     final visibleMarkers = selected == null ? _markers : const <_PlaceMarker>[];
-    if (!identical(_route, n?.route)) {
+    if (!identical(_route, n?.route) ||
+        _routeProgress != n?.progress ||
+        _routeArrived != n?.arrived) {
       _route = n?.route;
-      _routePath = _route == null ? null : _buildRoute(_route!);
+      _routeProgress = n?.progress;
+      _routeArrived = n?.arrived;
+      _routePath = _route == null ? null : _buildRoute(n!.remainingPoints);
     }
     final active = n?.route != null;
     final glass = LiquidGlass.enabledOf(context);
@@ -1559,13 +1565,17 @@ class _MapPageState extends State<MapPage>
     }
   }
 
-  Path _buildRoute(NavigationRoute route) {
+  Path _buildRoute(Iterable<MapPoint> points) {
     final path = Path();
-    final first = pixel(route.points.first);
-    path.moveTo(first.dx, first.dy);
-    for (final point in route.points.skip(1)) {
+    var first = true;
+    for (final point in points) {
       final p = pixel(point);
-      path.lineTo(p.dx, p.dy);
+      if (first) {
+        path.moveTo(p.dx, p.dy);
+        first = false;
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
     }
     return path;
   }

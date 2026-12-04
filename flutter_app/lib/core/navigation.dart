@@ -16,10 +16,23 @@ class NavigationState {
   String instruction = '选择目的地', status = '等待车辆定位';
   int turn = 0, reroutes = 0;
   bool arrived = false, offRoute = false;
-  DateTime? _offSince, _lastReroute;
+  static const replanInterval = Duration(seconds: 2);
+  DateTime? _lastLocationAt, _lastPlanAt;
+
+  /// Only the untravelled highlight. The graph and recorded telemetry stay intact.
+  Iterable<MapPoint> get remainingPoints sync* {
+    final r = route;
+    if (r == null || arrived || r.points.isEmpty) return;
+    yield r.at(progress);
+    for (var i = 1; i < r.points.length; i++) {
+      if (r.cumulative[i] > progress + .001) yield r.points[i];
+    }
+  }
+
   NavigationState(this.graph);
   bool start(MapPlace place) {
-    if (snap == null) {
+    final start = snap ?? (location == null ? null : graph.nearest(location!));
+    if (start == null) {
       status = '车辆离道路太远，请先返回道路';
       return false;
     }
@@ -27,10 +40,10 @@ class NavigationState {
     arrived = false;
     reroutes = 0;
     progress = 0;
-    route = graph.route(snap!, place.point);
+    route = graph.route(start, place.point);
     status = route == null ? '未找到符合道路限制的路线' : '沿路线行驶';
     remaining = route?.length ?? 0;
-    _offSince = null;
+    _lastPlanAt = _lastLocationAt ?? DateTime.now();
     offRoute = false;
     _instructions();
     return route != null;
@@ -41,6 +54,8 @@ class NavigationState {
     route = null;
     instruction = '选择目的地';
     status = '导航已结束';
+    progress = remaining = turnDistance = 0;
+    _lastPlanAt = null;
     arrived = false;
     offRoute = false;
   }
@@ -50,6 +65,7 @@ class NavigationState {
     snap = null;
     heading = null;
     _course = null;
+    _lastLocationAt = _lastPlanAt = null;
   }
 
   void update(
@@ -59,6 +75,7 @@ class NavigationState {
     double? yaw,
   }) {
     now ??= DateTime.now();
+    _lastLocationAt = now;
     if (location != null &&
         point.distance(location!) > 2 &&
         point.distance(location!) < 100) {
@@ -73,24 +90,47 @@ class NavigationState {
     location = point;
     final matches = graph.nearby(point, heading: moving ? _course : null);
     snap = matches.isEmpty ? null : matches.first;
-    if (route == null) {
-      if (destination == null) {
-        status = snap == null ? '车辆离道路较远' : '已定位到游戏道路';
-        return;
-      }
-      if (snap == null ||
-          !moving ||
-          (_lastReroute != null &&
-              now.difference(_lastReroute!).inSeconds < 4)) {
-        return;
-      }
-      _lastReroute = now;
-      route = graph.route(snap!, destination!.point);
-      if (route == null) return;
-      progress = 0;
-      remaining = route!.length;
+    if (route != null) _trackProgress(point);
+    // Check only on fresh driving positions. No timer reuses a stale location
+    // during paused telemetry, disconnects or in the background.
+    var replanned = false;
+    if (destination != null &&
+        !arrived &&
+        (_lastPlanAt == null ||
+            now.difference(_lastPlanAt!) >= replanInterval)) {
+      _lastPlanAt = now;
+      final start =
+          snap ?? graph.nearest(point, heading: moving ? _course : null);
       reroutes++;
+      route = start == null ? null : graph.route(start, destination!.point);
+      progress = 0;
+      remaining = route?.length ?? 0;
+      arrived = false;
+      if (route != null) _trackProgress(point);
+      replanned = true;
     }
+    if (route == null) {
+      status = destination == null
+          ? (snap == null ? '车辆离道路较远' : '已定位到游戏道路')
+          : '无可用路线，请返回道路';
+      _instructions();
+      return;
+    }
+    if (arrived) {
+      instruction = '已到达道路入口';
+      status = '目的地附近 · 留意实际入口';
+      offRoute = false;
+      return;
+    }
+    status = offRoute
+        ? '已偏离路线'
+        : replanned
+        ? '路线已重新规划'
+        : '沿路线行驶';
+    _instructions();
+  }
+
+  void _trackProgress(MapPoint point) {
     final r = route!;
     double best = double.infinity, bestDistance = double.infinity, along = 0;
     for (var i = 0; i < r.segments.length; i++) {
@@ -117,34 +157,7 @@ class NavigationState {
     progress = along;
     remaining = math.max(0, r.length - progress);
     arrived = remaining < 25 && point.distance(r.points.last) < 35;
-    if (arrived) {
-      instruction = '已到达道路入口';
-      status = '目的地附近 · 留意实际入口';
-      offRoute = false;
-      return;
-    }
-    offRoute = bestDistance > 55;
-    if (offRoute) {
-      _offSince ??= now;
-      status = '已偏离路线';
-      if (snap != null &&
-          moving &&
-          now.difference(_offSince!).inMilliseconds >= 1200 &&
-          (_lastReroute == null ||
-              now.difference(_lastReroute!).inSeconds >= 4)) {
-        _lastReroute = now;
-        reroutes++;
-        route = graph.route(snap!, destination!.point);
-        progress = 0;
-        remaining = route?.length ?? 0;
-        status = route == null ? '无可用路线，请返回道路' : '路线已重新规划';
-        _offSince = null;
-      }
-    } else {
-      _offSince = null;
-      status = '沿路线行驶';
-    }
-    _instructions();
+    offRoute = !arrived && bestDistance > 55;
   }
 
   void _instructions() {

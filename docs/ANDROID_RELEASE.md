@@ -2,6 +2,10 @@
 
 GitHub 发行记录见 [GitHub 版本发布](GITHUB_RELEASE.md)。Android `v0.3.0`（构建号 `3`）已使用备案对应的正式签名发布。历史版本 `v0.2.0` 使用调试签名，从该版本迁移前请先完成备份验证。
 
+Android `0.5.2+10` 为导航修复更新，沿用原备案证书和三 ABI 构建，修复离路重算并移除已走导航高亮。隐私版本仍为 `2026-12-03.2`，没有存档格式或新增权限变更。[发行页面](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.2)
+
+Android `0.5.1+9` 已使用原备案证书公开发行。从 `0.5.0+8` 覆盖安装后，真机备份逐字节一致，并已验收 FH6、FH5 手动刷新。两款游戏的独立周内容地址都指向腾讯云 COS，包内和公开隐私版本为 `2026-12-03.2`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.1)
+
 Android `0.5.0+8` 已沿用原备案证书发布。发行构建从 `config/weekly-content.json` 注入两款游戏的每周内容地址，并使用生效日期为 `2026-12-03` 的公开资料。包内同意摘要、完整政策及公开页面都对应 `2026-12-03.1`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.0)
 
 Android `0.4.0+7` 已使用原备案证书公开发行，支持三种 ABI。M2104K10AC 从同签名 `0.3.2+6` 覆盖安装后冷启动成功，安装前后 version 2 备份逐字节一致。包内隐私政策仍为 `2026-11-24.1`。[发行文件](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.4.0)

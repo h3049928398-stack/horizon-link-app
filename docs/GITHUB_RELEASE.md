@@ -2,6 +2,17 @@
 
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
+## v0.5.2 Android（2026-12-04）
+
+- [v0.5.2 发行页面](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.2) 对应 `0.5.2+10`，附件为 `Horizon-Link-v0.5.2-android.apk` 和 `SHA256SUMS.txt`。沿用原备案证书、三种 ABI、最低 API 24 与目标 API 36。[更新说明](releases/v0.5.2-android.md)
+- 修复离路超过常规匹配范围时无法重算的问题；两款游戏有有效定位时每 2 秒重新规划，主地图及拓展地图仅高亮剩余路线。数据格式、权限、周内容地址及隐私政策 `2026-12-03.2` 保留。
+
+## v0.5.1 Android（2026-12-03）
+
+- [v0.5.1 发行版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.1) 提供 `Horizon-Link-v0.5.1-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.5.1+9`，沿用备案证书，支持三种 ABI，最低 API 24、目标 API 36。[更新说明](releases/v0.5.1-android.md)
+- FH5 攻略沿用 FH6 的小黑盒入口，周赛改用独立 COS 对象。包内和公开双语政策同为 `2026-12-03.2`。真机已验收两款游戏手动刷新、FH5 地图定位及原签名覆盖安装。
+- 公开 `main` 与标签指向 `0d3ee5f9fcab815c6707bfe8e16b2d65d9fed6c0`。匿名下载 APK 为 74,945,063 字节，SHA-256 为 `08ec881e64ff14440b225ee08e42b9843b39b357157b77baa5c9483a401eb949`，校验文件与本地逐字节一致。
+
 ## v0.5.0 Android（2026-12-03）
 
 - [v0.5.0](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.5.0) 提供 `Horizon-Link-v0.5.0-android.apk` 和 `SHA256SUMS.txt`。包版本 `0.5.0+8`，沿用原备案证书，支持三种 ABI，最低 API 24、目标 API 36。[更新说明](releases/v0.5.0-android.md)
