@@ -7,7 +7,6 @@ import '../widgets/app_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/dash_canvas.dart';
 import 'dashboard_screen.dart';
-import 'telemetry_page.dart';
 import 'custom_dashboard_editor.dart';
 
 import 'package:flutter/services.dart';
@@ -284,27 +283,6 @@ class DashboardLibrary extends StatelessWidget {
         label: Text(
           app.settings.language == 'en' ? 'Add custom dashboard' : '新增自定义仪表盘',
         ),
-      ),
-      const SectionLabel('驾驶工具'),
-      AppGroup(
-        children: [
-          ListTile(
-            leading: Icon(
-              Icons.show_chart_rounded,
-              color: context.isDark ? raceCyan : const Color(0xff006c65),
-            ),
-            title: const LText('驾驶遥测', style: TextStyle(fontSize: 14)),
-            subtitle: LText(
-              '${app.sessions.length} 段本地记录',
-              style: TextStyle(fontSize: 11, color: context.appMuted),
-            ),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => TelemetryPage(app: app)),
-            ),
-          ),
-        ],
       ),
       const SizedBox(height: 20),
       const Center(

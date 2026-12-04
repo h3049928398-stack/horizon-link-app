@@ -88,7 +88,7 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await tab(3);
+        await tab(4);
         final selector = find.byKey(const ValueKey('appearance-selector'));
         Future<void> select(String label) async {
           await tester.ensureVisible(selector);
@@ -101,7 +101,7 @@ void main() {
         await select(language == 'en' ? 'Light' : '浅色');
         expect(app.settings.appearance, AppAppearance.light);
         expect(find.text(language == 'en' ? 'Theme' : '主题'), findsOneWidget);
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < 5; i++) {
           await tab(i);
           final context = tester.element(find.byType(Scaffold).first);
           expect(Theme.of(context).brightness, Brightness.light);

@@ -15,6 +15,7 @@ import 'widgets/ios_glass_controls.dart';
 import 'widgets/ios_options.dart';
 import 'widgets/liquid_glass.dart';
 import 'pages/dashboard_library.dart';
+import 'pages/data_page.dart';
 import 'pages/map_page.dart';
 import 'pages/guides_page.dart';
 import 'pages/settings_page.dart';
@@ -62,12 +63,27 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
+enum _HomeTab {
+  dashboard('仪表盘', Icons.speed_outlined, Icons.speed_rounded),
+  map('地图', Icons.map_outlined, Icons.map_rounded),
+  data('数据', Icons.bar_chart_outlined, Icons.bar_chart_rounded),
+  guides('攻略', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  settings('设置', Icons.settings_outlined, Icons.settings_rounded);
+
+  const _HomeTab(this.label, this.icon, this.selectedIcon);
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _focusSerial = 0;
-  int tab = 0;
+  _HomeTab tab = _HomeTab.dashboard;
   late List<Widget?> _pages;
   Object? _mapViewState;
-  Object? _settingsViewState, _guidesViewState;
+  Object? _settingsViewState, _guidesViewState, _dataViewState;
+  bool _foreground = true;
   bool _backgrounded = false,
       _announcementVisible = false,
       _announcementScheduled = false;
@@ -111,18 +127,32 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  Widget _updatedPage(int index) {
-    if (index == 1 && _pages[index]?.key != ValueKey(widget.app.game)) {
+  Widget _updatedPage(_HomeTab page) {
+    final index = page.index;
+    if (page == _HomeTab.map &&
+        _pages[index]?.key != ValueKey(widget.app.game)) {
       _pages[index] = null;
     }
-    if (index != tab) return _pages[index] ?? const SizedBox.shrink();
-    if (index == 1) {
+    if (page == _HomeTab.data && (_pages[index] != null || tab == page)) {
+      final active = tab == page;
+      final app = widget.app;
+      final state = active
+          ? (app.game, app.settings.drivingGrid, app.drivingStatsRevision)
+          : null;
+      if (_pages[index] != null && state == _dataViewState) {
+        return _pages[index]!;
+      }
+      _dataViewState = state;
+      return _pages[index] = DataPage(app: app, active: active);
+    }
+    if (page != tab) return _pages[index] ?? const SizedBox.shrink();
+    if (page == _HomeTab.map) {
       final state = MapPage.viewState(widget.app);
       if (state == _mapViewState && _pages[index] != null) {
         return _pages[index]!;
       }
       _mapViewState = state;
-    } else if (index == 2) {
+    } else if (page == _HomeTab.guides) {
       final state = (
         widget.app.game,
         widget.app.settings.language,
@@ -137,7 +167,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         return _pages[index]!;
       }
       _guidesViewState = state;
-    } else if (index == 3) {
+    } else if (page == _HomeTab.settings) {
       final s = widget.app.settings;
       final state = (
         s,
@@ -160,20 +190,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       _settingsViewState = state;
     }
-    return _pages[index] = _page(index);
+    return _pages[index] = switch (page) {
+      _HomeTab.dashboard => DashboardLibrary(app: widget.app),
+      _HomeTab.map => MapPage(key: ValueKey(widget.app.game), app: widget.app),
+      _HomeTab.data => DataPage(app: widget.app, active: true),
+      _HomeTab.guides => GuidesPage(app: widget.app),
+      _HomeTab.settings => SettingsPage(app: widget.app),
+    };
   }
 
-  Widget _page(int index) => switch (index) {
-    0 => DashboardLibrary(app: widget.app),
-    1 => MapPage(key: ValueKey(widget.app.game), app: widget.app),
-    2 => GuidesPage(app: widget.app),
-    _ => SettingsPage(app: widget.app),
-  };
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pages = List.filled(4, null);
+    _pages = List.filled(_HomeTab.values.length, null);
     widget.app.addListener(_checkAnnouncement);
     widget.app.announcements.addListener(_checkAnnouncement);
     unawaited(widget.app.announcements.open());
@@ -189,6 +219,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground != foreground) {
+      setState(() => _foreground = foreground);
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _backgrounded = true;
@@ -197,8 +231,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _backgrounded = false;
       unawaited(widget.app.announcements.open());
     }
-    widget.app.setLimiterForeground(state == AppLifecycleState.resumed);
-    if (state == AppLifecycleState.resumed) {
+    widget.app.setLimiterForeground(foreground);
+    if (foreground) {
       widget.app.weekly.onForeground();
     }
     if (state == AppLifecycleState.inactive ||
@@ -222,9 +256,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _presentedOpening = 0;
       unawaited(widget.app.announcements.open());
       _focusSerial = 0;
-      _pages = List.filled(4, null);
+      _pages = List.filled(_HomeTab.values.length, null);
       _mapViewState = null;
-      _settingsViewState = _guidesViewState = null;
+      _settingsViewState = _guidesViewState = _dataViewState = null;
     }
   }
 
@@ -264,8 +298,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int value) {
-    setState(() => tab = value);
-    if (value == 1 || value == 2) {
+    if (value < 0 || value >= _HomeTab.values.length) return;
+    final selected = _HomeTab.values[value];
+    setState(() => tab = selected);
+    if (selected == _HomeTab.map || selected == _HomeTab.guides) {
       unawaited(widget.app.weekly.refresh());
     }
   }
@@ -275,11 +311,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return Row(
       children: [
         Expanded(
-          child: LText(
-            ['仪表盘', '地图', '攻略'][tab],
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: LText(tab.label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         SegmentedButton<HorizonGame>(
           key: const ValueKey('horizon-game-selector'),
@@ -311,41 +343,26 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Widget? _navigationBar(BuildContext context, bool floating) {
-    final labels = ['仪表盘', '地图', '攻略', '设置'].map(context.tr).toList();
     if (floating) {
       if (MediaQuery.viewInsetsOf(context).bottom > 0) return null;
       return IosGlassControls(
         key: const ValueKey('glass-navigation'),
-        selectedIndex: tab,
-        labels: labels,
+        selectedIndex: tab.index,
+        labels: [for (final page in _HomeTab.values) context.tr(page.label)],
         onAction: _selectTab,
       );
     }
     return NavigationBar(
       height: 74,
-      selectedIndex: tab,
+      selectedIndex: tab.index,
       onDestinationSelected: _selectTab,
       destinations: [
-        NavigationDestination(
-          icon: const Icon(Icons.speed_outlined),
-          selectedIcon: const Icon(Icons.speed_rounded),
-          label: labels[0],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.map_outlined),
-          selectedIcon: const Icon(Icons.map_rounded),
-          label: labels[1],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.menu_book_outlined),
-          selectedIcon: const Icon(Icons.menu_book_rounded),
-          label: labels[2],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.settings_outlined),
-          selectedIcon: const Icon(Icons.settings_rounded),
-          label: labels[3],
-        ),
+        for (final page in _HomeTab.values)
+          NavigationDestination(
+            icon: Icon(page.icon),
+            selectedIcon: Icon(page.selectedIcon),
+            label: context.tr(page.label),
+          ),
       ],
     );
   }
@@ -368,12 +385,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             final focus = widget.app.mapFocus;
             if (focus != null && focus.serial != _focusSerial) {
               _focusSerial = focus.serial;
-              tab = 1;
+              tab = _HomeTab.map;
             }
             return Scaffold(
               extendBody: glass,
               appBar: AppBar(
-                title: tab == 3
+                title: tab == _HomeTab.settings
                     ? const LText('设置')
                     : _gameToolbar(context, glass),
               ),
@@ -388,7 +405,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       ),
                       actions: [
                         TextButton(
-                          onPressed: () => setState(() => tab = 3),
+                          onPressed: () =>
+                              setState(() => tab = _HomeTab.settings),
                           child: Text(
                             widget.app.settings.language == 'en'
                                 ? 'Settings'
@@ -399,16 +417,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ),
                   Expanded(
                     child: IndexedStack(
-                      index: tab,
+                      index: tab.index,
                       // Preserve every page's state while only updating the visible
                       // page on the 10 Hz telemetry notifications.
-                      children: List.generate(
-                        4,
-                        (index) => TickerMode(
-                          enabled: index == tab,
-                          child: _updatedPage(index),
-                        ),
-                      ),
+                      children: [
+                        for (final page in _HomeTab.values)
+                          TickerMode(
+                            key: ValueKey(page),
+                            enabled: page == tab &&
+                                (page != _HomeTab.data || _foreground),
+                            child: _updatedPage(page),
+                          ),
+                      ],
                     ),
                   ),
                 ],

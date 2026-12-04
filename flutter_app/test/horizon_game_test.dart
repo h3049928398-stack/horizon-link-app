@@ -300,7 +300,7 @@ void main() {
     },
   );
 
-  testWidgets('the three tab headers share a centered game selector', (
+  testWidgets('the four game tab headers share a centered game selector', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -340,6 +340,9 @@ void main() {
     expect(tester.getCenter(selector).dx, closeTo(160, .1));
     expect(find.byKey(const ValueKey('weekly-map-layer')), findsOneWidget);
     expect(find.text('墨西哥 · UDP 定位'), findsOneWidget);
+    await tab('数据');
+    expect(selected(), {HorizonGame.fh5});
+    expect(tester.getCenter(selector).dx, closeTo(160, .1));
     await tab('攻略');
     expect(selected(), {HorizonGame.fh5});
     expect(find.text('本周，开出新成绩'), findsOneWidget);

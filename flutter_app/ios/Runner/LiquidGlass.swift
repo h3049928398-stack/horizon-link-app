@@ -197,7 +197,7 @@ final class SystemGlassControls: NSObject {
     super.init()
     if let host = root as? TabHostView {
       host.tabs.mode = .tabBar
-      let symbols = ["gauge.with.dots.needle.67percent", "map", "book", "gearshape"]
+      let symbols = ["gauge.with.dots.needle.67percent", "map", "chart.bar", "book", "gearshape"]
       host.tabs.viewControllers = symbols.enumerated().map { index, symbol in
         let page = UIViewController()
         page.view.backgroundColor = .clear

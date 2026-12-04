@@ -58,7 +58,7 @@ class RunnerTests: XCTestCase {
     window.rootViewController = parent
     window.isHidden = false
     defer { window.isHidden = true }
-    let labels = ["Dashboard", "Map", "Guides", "Settings"]
+    let labels = ["Dashboard", "Map", "Data", "Guides", "Settings"]
     var events: [Int] = []
     let controls = SystemGlassControls(frame: CGRect(x: 0, y: 740, width: 390, height: 104),
       options: ["kind": "tabs", "labels": labels, "selected": 2]) { events.append($0) }
@@ -66,6 +66,7 @@ class RunnerTests: XCTestCase {
     let tabs = try XCTUnwrap(parent.children.first as? UITabBarController)
     XCTAssertEqual(tabs.tabBar.items?.compactMap { $0.title }, labels)
     XCTAssertEqual(tabs.selectedIndex, 2)
+    XCTAssertEqual(tabs.tabBar.selectedItem?.title, "Data")
     controls.update(["labels": labels, "selected": 1])
     XCTAssertEqual(tabs.selectedIndex, 1)
     XCTAssertTrue(events.isEmpty)

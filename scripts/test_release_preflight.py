@@ -34,6 +34,15 @@ class ReleasePreflightTest(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate(self.metadata, self.weekly)
 
+    def test_car_thumbnail_prefix_is_optional_and_public(self):
+        self.assertNotIn('CAR_THUMBNAIL_BASE_URL', validate(self.metadata, self.weekly))
+        self.weekly['carThumbnailBaseUrl'] = 'https://invalid.test/cars/'
+        self.assertEqual(validate(self.metadata, self.weekly)['CAR_THUMBNAIL_BASE_URL'],
+                         self.weekly['carThumbnailBaseUrl'])
+        self.weekly['carThumbnailBaseUrl'] += '?token=fixture'
+        with self.assertRaises(ValueError):
+            validate(self.metadata, self.weekly)
+
     def test_missing_identity_blocks(self):
         self.metadata['DEVELOPER_NAME'] = ''
         with self.assertRaises(ValueError): validate(self.metadata, self.weekly)

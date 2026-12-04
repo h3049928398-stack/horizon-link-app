@@ -56,6 +56,19 @@ class IosPreparationTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         build_defines(root)
 
+    def test_optional_car_thumbnail_prefix_is_forwarded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'config').mkdir()
+            source = root / 'config/weekly-content.json'
+            content = {'url': 'https://invalid.test/weekly.json'}
+            source.write_text(json.dumps(content))
+            self.assertNotIn('CAR_THUMBNAIL_BASE_URL', build_defines(root))
+            content['carThumbnailBaseUrl'] = 'https://invalid.test/cars/'
+            source.write_text(json.dumps(content))
+            self.assertEqual(build_defines(root)['CAR_THUMBNAIL_BASE_URL'],
+                             content['carThumbnailBaseUrl'])
+
     def test_archive_uses_current_bytes_manifest_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

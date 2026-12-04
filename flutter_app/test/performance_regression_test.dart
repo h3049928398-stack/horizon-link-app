@@ -130,7 +130,7 @@ void main() {
       final app = AppController(persist: false, tick: false);
       addTearDown(app.dispose);
       await tester.pumpWidget(HorizonApp(controller: app));
-      await tester.tap(find.byType(NavigationDestination).at(3));
+      await tester.tap(find.byType(NavigationDestination).at(4));
       await tester.pumpAndSettle();
       final page = tester.widget(find.byType(SettingsPage));
       app.ingest(TelemetryFrame(timestamp: 1, speed: 20));

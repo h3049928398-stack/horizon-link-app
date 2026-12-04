@@ -56,6 +56,25 @@ final _templates = _templateCopy.entries.map((entry) {
 }).toList();
 
 const _english = <String, String>{
+  '数据': 'Data',
+  '驾驶统计': 'Driving stats',
+  '累计驾驶': 'Driving time',
+  '开过的车': 'Cars driven',
+  '记录、曲线与轨迹回放': 'Recordings, charts and replays',
+  '查看车型、品牌和驾驶时长': 'Cars, brands and driving time',
+  '返回数据总览': 'Back to data overview',
+  '切换至紧凑列表': 'Switch to compact list',
+  '切换至双列车库': 'Switch to two-column garage',
+  '品牌': 'Brand',
+  '排序': 'Sort',
+  '全部品牌': 'All brands',
+  '时长从长到短': 'Longest first',
+  '时长从短到长': 'Shortest first',
+  '按车辆名称': 'Vehicle name',
+  '暂无驾驶统计': 'No driving stats yet',
+  '开始驾驶并接收游戏遥测后，车辆会显示在这里。':
+      'Cars appear here once driving telemetry is received.',
+  '车辆资料加载失败': 'Vehicle catalog unavailable',
   '本周活动': 'This week',
   '上期内容': 'Previous activities',
   '上期活动': 'Previous activity',

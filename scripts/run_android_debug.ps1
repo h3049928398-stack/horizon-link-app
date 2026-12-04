@@ -1,7 +1,7 @@
-param([string]$DeviceId = '', [switch]$SkipBuild, [string]$WeeklyContentUrl = '', [ValidateSet('debug','profile')][string]$Mode = 'debug', [string]$Fh5WeeklyContentUrl = '', [string]$AnnouncementUrl = '')
+param([string]$DeviceId = '', [switch]$SkipBuild, [string]$WeeklyContentUrl = '', [ValidateSet('debug','profile')][string]$Mode = 'debug', [string]$Fh5WeeklyContentUrl = '', [string]$AnnouncementUrl = '', [string]$CarThumbnailBaseUrl = '')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-if ($SkipBuild -and ($PSBoundParameters.ContainsKey('WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('AnnouncementUrl'))) { throw 'Changing a content URL requires a new build; omit -SkipBuild.' }
+if ($SkipBuild -and ($PSBoundParameters.ContainsKey('WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('AnnouncementUrl') -or $PSBoundParameters.ContainsKey('CarThumbnailBaseUrl'))) { throw 'Changing a content URL requires a new build; omit -SkipBuild.' }
 # This is a public content URL, never a cloud credential. Keep ordinary debug
 # rebuilds connected after the initial COS setup. Explicit arguments override it.
 if (-not $SkipBuild) {
@@ -11,6 +11,13 @@ if (-not $SkipBuild) {
         if (-not $PSBoundParameters.ContainsKey('WeeklyContentUrl')) { $WeeklyContentUrl = [string]$weekly.url }
         if (-not $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl')) { $Fh5WeeklyContentUrl = [string]$weekly.fh5Url }
         if (-not $PSBoundParameters.ContainsKey('AnnouncementUrl')) { $AnnouncementUrl = [string]$weekly.announcementUrl }
+        if (-not $PSBoundParameters.ContainsKey('CarThumbnailBaseUrl')) { $CarThumbnailBaseUrl = [string]$weekly.carThumbnailBaseUrl }
+    }
+}
+if ($CarThumbnailBaseUrl) {
+    $thumbnailUri = $null
+    if (-not [Uri]::TryCreate($CarThumbnailBaseUrl, [UriKind]::Absolute, [ref]$thumbnailUri) -or $thumbnailUri.Scheme -ne 'https' -or -not $thumbnailUri.Host -or $thumbnailUri.UserInfo -or $thumbnailUri.Query -or $thumbnailUri.Fragment -or $CarThumbnailBaseUrl -match '\s') {
+        throw 'Car thumbnail URLs must use HTTPS without credentials, query or fragment.'
     }
 }
 foreach ($contentUrl in @($WeeklyContentUrl, $Fh5WeeklyContentUrl, $AnnouncementUrl) | Where-Object { $_ }) {
@@ -55,6 +62,7 @@ try {
         if ($WeeklyContentUrl) { $buildArguments += "--dart-define=WEEKLY_CONTENT_URL=$WeeklyContentUrl" }
         if ($Fh5WeeklyContentUrl) { $buildArguments += "--dart-define=FH5_WEEKLY_CONTENT_URL=$Fh5WeeklyContentUrl" }
         if ($AnnouncementUrl) { $buildArguments += "--dart-define=ANNOUNCEMENT_URL=$AnnouncementUrl" }
+        if ($CarThumbnailBaseUrl) { $buildArguments += "--dart-define=CAR_THUMBNAIL_BASE_URL=$CarThumbnailBaseUrl" }
         $buildRoot = Join-Path $projectRoot 'flutter_app'
         if ($Mode -eq 'profile') { $buildRoot = & (Join-Path $PSScriptRoot 'prepare_android_build_workspace.ps1') -ProjectRoot $projectRoot }
         Push-Location $buildRoot

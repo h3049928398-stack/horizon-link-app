@@ -69,8 +69,8 @@ class _DataManagementPageState extends State<DataManagementPage> {
         children: [
           Text(
             copy(
-              '备份包含设置、自定义仪表方案和最近八段记录（含正在录制的快照），不含周内容缓存、网页数据或隐私同意。文件为明文，请保存在可信位置。恢复会替换设置、自定义方案和记录；旧备份不含自定义方案，恢复后列表为空。请先导出当前备份。',
-              'Backups contain settings, custom dashboard layouts and the latest eight recordings, including a snapshot of any active recording. Weekly cache, website data and privacy consent are excluded. Files are plain text; store them privately. Restore replaces settings, layouts and recordings. Old backups have no custom layouts and restore an empty layout list. Export your current data first.',
+              '备份包含设置、自定义仪表方案、各车驾驶时长和最近八段记录（含正在录制的快照），不含内容缓存、网页数据或隐私同意。文件为明文，请保存在可信位置。恢复会替换这些本地数据，请先导出当前备份。',
+              'Backups contain settings, custom dashboard layouts, driving time by car and the latest eight recordings, including a snapshot of any active recording. Content cache, website data and privacy consent are excluded. Files are plain text. Store them privately and export your current data before restoring a backup.',
             ),
             style: const TextStyle(height: 1.7),
           ),
@@ -117,8 +117,8 @@ class _DataManagementPageState extends State<DataManagementPage> {
                     if (!await confirm(
                       copy('恢复备份？', 'Restore backup?'),
                       copy(
-                        '文件含 ${(data['sessions'] as List).length} 段记录、${((data['settings'] as Map)['customDashboards'] as List? ?? []).length} 套自定义仪表（旧备份为零套），将替换当前设置、自定义方案和 ${widget.app.sessions.length} 段记录。请确认已备份当前数据。周内容缓存不变。',
-                        'This file contains ${(data['sessions'] as List).length} recordings and ${((data['settings'] as Map)['customDashboards'] as List? ?? []).length} custom layouts (zero for older backups) and will replace your settings, layouts and ${widget.app.sessions.length} current recordings. Confirm you have backed up the current data. Weekly cache is unchanged.',
+                        '文件含 ${(data['sessions'] as List).length} 段记录、${((data['settings'] as Map)['customDashboards'] as List? ?? []).length} 套自定义仪表，将替换当前设置、自定义方案、驾驶时长和 ${widget.app.sessions.length} 段记录。请确认已备份当前数据。',
+                        'This file contains ${(data['sessions'] as List).length} recordings and ${((data['settings'] as Map)['customDashboards'] as List? ?? []).length} custom layouts. Restoring it replaces your settings, layouts, driving times and ${widget.app.sessions.length} current recordings. Confirm you have backed up the current data.',
                       ),
                     )) {
                       return null;

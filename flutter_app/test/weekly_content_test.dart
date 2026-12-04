@@ -265,7 +265,7 @@ void main() {
       expect(service.current, isNull);
       expect(service.mapPlaces, isEmpty);
       expect(find.text('新版位置'), findsNothing);
-      await tester.tap(find.byType(NavigationDestination).at(2));
+      await tester.tap(find.byType(NavigationDestination).at(3));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('上期内容'), 150);
       await tester.pumpAndSettle();
@@ -519,7 +519,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'no-match');
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(NavigationDestination).at(2));
+          await tester.tap(find.byType(NavigationDestination).at(3));
           await tester.pumpAndSettle();
           final pending = find.byKey(const ValueKey('weekly-locate-pending'));
           await tester.scrollUntilVisible(pending, 150);

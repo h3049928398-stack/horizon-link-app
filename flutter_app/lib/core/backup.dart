@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'custom_dashboard.dart';
+import 'driving_stats.dart';
 import 'rev_limiter.dart';
 
 /// Validate the entire file before touching live settings or persistent data.
@@ -29,6 +30,9 @@ Map<String, dynamic> parseUserBackup(String text) {
   checkGame(settings);
   validateCustomSettings(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
+  if (value.containsKey('drivingStats')) {
+    DrivingStatistics.fromJson(value['drivingStats']);
+  }
   for (final key in [
     'autoSwitch',
     'autoRecord',
@@ -39,6 +43,7 @@ Map<String, dynamic> parseUserBackup(String text) {
     'inputs',
     'mph',
     'darkMode',
+    'drivingGrid',
   ]) {
     if (settings.containsKey(key) && settings[key] is! bool) {
       throw FormatException('Invalid $key');

@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
     reportSupport(true);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
     expect(find.byKey(_glassNavigation), findsOneWidget);
     expect(tester.getSize(_iosBar).height, 68 + 34);
     expect(_updates['tabs']!.arguments['dark'], true);
@@ -153,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_material, findsNothing);
     expect(find.byKey(_glassNavigation), findsNothing);
-    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 3);
+    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 4);
   }, variant: _ios);
 
   testWidgets(
@@ -161,7 +161,7 @@ void main() {
     (tester) async {
       final app = AppController(persist: false, tick: false);
       final mounted = await _mountApp(tester, app);
-      await _activate('tabs', 3);
+      await _activate('tabs', 4);
       await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('auto-race-recording')),
@@ -213,13 +213,13 @@ void main() {
   ) async {
     await _mountApp(tester, AppController(persist: false, tick: false));
     final id = _ids['tabs'];
-    await _activate('tabs', 3);
+    await _activate('tabs', 4);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
     expect(_ids['tabs'], id);
     await _activate('tabs', -1);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
   }, variant: _ios);
 
   testWidgets('UIKit game selection is shared by the dashboard and guides', (
@@ -236,6 +236,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.game, HorizonGame.fh5);
     await _activate('tabs', 2);
+    await tester.pumpAndSettle();
+    expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
+    expect(find.text('驾驶统计'), findsOneWidget);
+    await _activate('tabs', 3);
     await tester.pumpAndSettle();
     expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
     expect(find.text('本周，开出新成绩'), findsOneWidget);
@@ -258,6 +262,7 @@ void main() {
       expect(_updates['tabs']!.arguments['labels'], [
         'Dashboard',
         'Map',
+        'Data',
         'Guides',
         'Settings',
       ]);
@@ -370,10 +375,11 @@ void main() {
     expect(tester.widget<IosGlassControls>(_iosBar).labels, [
       'Dashboard',
       'Map',
+      'Data',
       'Guides',
       'Settings',
     ]);
-    await _activate('tabs', 2);
+    await _activate('tabs', 3);
     await tester.pumpAndSettle();
     final locate = find.byKey(const ValueKey('weekly-locate-location'));
     await tester.ensureVisible(locate);

@@ -116,28 +116,44 @@ void main() {
     });
   }
 
-  testWidgets('phone has four destinations and both dashboard types', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final app = AppController(persist: false, tick: false);
-    addTearDown(app.dispose);
-    await tester.pumpWidget(HorizonApp(controller: app));
-    await tester.pumpAndSettle();
-    final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-    expect(nav.destinations.map((w) => (w as NavigationDestination).label), [
-      '仪表盘',
-      '地图',
-      '攻略',
-      '设置',
-    ]);
-    expect(find.text('基础仪表'), findsOneWidget);
-    expect(find.text('专业仪表'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'phone has a centered Data destination and both dashboard types',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final app = AppController(persist: false, tick: false);
+      addTearDown(app.dispose);
+      await tester.pumpWidget(HorizonApp(controller: app));
+      await tester.pumpAndSettle();
+      final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(nav.destinations.map((w) => (w as NavigationDestination).label), [
+        '仪表盘',
+        '地图',
+        '数据',
+        '攻略',
+        '设置',
+      ]);
+      expect(find.text('基础仪表'), findsOneWidget);
+      expect(find.text('专业仪表'), findsOneWidget);
+      expect(find.text('驾驶遥测'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('数据'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('驾驶统计'), findsOneWidget);
+      expect(find.text('驾驶遥测'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('horizon-game-selector')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('dashboard requests landscape; returning restores portrait', (
     tester,
   ) async {
@@ -194,7 +210,26 @@ void main() {
       true,
     );
   });
-  testWidgets('all four tabs work on a narrow phone', (tester) async {
+
+  testWidgets('the data tab pauses its image widgets in the background', (
+    tester,
+  ) async {
+    final app = AppController(persist: false, tick: false);
+    addTearDown(app.dispose);
+    await tester.pumpWidget(HorizonApp(controller: app));
+    await tester.tap(find.byType(NavigationDestination).at(2));
+    await tester.pumpAndSettle();
+    final overview = find.byKey(const ValueKey('data-overview'));
+    expect(TickerMode.valuesOf(tester.element(overview)).enabled, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(TickerMode.valuesOf(tester.element(overview)).enabled, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(TickerMode.valuesOf(tester.element(overview)).enabled, isTrue);
+  });
+
+  testWidgets('all five tabs work on a narrow phone', (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -203,7 +238,7 @@ void main() {
     addTearDown(app.dispose);
     await tester.pumpWidget(HorizonApp(controller: app));
     await tester.pumpAndSettle();
-    for (final label in ['地图', '攻略', '设置', '仪表盘']) {
+    for (final label in ['地图', '数据', '攻略', '设置', '仪表盘']) {
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
