@@ -113,3 +113,5 @@ App 启动先读独立本地缓存；联网检查不阻塞 UDP 或用户存档�
 用户手动点击设置底部 Horizon Link 时，App 将构建时的 WEEKLY_CONTENT_URL 解析到同目录的 app-version.json，使用 HTTPS 获取清单，在手机上比较。此请求独立于周内容刷新及六小时间隔。
 
 本地文件为 [app-version.json](../config/app-version.json)，COS 对象键为 `weekly/app-version.json`。由维护者自行上传并允许匿名 HTTPS 读取；保留同目录的 weekly.json。清单以 android 和 ios 为键，值使用对应平台实际可用安装包的「主版本.次版本.修订号+构建号」，例如 0.2.0+2。分平台更新对应值即可。清单缺失、版本格式无效或网络不可用时，设置行提示检查失败，可再次点击。
+
+2026-12-04后续：经授权已把COS weekly/app-version.json更新为Android0.6.1+12、iOS0.2.0+2。匿名GET200且与52字节候选一致，JSON MIME/no-cache及周内容/公告摘要均核对。此次手机版本行点击验收受系统NotificationShade前台阻挡，待验。见交接113和artifacts/cos-version-v0.6.1/。

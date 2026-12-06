@@ -58,6 +58,25 @@ void main() {
     expect(carThumbnailUri(base, HorizonGame.fh6, 0), isNull);
   });
 
+  test('official Chinese brands display without changing model names or brand keys', () async {
+    final fh6 = await CarCatalog.load(HorizonGame.fh6);
+    final fh5 = await CarCatalog.load(HorizonGame.fh5);
+    expect(fh6[1283]?.brandFor('zh'), '福特');
+    expect(fh6[1283]?.brandFor('en'), 'Ford');
+    expect(fh6[1283]?.brand, 'Ford');
+    expect(fh5[260]?.brandFor('zh'), '保时捷');
+    expect(fh5[260]?.brandFor('en'), 'Porsche');
+    expect(fh5[260]?.name, '911 Carrera RS');
+    expect(fh6[1034]?.nameFor('zh'), 'Celica GT-Four ST205');
+    const entry = CarCatalogEntry(
+      name: 'Original model name',
+      brand: 'Untranslated brand',
+      hasThumbnail: false,
+      simplifiedChineseBrand: '  ',
+    );
+    expect(entry.brandFor('zh'), 'Untranslated brand');
+  });
+
   testWidgets('a catalog entry without available art keeps its placeholder', (
     tester,
   ) async {

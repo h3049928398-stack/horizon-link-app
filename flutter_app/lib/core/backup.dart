@@ -31,7 +31,16 @@ Map<String, dynamic> parseUserBackup(String text) {
   validateCustomSettings(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
   if (value.containsKey('drivingStats')) {
-    DrivingStatistics.fromJson(value['drivingStats']);
+    if (value.containsKey('drivingDetails') &&
+        value['drivingDetails'] == null) {
+      throw const FormatException('Invalid driving details');
+    }
+    DrivingStatistics.fromJson(
+      value['drivingStats'],
+      details: value['drivingDetails'],
+    );
+  } else if (value.containsKey('drivingDetails')) {
+    throw const FormatException('Vehicle details require driving statistics');
   }
   for (final key in [
     'autoSwitch',
@@ -105,6 +114,17 @@ Map<String, dynamic> parseUserBackup(String text) {
         throw const FormatException('Invalid sample');
       }
       final frame = sample['frame'] as Map<String, dynamic>;
+      for (final (key, max) in [
+        ('carClass', 7),
+        ('drivetrainType', 2),
+        ('numCylinders', 32),
+      ]) {
+        if (!frame.containsKey(key)) continue;
+        final field = frame[key];
+        if (field is! int || field < 0 || field > max) {
+          throw FormatException('Invalid $key');
+        }
+      }
       date(frame['receivedAt']);
       if (frame['driving'] != null && frame['driving'] is! bool) {
         throw const FormatException('Invalid driving flag');

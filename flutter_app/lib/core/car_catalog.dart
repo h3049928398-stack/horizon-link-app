@@ -10,15 +10,24 @@ class CarCatalogEntry {
     required this.brand,
     required this.hasThumbnail,
     this.simplifiedChinese,
+    this.simplifiedChineseBrand,
   });
 
   final String name;
   final String brand;
   final bool hasThumbnail;
   final String? simplifiedChinese;
+  final String? simplifiedChineseBrand;
 
   String nameFor(String language) =>
       language == 'zh' ? simplifiedChinese ?? name : name;
+
+  String brandFor(String language) {
+    final chinese = simplifiedChineseBrand?.trim();
+    return language == 'zh' && chinese != null && chinese.isNotEmpty
+        ? chinese
+        : brand;
+  }
 }
 
 class CarCatalog {
@@ -55,6 +64,7 @@ class CarCatalog {
       brand: json['brand'] as String? ?? '',
       hasThumbnail: json['thumbnail'] == true,
       simplifiedChinese: json['zh'] as String?,
+      simplifiedChineseBrand: json['brandZh'] as String?,
     );
   }
 }

@@ -58,3 +58,5 @@ App 内政策文本在 `lib/pages/privacy_page.dart`，包含中英文数据流�
 原站 WebView 保留；仅允许来源站 HTTPS 导航，跨站 HTTPS 先确认再系统浏览器打开，HTTP/自定义 scheme/凭据 URL 被拦截。支持网页历史返回，验证登录/验证码不自动绕过。非预期跳转、手机断网重试仍按清单上机验收。
 
 网络权限源码为 INTERNET、ACCESS_NETWORK_STATE，文件备份采用 [Android Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files)，不申请广泛文件存储权限。最终以构建后的合并清单为准。APP 备案号入口在关于与隐私，未取得显示待补充，取得后链接 `https://beian.miit.gov.cn/`；参考 [工信部 APP 备案通知解读](https://www.miit.gov.cn/jgsj/xgj/hlwgl/art/2023/art_564bf0759d7e41d5b4aa8ce4996b9e84.html)。
+
+Android0.6.1+12已原备案签名公开发行。FH5攻略顶部与FH6共用中英文说明，原签名覆盖前后备份逐字节一致，325项Flutter、分析通过。见交接112。

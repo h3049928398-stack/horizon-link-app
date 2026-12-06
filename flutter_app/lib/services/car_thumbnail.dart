@@ -7,12 +7,16 @@ import 'package:flutter/material.dart';
 
 import '../core/horizon_game.dart';
 import 'announcement_platform.dart';
+import 'car_thumbnail_disk.dart';
 
 const _base = String.fromEnvironment('CAR_THUMBNAIL_BASE_URL');
 const _maxEncodedBytes = 192 * 1024;
 const _maxWidth = 512;
 const _maxHeight = 288;
-final _authorityCredentials = RegExp(r'^https://[^/?#]*@', caseSensitive: false);
+final _authorityCredentials = RegExp(
+  r'^https://[^/?#]*@',
+  caseSensitive: false,
+);
 
 Uri? carThumbnailUri(String base, HorizonGame game, int ordinal) {
   final uri = Uri.tryParse(base);
@@ -141,6 +145,7 @@ class _ThumbnailStore {
   final _pending = Queue<_ThumbnailRequest>();
   int _cacheBytes = 0;
   int _active = 0;
+  final _loader = CarThumbnailLoader();
 
   _ThumbnailRequest request(Uri uri) {
     final cached = _cache.remove(uri);
@@ -189,8 +194,11 @@ class _ThumbnailStore {
     final client = request.client = AnnouncementPlatform();
     Uint8List? bytes;
     try {
-      final value = await client.fetch(request.uri, _maxEncodedBytes);
-      if (!request.result.isCompleted && await _validWebP(value)) bytes = value;
+      bytes = await _loader.load(
+        request.uri,
+        fetch: () => client.fetch(request.uri, _maxEncodedBytes),
+        canceled: () => request.result.isCompleted,
+      );
     } catch (_) {
       // Network and malformed images both use the same placeholder.
     } finally {
@@ -218,7 +226,47 @@ class _ThumbnailStore {
   }
 }
 
+/// Reads validated local artwork before making an on-demand network request.
+class CarThumbnailLoader {
+  CarThumbnailLoader({CarThumbnailDiskStore? diskCache})
+    : _disk = diskCache ?? CarThumbnailDiskCache();
+
+  final CarThumbnailDiskStore _disk;
+
+  Future<Uint8List?> load(
+    Uri uri, {
+    required Future<Uint8List> Function() fetch,
+    required bool Function() canceled,
+  }) async {
+    if (canceled()) return null;
+    final cached = await _disk.read(uri);
+    if (canceled()) return null;
+    if (cached != null) {
+      if (await _validWebP(cached)) return canceled() ? null : cached;
+      await _disk.remove(uri);
+    }
+    if (canceled()) return null;
+    final downloaded = await fetch();
+    if (canceled() ||
+        downloaded.length > _maxEncodedBytes ||
+        !await _validWebP(downloaded)) {
+      return null;
+    }
+    if (canceled()) return null;
+    await _disk.write(uri, downloaded, canceled: canceled);
+    return canceled() ? null : downloaded;
+  }
+}
+
 Future<bool> _validWebP(Uint8List bytes) async {
+  try {
+    return await _decodeWebP(bytes);
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> _decodeWebP(Uint8List bytes) async {
   if (bytes.length < 21 ||
       String.fromCharCodes(bytes.take(4)) != 'RIFF' ||
       String.fromCharCodes(bytes.skip(8).take(4)) != 'WEBP') {

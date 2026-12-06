@@ -5,6 +5,9 @@ import 'protocol.dart';
 
 class TelemetryFrame {
   final int timestamp, gear, lap, position, carId, pi;
+
+  /// Null for older recordings that did not retain these Data Out fields.
+  final int? carClass, drivetrainType, numCylinders;
   // EngineMaxRpm is the tachometer scale maximum, not a shift target or limiter.
   final double speed, rpm, maxRpm, power, torque, boost, fuel;
   final double throttle, brake, steer, raceTime, currentLap, bestLap, lastLap;
@@ -22,6 +25,9 @@ class TelemetryFrame {
     this.position = 0,
     this.carId = 0,
     this.pi = 0,
+    this.carClass,
+    this.drivetrainType,
+    this.numCylinders,
     this.speed = 0,
     this.rpm = 0,
     this.maxRpm = 8500,
@@ -51,6 +57,9 @@ class TelemetryFrame {
     'position': position,
     'carId': carId,
     'pi': pi,
+    if (carClass != null) 'carClass': carClass,
+    if (drivetrainType != null) 'drivetrainType': drivetrainType,
+    if (numCylinders != null) 'numCylinders': numCylinders,
     'speed': speed,
     'rpm': rpm,
     'maxRpm': maxRpm,
@@ -82,6 +91,9 @@ class TelemetryFrame {
       position: n('position').toInt(),
       carId: n('carId').toInt(),
       pi: n('pi').toInt(),
+      carClass: j['carClass'] as int?,
+      drivetrainType: j['drivetrainType'] as int?,
+      numCylinders: j['numCylinders'] as int?,
       speed: n('speed'),
       rpm: n('rpm'),
       maxRpm: n('maxRpm', 8500),
@@ -139,6 +151,11 @@ TelemetryFrame decodePacket(
     offset += int.parse(type.substring(1)) ~/ 8;
   }
   double n(String k) => raw[k]!.toDouble();
+  int? configuration(String key, int maximum) {
+    final value = raw[key]!.toInt();
+    return value >= 0 && value <= maximum ? value : null;
+  }
+
   if (![0, 1].contains(raw['IsRaceOn']) ||
       n('Speed') < 0 ||
       n('Speed') > 300 ||
@@ -154,6 +171,9 @@ TelemetryFrame decodePacket(
     position: raw['RacePosition']!.toInt(),
     carId: raw['CarOrdinal']!.toInt(),
     pi: raw['CarPerformanceIndex']!.toInt(),
+    carClass: configuration('CarClass', 7),
+    drivetrainType: configuration('DrivetrainType', 2),
+    numCylinders: configuration('NumCylinders', 32),
     speed: n('Speed'),
     rpm: n('CurrentEngineRpm'),
     maxRpm: n('EngineMaxRpm'),

@@ -59,3 +59,7 @@
 5. 核对本机源码后，用 `.tools/release/export_app_source.py` 导出 App 源码提交，逐项审核拟上传历史和路径，并比对签名包对应的 `flutter_app/` 源码。仅推送审核后的导出提交和标签。创建 GitHub 草稿 Release，上传 APK 与校验文件，核对标签、提交、附件大小与摘要后发布。不得覆盖已有标签或重复发布同名版本。
 
 正式签名包使用 [Android 发行流程](ANDROID_RELEASE.md)，不能绕过该流程的资料和签名检查。上传 GitHub Release 不会更新 COS 每周内容，也不代表提交应用商店。
+
+## v0.6.1 Android（2026-12-04）
+
+[正式版下载](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.1) 对应0.6.1+12，FH5攻略顶部与FH6共用中英文说明。原备案签名三ABI；手机覆盖前后备份逐字节一致。公开main/tag为6da344e2ec0a8b0c1ba46983f6865875e80ed9f5。APK为75,126,223字节，SHA-256 bdf4112c6f1abcb28e091ff9adf764bf475e0d937c115daa5025efa264fd535a。[更新说明](releases/v0.6.1-android.md)

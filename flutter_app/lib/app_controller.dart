@@ -10,6 +10,7 @@ import 'core/custom_dashboard.dart';
 export 'core/custom_dashboard.dart' show DashboardRef, CustomDashboard;
 import 'core/backup.dart';
 import 'core/driving_stats.dart';
+import 'core/vehicle_details.dart';
 import 'core/horizon_game.dart';
 import 'l10n.dart';
 import 'core/racing.dart';
@@ -47,13 +48,16 @@ enum AppAppearance { dark, light, system }
   final recordings = (data['sessions'] as List)
       .map((s) => DrivingSession.fromJson(Map<String, dynamic>.from(s)))
       .toList();
-  return (
-    AppSettings.fromJson(data['settings']),
-    recordings,
-    data.containsKey('drivingStats')
-        ? DrivingStatistics.fromJson(data['drivingStats'])
-        : DrivingStatistics.fromRecordings(recordings),
-  );
+  final statistics = data.containsKey('drivingStats')
+      ? DrivingStatistics.fromJson(
+          data['drivingStats'],
+          details: data['drivingDetails'],
+        )
+      : DrivingStatistics.fromRecordings(recordings);
+  if (data.containsKey('drivingStats') && !data.containsKey('drivingDetails')) {
+    statistics.backfillDetails(recordings);
+  }
+  return (AppSettings.fromJson(data['settings']), recordings, statistics);
 }
 
 String _encodeSavedState(
@@ -66,6 +70,7 @@ String _encodeSavedState(
   'sessions': sessions.take(8).map((session) => session.toJson()).toList(),
   // Even an empty total records that legacy backfill has already happened.
   'drivingStats': statistics.toJson(),
+  'drivingDetails': statistics.detailsToJson(),
 });
 
 class AppSettings {
@@ -178,6 +183,10 @@ class AppController extends ChangeNotifier {
   int _drivingStatsRevision = 0;
   int get drivingStatsRevision => _drivingStatsRevision;
   Map<int, Duration> get drivingTimes => _drivingStats.timesFor(game);
+  Duration drivingTimeFor(HorizonGame game, int car) =>
+      _drivingStats.timesFor(game)[car] ?? Duration.zero;
+  DrivingCarDetails? drivingDetailsFor(HorizonGame game, int car) =>
+      _drivingStats.detailsFor(game, car);
   Timer? _drivingSaveTimer;
   bool _limiterForeground = true, _limiterUsable = false;
   LimiterSnapshot get limiter => _limiter.snapshot(
@@ -629,6 +638,11 @@ class AppController extends ChangeNotifier {
 
   void ingest(TelemetryFrame incoming, {bool notify = true}) {
     if (_disposed || (_dataMutation && !_layoutMutation)) return;
+    // Pause can freeze TimestampMS. A clearly inactive packet must still end
+    // the driving run before stale-packet rejection, without accepting its data.
+    if (!incoming.driving || !incoming.speed.isFinite || incoming.speed < .5) {
+      _drivingStats.interrupt();
+    }
     if (_previous != null &&
         incoming.receivedAt.difference(_previous!.receivedAt).inSeconds < 3 &&
         !freshTimestamp(_previous!.timestamp, incoming.timestamp)) {

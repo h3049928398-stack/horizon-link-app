@@ -27,6 +27,37 @@ def table(archive, game, table_name, key_prefix):
             if key.startswith(key_prefix)}
 
 
+def official_brand_names(media, game):
+    """Map canonical makes to official CHS labels; never translate a model."""
+    strings = media / 'Stripped' / 'StringTables'
+    with ZipFile(strings / 'EN.zip') as archive:
+        english = table(archive, game, 'List_CarMake', 'IDS_DisplayName_')
+    with ZipFile(strings / 'CHS.zip') as archive:
+        chinese = table(archive, game, 'List_CarMake', 'IDS_DisplayName_')
+    result = {}
+    for key, make in english.items():
+        value = chinese.get(key, '').strip()
+        if not make or not re.search('[\u3400-\u9fff]', value):
+            continue
+        identity = normalized(make)
+        if identity in result and result[identity] != value:
+            raise ValueError(f'Ambiguous official make {make}')
+        result[identity] = value
+    return result
+
+
+def localize_catalog_brands(catalog, translations):
+    """Update display labels only, preserving model strings and raw make keys."""
+    rows = json.loads(catalog.read_text(encoding='utf-8'))
+    for row in rows.values():
+        row.pop('brandZh', None)
+        label = translations.get(normalized(row.get('brand', '')))
+        if label:
+            row['brandZh'] = label
+    catalog.write_text(json.dumps(rows, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    return sum('brandZh' in row for row in rows.values())
+
+
 def read_cars(media, game):
     strings = media / 'Stripped' / 'StringTables'
     with ZipFile(strings / 'EN.zip') as archive:
@@ -217,6 +248,7 @@ def generate(media, roster, output, game, staging=None):
         raise ValueError(f'{game} includes images without model IDs')
     brands = (brands_fh5(roster, names, makes) if game == 'fh5'
               else brands_fh6(roster, names, shorts, stems))
+    brand_names = official_brand_names(media, game)
     rows = {}
     for ordinal, name in sorted(names.items()):
         row = {'name': name}
@@ -224,6 +256,9 @@ def generate(media, roster, output, game, staging=None):
             row['zh'] = translated[ordinal]
         if ordinal in brands:
             row['brand'] = brands[ordinal]
+            brand_zh = brand_names.get(normalized(brands[ordinal]))
+            if brand_zh:
+                row['brandZh'] = brand_zh
         if ordinal in images and not stems[ordinal].casefold().startswith('nul_'):
             row['thumbnail'] = True
         rows[str(ordinal)] = row

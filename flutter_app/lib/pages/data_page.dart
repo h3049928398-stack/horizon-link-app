@@ -9,6 +9,7 @@ import '../widgets/app_theme.dart';
 import '../widgets/ios_options.dart';
 import '../widgets/liquid_glass.dart';
 import 'telemetry_page.dart';
+import 'vehicle_detail_page.dart';
 
 enum _DrivingSort {
   longest('时长从长到短'),
@@ -203,6 +204,10 @@ class _DataPageState extends State<DataPage> {
       for (final car in cars)
         if (car.brand.isNotEmpty) car.brand,
     }.toList()..sort(_compareNames);
+    final brandLabels = {
+      for (final car in cars)
+        if (car.brand.isNotEmpty) car.brand: car.entry!.brandFor(language),
+    };
     final identityCounts = <(String, String), int>{};
     for (final car in cars) {
       identityCounts.update(
@@ -233,7 +238,13 @@ class _DataPageState extends State<DataPage> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           sliver: SliverToBoxAdapter(
-            child: _filters(context, game, brands, brand),
+            child: _filters(
+              context,
+              game,
+              brands,
+              brand,
+              brandLabels: brandLabels,
+            ),
           ),
         ),
         if (catalogFailed)
@@ -261,6 +272,15 @@ class _DataPageState extends State<DataPage> {
                   language: language,
                   grid: grid,
                   showOrdinal: identityCounts[car.identity(language)]! > 1,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => VehicleDetailPage(
+                        app: widget.app,
+                        game: game,
+                        ordinal: car.ordinal,
+                      ),
+                    ),
+                  ),
                 );
               }
 
@@ -294,13 +314,17 @@ class _DataPageState extends State<DataPage> {
     BuildContext context,
     HorizonGame game,
     List<String> brands,
-    String? selectedBrand,
-  ) {
+    String? selectedBrand, {
+    Map<String, String> brandLabels = const {},
+  }) {
     final brand = _Filter<String>(
       pickerKey: const ValueKey('driving-brand'),
       label: '品牌',
       value: selectedBrand ?? '',
-      options: {'': context.tr('全部品牌'), for (final name in brands) name: name},
+      options: {
+        '': context.tr('全部品牌'),
+        for (final name in brands) name: brandLabels[name] ?? name,
+      },
       onChanged: brands.isEmpty
           ? null
           : (brand) => setState(() {
@@ -513,6 +537,7 @@ class _VehicleCard extends StatelessWidget {
     required this.language,
     required this.grid,
     required this.showOrdinal,
+    required this.onTap,
   });
 
   final _DrivenCar car;
@@ -520,6 +545,7 @@ class _VehicleCard extends StatelessWidget {
   final String language;
   final bool grid;
   final bool showOrdinal;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -543,7 +569,7 @@ class _VehicleCard extends StatelessWidget {
       ),
     );
     final carDetail = [
-      if (car.brand.isNotEmpty) car.brand,
+      if (car.brand.isNotEmpty) car.entry!.brandFor(language),
       if (showOrdinal) '#${car.ordinal}',
     ].join(' · ');
     final identity = Column(
@@ -569,31 +595,35 @@ class _VehicleCard extends StatelessWidget {
     return Material(
       color: context.appSurface,
       shape: context.panelShape(12),
-      child: Padding(
-        padding: const EdgeInsets.all(9),
-        child: grid
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AspectRatio(aspectRatio: 1.82, child: art),
-                  const SizedBox(height: 7),
-                  identity,
-                  const SizedBox(height: 5),
-                  time,
-                ],
-              )
-            : Row(
-                children: [
-                  SizedBox(width: 62, height: 38, child: art),
-                  const SizedBox(width: 8),
-                  Expanded(child: identity),
-                  const SizedBox(width: 8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 105),
-                    child: time,
-                  ),
-                ],
-              ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: grid
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AspectRatio(aspectRatio: 1.82, child: art),
+                    const SizedBox(height: 7),
+                    identity,
+                    const SizedBox(height: 5),
+                    time,
+                  ],
+                )
+              : Row(
+                  children: [
+                    SizedBox(width: 62, height: 38, child: art),
+                    const SizedBox(width: 8),
+                    Expanded(child: identity),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 105),
+                      child: time,
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(toyota), findsOneWidget);
     expect(find.byKey(subaru), findsOneWidget);
-    expect(find.text('Toyota'), findsOneWidget);
+    expect(find.text('丰田'), findsOneWidget);
 
     await tester.tap(find.byKey(_sort));
     await tester.pumpAndSettle();
@@ -141,7 +141,7 @@ void main() {
 
     await tester.tap(find.byKey(_brand));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Toyota').last);
+    await tester.tap(find.text('丰田').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(_toggle));
     await tester.pumpAndSettle();
