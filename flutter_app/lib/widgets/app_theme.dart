@@ -10,11 +10,22 @@ const appBackground = Color(0xff101115),
     appAccent = Color(0xffc0f35b),
     appMuted = Color(0xff8c8f9e);
 
+Color _accentTextColor(Color accent, Color surface, Color foreground) {
+  final a = accent.computeLuminance(), b = surface.computeLuminance();
+  final contrast = a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+  return contrast >= 4.5 ? accent : foreground;
+}
+
 /// Fixed colors above remain available to the black-background racing canvases.
 extension AppPalette on BuildContext {
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   Color get appSurface => Theme.of(this).colorScheme.surface;
   Color get appAccent => Theme.of(this).colorScheme.primary;
+  Color get appAccentText {
+    final scheme = Theme.of(this).colorScheme;
+    return _accentTextColor(scheme.primary, scheme.surface, scheme.onSurface);
+  }
+
   Color get appMuted => Theme.of(this).colorScheme.onSurfaceVariant;
 
   OutlinedBorder panelShape(
@@ -44,12 +55,11 @@ ThemeData buildTheme({
   final defaultAccent = dark ? appAccent : const Color(0xff426916);
   final accent = themeColor == null
       ? defaultAccent
-      : ColorScheme.fromSeed(
-          seedColor: Color(0xff000000 | themeColor),
-          brightness: brightness,
-        ).primary;
+      : Color(0xff000000 | themeColor);
   final muted = dark ? appMuted : const Color(0xff58616d);
   final foreground = dark ? Colors.white : const Color(0xff19212b);
+  // Keep selected RGB for fills/icons; use readable foregrounds for text.
+  final accentText = _accentTextColor(accent, surface, foreground);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: accent,
@@ -96,7 +106,7 @@ ThemeData buildTheme({
         (s) => TextStyle(
           fontFamily: 'Chinese',
           fontSize: 11,
-          color: s.contains(WidgetState.selected) ? accent : muted,
+          color: s.contains(WidgetState.selected) ? accentText : muted,
         ),
       ),
     ),
@@ -114,6 +124,20 @@ ThemeData buildTheme({
           fontFamily: 'Chinese',
           fontWeight: FontWeight.w600,
         ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: accentText,
+        iconColor: accent,
+        disabledIconColor: foreground.withValues(alpha: .38),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: accentText,
+        iconColor: accent,
+        disabledIconColor: foreground.withValues(alpha: .38),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

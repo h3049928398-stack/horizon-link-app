@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -27,9 +28,18 @@ void main() async {
   runApp(PrivacyBootstrap(consent: PrivacyConsent()));
 }
 
-class HorizonApp extends StatelessWidget {
+class HorizonApp extends StatefulWidget {
   final AppController controller;
   const HorizonApp({super.key, required this.controller});
+  @override
+  State<HorizonApp> createState() => _HorizonAppState();
+}
+
+class _HorizonAppState extends State<HorizonApp> {
+  (int?, TargetPlatform)? _themeKey;
+  late ThemeData _lightTheme, _darkTheme;
+  AppController get controller => widget.controller;
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: Listenable.merge([
@@ -37,28 +47,36 @@ class HorizonApp extends StatelessWidget {
       controller.appearance,
       controller.themeColor,
     ]),
-    builder: (context, _) => MaterialApp(
-      title: 'Horizon Link',
-      locale: Locale(controller.language.value),
-      supportedLocales: const [Locale('zh'), Locale('en')],
-      localizationsDelegates: [
-        AppCopy.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(
-        brightness: Brightness.light,
-        themeColor: controller.themeColor.value,
-      ),
-      darkTheme: buildTheme(themeColor: controller.themeColor.value),
-      themeMode: switch (controller.appearance.value) {
-        AppAppearance.dark => ThemeMode.dark,
-        AppAppearance.light => ThemeMode.light,
-        AppAppearance.system => ThemeMode.system,
-      },
-      builder: (context, child) => LiquidGlass(child: child!),
-      home: AppShell(app: controller),
-    ),
+    builder: (context, _) {
+      final key = (controller.themeColor.value, defaultTargetPlatform);
+      if (_themeKey != key) {
+        _lightTheme = buildTheme(
+          brightness: Brightness.light,
+          themeColor: key.$1,
+        );
+        _darkTheme = buildTheme(themeColor: key.$1);
+        _themeKey = key;
+      }
+      return MaterialApp(
+        title: 'Horizon Link',
+        locale: Locale(controller.language.value),
+        supportedLocales: const [Locale('zh'), Locale('en')],
+        localizationsDelegates: [
+          AppCopy.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        debugShowCheckedModeBanner: false,
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        themeMode: switch (controller.appearance.value) {
+          AppAppearance.dark => ThemeMode.dark,
+          AppAppearance.light => ThemeMode.light,
+          AppAppearance.system => ThemeMode.system,
+        },
+        builder: (context, child) => LiquidGlass(child: child!),
+        home: AppShell(app: controller),
+      );
+    },
   );
 }
 
@@ -240,7 +258,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onPressed: () => showConnection(context, widget.app),
       style: TextButton.styleFrom(
         foregroundColor: widget.app.connected
-            ? context.appAccent
+            ? context.appAccentText
             : glass
             ? Theme.of(context).colorScheme.onSurface
             : context.appMuted,

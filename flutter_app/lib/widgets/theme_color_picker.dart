@@ -43,11 +43,29 @@ class _ColorDialogState extends State<_ColorDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const LText('主题色'),
-    content: SizedBox(
-      width: 320,
-      child: SingleChildScrollView(
+  Widget build(BuildContext context) {
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).vertical;
+    final inlineActions =
+        availableHeight < 360 &&
+        MediaQuery.textScalerOf(context).scale(14) > 28;
+    final buttons = <Widget>[
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const LText('取消'),
+      ).forChoice(context, false, context.tr('取消')),
+      TextButton(
+        key: const ValueKey('theme-color-apply'),
+        onPressed: valid ? () => Navigator.pop(context, (rgb,)) : null,
+        child: const LText('应用'),
+      ).forChoice(context, false, context.tr('应用')),
+    ];
+    return AlertDialog(
+      scrollable: true,
+      title: const LText('主题色'),
+      content: SizedBox(
+        width: 320,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,6 +89,18 @@ class _ColorDialogState extends State<_ColorDialog> {
                   0xff4081,
                   0xff9800,
                   0x009688,
+                  0xf44336,
+                  0xe91e63,
+                  0x673ab7,
+                  0x3f51b5,
+                  0x03a9f4,
+                  0x00bcd4,
+                  0x4caf50,
+                  0x8bc34a,
+                  0xffeb3b,
+                  0xffc107,
+                  0x795548,
+                  0x607d8b,
                 ])
                   SizedBox(
                     width: 44,
@@ -136,20 +166,12 @@ class _ColorDialogState extends State<_ColorDialog> {
               onPressed: () => Navigator.pop(context, (null,)),
               child: const LText('恢复默认颜色'),
             ).forChoice(context, false, context.tr('恢复默认颜色')),
+            if (inlineActions)
+              OverflowBar(alignment: MainAxisAlignment.end, children: buttons),
           ],
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const LText('取消'),
-      ).forChoice(context, false, context.tr('取消')),
-      TextButton(
-        key: const ValueKey('theme-color-apply'),
-        onPressed: valid ? () => Navigator.pop(context, (rgb,)) : null,
-        child: const LText('应用'),
-      ).forChoice(context, false, context.tr('应用')),
-    ],
-  );
+      actions: inlineActions ? null : buttons,
+    );
+  }
 }

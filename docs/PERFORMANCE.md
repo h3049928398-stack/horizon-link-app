@@ -38,3 +38,23 @@
 证据均在 Git 忽略的 `artifacts/`：`performance-{baseline,optimized}-deploy.log`、`performance-{before,after}-*-timeline.json`、`performance-{before,after}-frame-stats.json`、`performance-{before,after}-summary.json`、`performance-all-tests-final.log`、`performance-analyze-final.log`、`performance-font-audit.log`。测量脚本 `performance_probe.py` 也留在该目录，仅适用于本轮设备尺寸/本机服务地址，不当作跨机自动验收工具。
 
 真实 FH6 连续 UDP/导航/录制、上限自定义布局长时间使用、内存压力、其他机型和 iOS 仍待专门测量。第三方攻略网页下载速度不由本地绘制优化保证；本轮未更改联网端点、缓存刷新周期或云内容。
+
+## 2026-12-06：0.6.3主题构造复用
+
+0.6维护候选仍0.6.3+18。HorizonApp按当前颜色种子与目标平台复用深浅两套ThemeData，语言/深浅模式切换不重新生成配色；选色或平台改变时替换缓存，不保存历次所有颜色。数据/隐私/联网行为、驾驶画布颜色规则不变。新增回归先复现重复构造，再验证复用及失效。
+
+同一M2104K10AC独立themeqa包、同一原有QA设置、同签名Profile/AOT，重新构建优化前后包。固定6次深浅切换与4次语言切换；仅忽略的英文构建副本加入Stopwatch主题构造计时和FrameTiming日志。所有记录来自本轮真实手机软件交互，没有注入遥测。最终QA调试包已删除测量代码并按最后生产源码重新构建。
+
+| 固定短时场景 | 优化前 | 优化后 |
+| --- | ---: | ---: |
+| 记录到的主题构造次数 | 18 | 0 |
+| 累计主题构造时间 | 27.675 ms | 0 ms |
+| buildDuration P95 | 12.958 ms | 10.606 ms |
+| rasterDuration P95 | 6.258 ms | 7.132 ms |
+| 三次Activity冷启动中位数 | 1442 ms | 1393 ms |
+
+前后分别采样1033/1023帧、场景85.84/89.14秒。构造次数是日志窗口内观测值；该局部开销已消除，但单次短时测量中栅格P95上升，不能据此承诺全App帧率、启动就绪或持续遥测性能提升。Activity TotalTime只计Activity首画面，三次样本不足以证明稳定启动收益；FrameTiming不是GPU硬件计时。真实UDP/持续录制、地图压力、其他机型和iPhone未在本轮测量。
+
+本轮完整337项Flutter、Dart分析及三款字体/1152字形审计通过，含8项新回归；独立只读审查未发现重要问题。旧连接生命周期、裁剪和备份测试保留。代码同时修复小屏大字号+键盘颜色弹窗溢出，见主题色说明。
+
+证据位于主工作区artifacts/theme-0.6/perf-{before,after}-{result.json,phone.log}、bug-perf-final-phone.json；全量日志在0.6隔离工作区artifacts/bug-perf-final-{tests,analyze}.log。初次自动化点击超出下拉实际范围，按控件边界修正后重跑完整对照，没有把失败运行混入表格。最终QA原设置/告知逐字节恢复并再次核对；正式0.6.2安装信息不变，未读写正式存档，未推送/发行。

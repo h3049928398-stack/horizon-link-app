@@ -240,7 +240,7 @@ class _TelemetryPageState extends State<TelemetryPage> {
                           style: TextStyle(
                             fontFamily: 'Dashboard',
                             fontSize: 28,
-                            color: context.appAccent,
+                            color: context.appAccentText,
                           ),
                         ),
                         selected: session?.id == s.id,

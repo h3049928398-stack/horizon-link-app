@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:horizon_link/widgets/app_theme.dart';
+import 'package:horizon_link/app_controller.dart';
+import 'package:horizon_link/pages/dashboard_library.dart';
+
+void main() {
+  test(
+    'custom accent matches selected RGB in both modes and filled controls',
+    () {
+      for (final brightness in Brightness.values) {
+        for (final rgb in [
+          0x03a9f4,
+          0x2196f3,
+          0x00bcd4,
+          0xffeb3b,
+          0x000000,
+          0xffffff,
+        ]) {
+          final theme = buildTheme(brightness: brightness, themeColor: rgb);
+          final selected = Color(0xff000000 | rgb);
+          expect(
+            theme.colorScheme.primary,
+            selected,
+            reason: 'selected RGB must not be converted to a different tone',
+          );
+          expect(
+            theme.filledButtonTheme.style!.backgroundColor!.resolve({}),
+            selected,
+          );
+          expect(
+            theme.navigationBarTheme.iconTheme!.resolve({
+              WidgetState.selected,
+            })!.color,
+            selected,
+          );
+          final text = theme.navigationBarTheme.labelTextStyle!.resolve({
+            WidgetState.selected,
+          })!.color!;
+          final textLum = text.computeLuminance(),
+              surfaceLum = theme.colorScheme.surface.computeLuminance();
+          expect(
+            textLum > surfaceLum
+                ? (textLum + .05) / (surfaceLum + .05)
+                : (surfaceLum + .05) / (textLum + .05),
+            greaterThanOrEqualTo(4.5),
+          );
+          final a = selected.computeLuminance(),
+              b = theme.colorScheme.onPrimary.computeLuminance();
+          expect(
+            (a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05)),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+    },
+  );
+  test('unmodified default still keeps existing dark and light accents', () {
+    expect(buildTheme().colorScheme.primary, const Color(0xffc0f35b));
+    expect(
+      buildTheme(brightness: Brightness.light).colorScheme.primary,
+      const Color(0xff426916),
+    );
+  });
+
+  test(
+    'text-only button icons retain RGB while disabled icons remain muted',
+    () {
+      final theme = buildTheme(
+        brightness: Brightness.light,
+        themeColor: 0x03a9f4,
+      );
+      for (final style in [
+        theme.textButtonTheme.style!,
+        theme.outlinedButtonTheme.style!,
+      ]) {
+        expect(
+          style.iconColor?.resolve({}) ?? style.foregroundColor?.resolve({}),
+          const Color(0xff03a9f4),
+        );
+        expect(
+          style.iconColor?.resolve({WidgetState.disabled}),
+          isNot(const Color(0xff03a9f4)),
+        );
+      }
+    },
+  );
+  testWidgets(
+    'explicit connection label stays readable for a white accent on light cards',
+    (tester) async {
+      final app = AppController(persist: false, tick: false);
+      addTearDown(app.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(brightness: Brightness.light, themeColor: 0xffffff),
+          home: Scaffold(body: DashboardLibrary(app: app)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final label = tester.widget<LText>(
+        find.byWidgetPredicate((w) => w is LText && w.data == '连接').first,
+      );
+      expect(label.style!.color, isNot(Colors.white));
+    },
+  );
+}

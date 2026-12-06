@@ -1169,7 +1169,7 @@ class _MapPageState extends State<MapPage>
                   ),
                   child: LText(
                     _mexico ? '墨西哥 · UDP 定位' : '游戏原图 · UDP 定位',
-                    style: TextStyle(fontSize: 10, color: context.appAccent),
+                    style: TextStyle(fontSize: 10, color: context.appAccentText),
                   ),
                 ),
               ),
@@ -1500,7 +1500,7 @@ class _MapPageState extends State<MapPage>
                             n?.status ?? '定位中',
                             style: TextStyle(
                               fontSize: 10,
-                              color: context.appAccent,
+                              color: context.appAccentText,
                             ),
                           ),
                           TextButton.icon(
