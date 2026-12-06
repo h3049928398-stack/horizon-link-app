@@ -28,6 +28,7 @@ Map<String, dynamic> parseUserBackup(String text) {
 
   checkGame(settings);
   validateCustomSettings(settings);
+  validateThemeColor(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
   for (final key in [
     'autoSwitch',
@@ -144,4 +145,11 @@ Map<String, dynamic> parseUserBackup(String text) {
     }
   }
   return value;
+}
+
+void validateThemeColor(Map<String, dynamic> settings) {
+  final color = settings['themeColor'];
+  if (color != null && (color is! int || color < 0 || color > 0xffffff)) {
+    throw const FormatException('Invalid theme color');
+  }
 }

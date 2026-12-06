@@ -59,3 +59,7 @@
 5. 核对本机源码后，用 `.tools/release/export_app_source.py` 导出 App 源码提交，逐项审核拟上传历史和路径，并比对签名包对应的 `flutter_app/` 源码。仅推送审核后的导出提交和标签。创建 GitHub 草稿 Release，上传 APK 与校验文件，核对标签、提交、附件大小与摘要后发布。不得覆盖已有标签或重复发布同名版本。
 
 正式签名包使用 [Android 发行流程](ANDROID_RELEASE.md)，不能绕过该流程的资料和签名检查。上传 GitHub Release 不会更新 COS 每周内容，也不代表提交应用商店。
+
+## v0.6.2 Android（2026-12-06）
+
+白底图标及设置主题色，维护版本0.6.2+17。原签名三ABI，兼容version2备份。正式发布状态以GitHub为准。[更新说明](releases/v0.6.2-android.md)

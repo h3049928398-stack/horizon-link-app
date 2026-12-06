@@ -188,7 +188,9 @@ class _NativeControlsState extends State<_NativeControls> {
             index is int &&
             index >= 0 &&
             index <
-                (widget.params['kind'] == 'switch'
+                (widget.params['kind'] == 'slider'
+                    ? 256
+                    : widget.params['kind'] == 'switch'
                     ? 2
                     : (widget.params['labels'] as List).length)) {
           widget.onAction(index);
@@ -222,7 +224,7 @@ class _NativeControlsState extends State<_NativeControls> {
       'tabs' || 'connection' => {
         Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
       },
-      'switch' || 'segments' => {
+      'switch' || 'segments' || 'slider' => {
         Factory<TapGestureRecognizer>(TapGestureRecognizer.new),
         Factory<HorizontalDragGestureRecognizer>(
           HorizontalDragGestureRecognizer.new,

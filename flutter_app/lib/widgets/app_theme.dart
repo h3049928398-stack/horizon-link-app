@@ -34,19 +34,35 @@ extension AppPalette on BuildContext {
   }
 }
 
-ThemeData buildTheme({Brightness brightness = Brightness.dark}) {
+ThemeData buildTheme({
+  Brightness brightness = Brightness.dark,
+  int? themeColor,
+}) {
   final dark = brightness == Brightness.dark;
   final background = dark ? appBackground : const Color(0xfff3f5f7);
   final surface = dark ? appSurface : Colors.white;
-  final accent = dark ? appAccent : const Color(0xff426916);
+  final defaultAccent = dark ? appAccent : const Color(0xff426916);
+  final accent = themeColor == null
+      ? defaultAccent
+      : ColorScheme.fromSeed(
+          seedColor: Color(0xff000000 | themeColor),
+          brightness: brightness,
+        ).primary;
   final muted = dark ? appMuted : const Color(0xff58616d);
   final foreground = dark ? Colors.white : const Color(0xff19212b);
-  final scheme = ColorScheme.fromSeed(
-    seedColor: accent,
-    brightness: brightness,
-    surface: surface,
-    primary: accent,
-  ).copyWith(onSurface: foreground, onSurfaceVariant: muted);
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: brightness,
+        surface: surface,
+        primary: accent,
+      ).copyWith(
+        onSurface: foreground,
+        onSurfaceVariant: muted,
+        onPrimary: accent.computeLuminance() > .179
+            ? Colors.black
+            : Colors.white,
+      );
   return ThemeData(
     brightness: brightness,
     useMaterial3: true,
@@ -91,7 +107,7 @@ ThemeData buildTheme({Brightness brightness = Brightness.dark}) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: accent,
-        foregroundColor: dark ? const Color(0xff17210b) : Colors.white,
+        foregroundColor: scheme.onPrimary,
         minimumSize: const Size(0, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(

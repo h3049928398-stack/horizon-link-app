@@ -32,7 +32,11 @@ class HorizonApp extends StatelessWidget {
   const HorizonApp({super.key, required this.controller});
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([controller.language, controller.appearance]),
+    animation: Listenable.merge([
+      controller.language,
+      controller.appearance,
+      controller.themeColor,
+    ]),
     builder: (context, _) => MaterialApp(
       title: 'Horizon Link',
       locale: Locale(controller.language.value),
@@ -42,8 +46,11 @@ class HorizonApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(brightness: Brightness.light),
-      darkTheme: buildTheme(),
+      theme: buildTheme(
+        brightness: Brightness.light,
+        themeColor: controller.themeColor.value,
+      ),
+      darkTheme: buildTheme(themeColor: controller.themeColor.value),
       themeMode: switch (controller.appearance.value) {
         AppAppearance.dark => ThemeMode.dark,
         AppAppearance.light => ThemeMode.light,

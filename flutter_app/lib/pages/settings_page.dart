@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/ios_options.dart';
+import '../widgets/theme_color_picker.dart';
 
 import '../app_controller.dart';
 import '../core/horizon_game.dart';
@@ -99,6 +100,14 @@ class SettingsPage extends StatelessWidget {
             ).forPhone(context, context.tr('主题')),
           ),
         ],
+      ),
+      ListTile(
+        key: const ValueKey('theme-color-selector'),
+        leading: Icon(Icons.palette_outlined, color: context.appAccent),
+        title: const LText('主题色'),
+        subtitle: const LText('自由选择，自动适配深浅主题'),
+        trailing: Icon(Icons.circle, color: context.appAccent),
+        onTap: () => showThemeColorPicker(context, app),
       ),
       const SectionLabel('驾驶偏好'),
       AppGroup(

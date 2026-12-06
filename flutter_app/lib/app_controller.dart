@@ -65,6 +65,7 @@ class AppSettings {
     }
   }
 
+  int? themeColor;
   AppAppearance appearance = AppAppearance.dark;
   bool autoSwitch = true,
       autoRecord = true,
@@ -89,6 +90,7 @@ class AppSettings {
         .toList(),
     'language': language,
     if (game == HorizonGame.fh5) 'game': game.name,
+    if (themeColor != null) 'themeColor': themeColor,
     'appearance': appearance.name,
     'autoSwitch': autoSwitch,
     'autoRecord': autoRecord,
@@ -108,6 +110,8 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> j) {
     validateCustomSettings(j);
     final s = AppSettings();
+    validateThemeColor(j);
+    s.themeColor = j['themeColor'] as int?;
     s.limiterCalibrations.addAll(
       readLimiterCalibrations(j['limiterCalibrations']),
     );
@@ -183,6 +187,7 @@ class AppController extends ChangeNotifier {
   HorizonGame get game => settings.game;
   bool get canSelectGame => !_dataMutation && (ready || !persist);
   final language = ValueNotifier<String>('zh');
+  final themeColor = ValueNotifier<int?>(null);
   final appearance = ValueNotifier<AppAppearance>(AppAppearance.dark);
   TelemetryFrame frame = TelemetryFrame();
   DashboardStyle style = DashboardStyle.basic;
@@ -299,6 +304,7 @@ class AppController extends ChangeNotifier {
     _mapLoaded = _loadMap(game);
     ready = true;
     language.value = settings.language;
+    themeColor.value = settings.themeColor;
     appearance.value = settings.appearance;
     notifyListeners();
   }
@@ -361,6 +367,7 @@ class AppController extends ChangeNotifier {
     if (_dataMutation) return;
     change(settings);
     language.value = settings.language;
+    themeColor.value = settings.themeColor;
     appearance.value = settings.appearance;
     save();
     notifyListeners();
@@ -556,6 +563,7 @@ class AppController extends ChangeNotifier {
         ..addAll(restoredSessions);
       storageReadFailed = false;
       language.value = settings.language;
+      themeColor.value = settings.themeColor;
       appearance.value = settings.appearance;
       notifyListeners();
     } finally {
@@ -807,6 +815,7 @@ class AppController extends ChangeNotifier {
     _udp.stop();
     super.dispose();
     language.dispose();
+    themeColor.dispose();
     appearance.dispose();
   }
 }
