@@ -130,3 +130,11 @@ M2104K10AC重新确认在线授权，按原英文源码副本、离线依赖和�
 本次排版调整后实际重跑352项完整Flutter、同SDK Dart分析、三款字体/1154中文字形及许可审计、差异空白检查通过。仅更新既有文字定位，没有为简单样式新增镜像测试。
 
 重新构建英文源码副本并经英文APK暂存，同签名覆盖独立themeqa；107项Dart/资产/pubspec输入逐字节一致。新APK SHA-256 e25ddc776f43e52e4474d75d884c75b46ca4fb0eb6a6f5e0da2f883a57705847。M2104K10AC上实际查看标题、普通正文、粗体学习方法和确认按钮，确认后进入横屏驾驶；仅已读字段变化，其余QA数据一致，结束后QA存档/同意文件原字节恢复，正式0.6.3安装状态未变且未访问正式存档。新证据artifacts/learning-notice-layout/，first-notice.png及phone-result.json；旧目录保留上一排版证据。本轮未重复真机跨游戏/重启场景，软件回归仍覆盖一次提示；iPhone仍未验证。
+
+## 2026-12-06：0.6.5 公告复制独立 QA
+
+0.6维护候选0.6.5+20：真实COS r5、链接长按、顶部复制提示及App内粘贴完整个人网站URL通过。全新 announcementcopyqa 与正式包隔离，109项构建输入一致，英文源码副本/离线依赖/重新构建/英文APK暂存均完成。首次安装系统阻止，用户要求重试后成功。正式0.6.4+19版本、安装时间与数据目录标识未变，未访问正式存档。最终360项Flutter、Dart无问题、1155中文字形审计通过；这不是正式签名覆盖或iPhone验收。主工作区证据 artifacts/announcement-copy-065/verified.json；实现细节见ANNOUNCEMENTS.md及交接132。
+
+## 2026-12-06 后续：0.6.5 改为点击公告超链接
+
+用户已弃用上一轮长按复制，最终候选改为点击URL打开系统浏览器。364项Flutter、Dart分析、1155中文字形审计通过；独立announcementcopyqa重新构建及英文APK暂存覆盖成功，109项输入一致，真实COS r5链接触发com.android.browser/.BrowserActivity和完整个人网站URL，切回App后公告仍在。QA隐私原字节保留，既有自动保存于后台生成version2/0段记录；正式0.6.4+19未覆盖或读写存档。截图去系统栏。完整证据见主工作区artifacts/announcement-hyperlink-065/verified.json及交接133；上一节复制验收已是历史，不能用于最终点击行为。

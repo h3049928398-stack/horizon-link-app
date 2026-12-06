@@ -3,7 +3,7 @@
   "fonttools": "4.63.0",
   "fonts": {
     "chinese.ttf": {
-      "sha256": "abdca8dfa8dfdbb2f31e7f0d57da402cf21955cecec0ed1c2e1e0bc923f7bf02",
+      "sha256": "ea82dfe71702ac224c86a48bf816f439446c79da43997f344bc82b1beaa3a048",
       "source": "NotoSansSC.ttf",
       "family": "Horizon Link Sans",
       "weight": 400
