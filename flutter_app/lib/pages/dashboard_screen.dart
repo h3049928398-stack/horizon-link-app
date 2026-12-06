@@ -33,6 +33,51 @@ Future<void> openDashboardSelection(
   AppController app,
   DashboardRef selection,
 ) async {
+  if (app.persist) await app.initialize();
+  if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  if (!app.settings.dashboardLearningNoticeSeen) {
+    final english = app.settings.language == 'en';
+    final label = english ? 'OK' : '知道了';
+    final acknowledged = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        key: const ValueKey('dashboard-learning-notice'),
+        scrollable: true,
+        title: Text(english ? 'Note' : '说明'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              english
+                  ? 'Forza does not transmit redline data. Racing shift lights (not available on the Basic dashboard) only work after the redline RPM has been learned.'
+                  : '由于地平线不会发送红线数据，赛用转速灯（基础仪表没有）需要在学习到红线转速后才能生效',
+            ),
+            const SizedBox(height: 12),
+            Text(
+              english
+                  ? 'Learning method: Stay in the same gear and hold full throttle until the shift lights appear.'
+                  : '学习方法：保持同一个档位踩满油门直到转速灯出现',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(label),
+              ).forChoice(dialog, true, label),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (acknowledged != true || !context.mounted) return;
+    app.updateSettings(
+      (settings) => settings.dashboardLearningNoticeSeen = true,
+    );
+  }
+  if (!context.mounted) return;
   app.chooseDashboard(selection);
   await Navigator.of(context).push(
     MaterialPageRoute<void>(

@@ -31,6 +31,7 @@ Map<String, dynamic> parseUserBackup(String text) {
   validateThemeColor(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
   for (final key in [
+    'dashboardLearningNoticeSeen',
     'autoSwitch',
     'autoRecord',
     'effects',

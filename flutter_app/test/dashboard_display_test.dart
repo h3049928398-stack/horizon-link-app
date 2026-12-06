@@ -30,6 +30,7 @@ void main() {
       );
 
       final app = AppController(persist: false, tick: false);
+      app.settings.dashboardLearningNoticeSeen = true;
       addTearDown(app.dispose);
       final nav = GlobalKey<NavigatorState>();
       await tester.pumpWidget(

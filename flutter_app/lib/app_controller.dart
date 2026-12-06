@@ -65,6 +65,7 @@ class AppSettings {
     }
   }
 
+  bool dashboardLearningNoticeSeen = false;
   int? themeColor;
   AppAppearance appearance = AppAppearance.dark;
   bool autoSwitch = true,
@@ -89,6 +90,7 @@ class AppSettings {
         .map((e) => {'id': e.key, 'layout': e.value.json})
         .toList(),
     'language': language,
+    if (dashboardLearningNoticeSeen) 'dashboardLearningNoticeSeen': true,
     if (game == HorizonGame.fh5) 'game': game.name,
     if (themeColor != null) 'themeColor': themeColor,
     'appearance': appearance.name,
@@ -109,7 +111,12 @@ class AppSettings {
   };
   factory AppSettings.fromJson(Map<String, dynamic> j) {
     validateCustomSettings(j);
+    if (j.containsKey('dashboardLearningNoticeSeen') &&
+        j['dashboardLearningNoticeSeen'] is! bool) {
+      throw const FormatException('Invalid dashboard learning notice flag');
+    }
     final s = AppSettings();
+    s.dashboardLearningNoticeSeen = j['dashboardLearningNoticeSeen'] == true;
     validateThemeColor(j);
     s.themeColor = j['themeColor'] as int?;
     s.limiterCalibrations.addAll(
@@ -278,7 +285,10 @@ class AppController extends ChangeNotifier {
       );
     }
   }
-  Future<void> initialize() async {
+  Future<void>? _initialization;
+  Future<void> initialize() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
     // Map parsing must not delay saved preferences, the library or UDP startup.
     if (persist) {
       try {
