@@ -1,5 +1,13 @@
 # 驾驶统计车辆数据预研
 
+## 2026-12-07 车标高清资源与浅色策略（0.7.6+23）
+
+本轮不改车辆目录、COS图片或缓存。新增scripts/prepare_brand_emblems.py与7项回归，只处理已有95个品牌码，从FH6 media/Stripped/RC*HiRes.zip的L_Manu_Logo_<CODE>.swatchbin校验burG/BC7及块长度后解码原生RGBA。95张PNG共4,617,177字节（旧1,095,352），最大宽650、高611；GR/EUN也有可靠L源且版式与原图核对一致，全部升级，不新增品牌关联。独立95项RGBA逐字节/alpha逐像素、边界/摘要验证0问题。
+
+assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边界和lightTint/lightOutline。按alpha≥128像素统计，RGB通道差>20判有彩、minRGB≥220判白；tint要求有彩≤0.5%、白≥70%、亮度P10≥190，共25；其余白≥3%用原图后细alpha外边，共53；另17不处理。金属灰/黑色标志不强制染色，彩色原图RGB不变。浅色tint为#19212B，深色保留PNG；描边跟随显示倍率补偿约1逻辑像素。处理均在Flutter呈现层，PNG保留原色。
+
+审计artifacts/brand-intro-20261207/{asset-audit,independent-asset-verification}.json含原档案/成员/源及PNG摘要、尺寸/alpha、灰阶直方图与规则。重建先完成原prepare_vehicle_presentation.py，再运行新prepare_brand_emblems.py，以免旧脚本把高清PNG覆回普通尺寸；不修改原游戏。完整动画/验证和未验真机见交接141与动画专项；旧95张220×184/1MiB的记录仅为历史。
+
 ## 2026-12-07 高清车图小更新（0.7.5+22）
 
 读取条件：此版本所有列表/详情/换车图均使用同一个hd-v1高清URL，先内存、再磁盘、最后联网；列表小图只在本机缩小解码，不另外下载旧低清文件。旧512地址仅供仍配置旧前缀的旧版本读取。高清失败、离线且缓存未命中或资源缺失时显示占位，不自动回退旧低清地址；未配置前缀也不请求图片。

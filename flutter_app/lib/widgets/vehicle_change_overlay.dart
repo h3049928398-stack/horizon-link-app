@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../core/car_catalog.dart';
+import '../core/brand_emblem.dart';
 import '../core/horizon_game.dart';
 import '../services/car_thumbnail.dart';
+import 'brand_emblem.dart';
 
-const _vehicleChangeDuration = Duration(milliseconds: 6300);
+const _vehicleChangeDuration = Duration(milliseconds: 7900);
 
 /// A transient presentation of a real vehicle change, never part of a backup.
 class VehicleChangeOverlay extends StatefulWidget {
@@ -199,6 +201,7 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
   static const _out = Cubic(.23, 1, .32, 1);
   static const _move = Cubic(.77, 0, .175, 1);
   late final _catalog = CarCatalog.load(widget.game);
+  late final _emblems = BrandEmblemCatalog.load();
 
   double _phase(double ms, double start, double end, Curve curve) =>
       curve.transform(((ms - start) / (end - start)).clamp(0.0, 1.0));
@@ -206,173 +209,231 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
   @override
   Widget build(BuildContext context) => FutureBuilder<CarCatalog>(
     future: _catalog,
-    builder: (context, snapshot) {
-      final car = snapshot.data?[widget.ordinal];
-      final brand =
-          car?.brandFor(widget.language) ?? widget.game.name.toUpperCase();
-      // Keep model identifiers intact, matching the garage's brand policy.
-      final model = car?.name ?? '#${widget.ordinal}';
-      final ink = widget.dark ? Colors.white : const Color(0xff19212b);
-      final image = RepaintBoundary(
-        child: CarThumbnail(
-          game: widget.game,
-          ordinal: widget.ordinal,
-          enabled: car?.hasThumbnail ?? false,
-          visibleBounds: car?.thumbnailBounds,
-        ),
-      );
-      return Semantics(
-        key: const ValueKey('vehicle-change-overlay'),
-        liveRegion: true,
-        label: '$brand $model',
-        child: ExcludeSemantics(
-          child: AnimatedBuilder(
-            animation: widget.clock,
-            builder: (context, _) {
-              final ms =
-                  widget.clock.value * _vehicleChangeDuration.inMilliseconds;
-              final wash = _phase(ms, 0, 500, _out);
-              final enter = _phase(ms, 500, 1500, _out);
-              final dock = _phase(ms, 2100, 3100, _move);
-              final type = _phase(ms, 3100, 4500, Curves.linear);
-              final emblem = _phase(ms, 3100, 3600, _out);
-              final exit = 1 - _phase(ms, 5700, 6300, _out);
-              final reduced = widget.reduceMotion;
-              return Opacity(
-                opacity: exit,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Opacity(
-                      opacity: wash,
-                      child: ColoredBox(
-                        key: const ValueKey('vehicle-change-backdrop'),
-                        color: widget.dark
-                            ? const Color(0xff34363b)
-                            : Colors.white,
-                      ),
-                    ),
-                    SafeArea(
-                      child: LayoutBuilder(
-                        builder: (context, bounds) {
-                          final size = bounds.biggest;
-                          final portrait = size.height > size.width;
-                          final artworkBounds = car?.thumbnailBounds;
-                          final aspect = artworkBounds == null
-                              ? 16 / 9
-                              : (1340 * artworkBounds.width) /
-                                    (752 * artworkBounds.height);
-                          // Size the visible vehicle, not the source's padding.
-                          // Very tall vehicles also fit within the safe height.
-                          final imageWidth = (size.width * .8).clamp(
-                            0.0,
-                            size.height * .88 * aspect,
-                          );
-                          final imageSize = Size(
-                            imageWidth,
-                            imageWidth / aspect,
-                          );
-                          final dockWidth = (size.width * .74).clamp(
-                            0.0,
-                            size.height * .70 * aspect,
-                          );
-                          final scale = dockWidth / imageWidth;
-                          final center = Offset(
-                            (size.width - imageSize.width) / 2,
-                            (size.height - imageSize.height) / 2,
-                          );
-                          final destination = Offset(
-                            size.width * .03,
-                            size.height * .965 - dockWidth / aspect,
-                          );
-                          final target =
-                              destination -
-                              Offset(
-                                imageSize.width * (1 - scale) / 2,
-                                imageSize.height * (1 - scale) / 2,
-                              );
-                          final position = reduced
-                              ? target
-                              : Offset.lerp(center, target, dock)! +
-                                    Offset(size.width * .22 * (1 - enter), 0);
-                          return Stack(
-                            fit: StackFit.expand,
-                            clipBehavior: Clip.hardEdge,
-                            children: [
-                              Positioned(
-                                left: 0,
-                                top: 0,
-                                width: imageSize.width,
-                                height: imageSize.height,
-                                child: Transform.translate(
-                                  key: const ValueKey('vehicle-change-car'),
-                                  offset: position,
-                                  child: Transform.scale(
-                                    scale: reduced
-                                        ? scale
-                                        : 1 - (1 - scale) * dock,
-                                    child: Opacity(
-                                      opacity: enter,
-                                      child: image,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (car?.brandIcon case final String code)
-                                Positioned(
-                                  left: size.width * .05,
-                                  top: size.height * .06,
-                                  width: (size.width * .22).clamp(0, 150),
-                                  height: (size.height * .20).clamp(0, 90),
-                                  child: Opacity(
-                                    key: const ValueKey('vehicle-change-brand'),
-                                    opacity: reduced ? enter : emblem,
-                                    child: Image.asset(
-                                      'assets/brands/$code.png',
-                                      fit: BoxFit.contain,
-                                      // FER is a white monochrome emblem. Keep
-                                      // its original alpha silhouette legible
-                                      // on a light backdrop without tinting
-                                      // any of the multicolour brand artwork.
-                                      color: !widget.dark && code == 'FER'
-                                          ? ink
-                                          : null,
-                                      colorBlendMode: BlendMode.srcIn,
-                                      excludeFromSemantics: true,
-                                      errorBuilder: (_, _, _) =>
-                                          const SizedBox.shrink(),
-                                    ),
-                                  ),
-                                ),
-                              Positioned(
-                                top: size.height * .1,
-                                right: size.width * .06,
-                                width: size.width * (portrait ? .86 : .48),
-                                height: size.height * (portrait ? .4 : .7),
-                                child: Opacity(
-                                  opacity: reduced ? enter : (type > 0 ? 1 : 0),
-                                  child: _title(
-                                    brand,
-                                    model,
-                                    ink,
-                                    reduced ? 1 : type,
-                                    portrait,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+    builder: (context, catalogSnapshot) => FutureBuilder<BrandEmblemCatalog>(
+      future: _emblems,
+      builder: (context, emblemSnapshot) {
+        final car = catalogSnapshot.data?[widget.ordinal];
+        final emblemData = emblemSnapshot.data?[car?.brandIcon];
+        final brand =
+            car?.brandFor(widget.language) ?? widget.game.name.toUpperCase();
+        // Keep model identifiers intact, matching the garage's brand policy.
+        final model = car?.name ?? '#${widget.ordinal}';
+        final ink = widget.dark ? Colors.white : const Color(0xff19212b);
+        final image = RepaintBoundary(
+          child: CarThumbnail(
+            game: widget.game,
+            ordinal: widget.ordinal,
+            enabled: car?.hasThumbnail ?? false,
+            visibleBounds: car?.thumbnailBounds,
           ),
-        ),
-      );
-    },
+        );
+        return Semantics(
+          key: const ValueKey('vehicle-change-overlay'),
+          liveRegion: true,
+          label: '$brand $model',
+          child: ExcludeSemantics(
+            child: AnimatedBuilder(
+              animation: widget.clock,
+              builder: (context, _) {
+                final ms =
+                    widget.clock.value * _vehicleChangeDuration.inMilliseconds;
+                final wash = _phase(ms, 0, 500, _out);
+                final reduced = widget.reduceMotion;
+                final vehicleMs = ms - 1600;
+                final enter = reduced
+                    ? wash
+                    : _phase(vehicleMs, 500, 1500, _out);
+                final dock = _phase(vehicleMs, 2100, 3100, _move);
+                final type = _phase(vehicleMs, 3100, 4500, Curves.linear);
+                final emblem = _phase(ms, 0, 500, _out);
+                final emblemDock = reduced
+                    ? 1.0
+                    : _phase(ms, 1100, 2100, _move);
+                final exit = 1 - _phase(ms, 7300, 7900, _out);
+                return Opacity(
+                  opacity: exit,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Opacity(
+                        opacity: wash,
+                        child: ColoredBox(
+                          key: const ValueKey('vehicle-change-backdrop'),
+                          color: widget.dark
+                              ? const Color(0xff34363b)
+                              : Colors.white,
+                        ),
+                      ),
+                      SafeArea(
+                        child: LayoutBuilder(
+                          builder: (context, bounds) {
+                            final size = bounds.biggest;
+                            if (size.isEmpty) return const SizedBox.shrink();
+                            final portrait = size.height > size.width;
+                            final emblemAspect = emblemData?.aspect ?? 3.0;
+                            final emblemWidth = (size.width * .9).clamp(
+                              0.0,
+                              size.height * .9 * emblemAspect,
+                            );
+                            final emblemSize = Size(
+                              emblemWidth,
+                              emblemWidth / emblemAspect,
+                            );
+                            final emblemDockWidth = (size.width * .22)
+                                .clamp(0.0, 150.0)
+                                .clamp(
+                                  0.0,
+                                  (size.height * .2).clamp(0.0, 90.0) *
+                                      emblemAspect,
+                                );
+                            final emblemScale = emblemDockWidth / emblemWidth;
+                            final emblemPosition = Offset.lerp(
+                              Offset(
+                                (size.width - emblemSize.width) / 2,
+                                (size.height - emblemSize.height) / 2,
+                              ),
+                              Offset(size.width * .05, size.height * .06),
+                              emblemDock,
+                            )!;
+                            final artworkBounds = car?.thumbnailBounds;
+                            final aspect = artworkBounds == null
+                                ? 16 / 9
+                                : (1340 * artworkBounds.width) /
+                                      (752 * artworkBounds.height);
+                            // Size the visible vehicle, not the source's padding.
+                            // Very tall vehicles also fit within the safe height.
+                            final imageWidth = (size.width * .8).clamp(
+                              0.0,
+                              size.height * .88 * aspect,
+                            );
+                            final imageSize = Size(
+                              imageWidth,
+                              imageWidth / aspect,
+                            );
+                            final dockWidth = (size.width * .74).clamp(
+                              0.0,
+                              size.height * .70 * aspect,
+                            );
+                            final scale = dockWidth / imageWidth;
+                            final center = Offset(
+                              (size.width - imageSize.width) / 2,
+                              (size.height - imageSize.height) / 2,
+                            );
+                            final destination = Offset(
+                              size.width * .03,
+                              size.height * .965 - dockWidth / aspect,
+                            );
+                            final target =
+                                destination -
+                                Offset(
+                                  imageSize.width * (1 - scale) / 2,
+                                  imageSize.height * (1 - scale) / 2,
+                                );
+                            final position = reduced
+                                ? target
+                                : Offset.lerp(center, target, dock)! +
+                                      Offset(size.width * .22 * (1 - enter), 0);
+                            return Stack(
+                              fit: StackFit.expand,
+                              clipBehavior: Clip.hardEdge,
+                              children: [
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  width: imageSize.width,
+                                  height: imageSize.height,
+                                  child: Transform.translate(
+                                    key: const ValueKey('vehicle-change-car'),
+                                    offset: position,
+                                    child: Transform.scale(
+                                      scale: reduced
+                                          ? scale
+                                          : 1 - (1 - scale) * dock,
+                                      child: Opacity(
+                                        opacity: enter,
+                                        child: image,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  width: emblemSize.width,
+                                  height: emblemSize.height,
+                                  child: Transform.translate(
+                                    offset: emblemPosition,
+                                    child: Transform.scale(
+                                      alignment: Alignment.topLeft,
+                                      scale: 1 - (1 - emblemScale) * emblemDock,
+                                      child: Opacity(
+                                        key: const ValueKey(
+                                          'vehicle-change-brand',
+                                        ),
+                                        opacity: emblem,
+                                        child:
+                                            emblemData != null &&
+                                                car?.brandIcon != null
+                                            ? BrandEmblem(
+                                                code: car!.brandIcon!,
+                                                data: emblemData,
+                                                dark: widget.dark,
+                                                displayScale:
+                                                    1 -
+                                                    (1 - emblemScale) *
+                                                        emblemDock,
+                                              )
+                                            : FittedBox(
+                                                child: Text(
+                                                  brand,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .headlineMedium!
+                                                      .copyWith(
+                                                        inherit: false,
+                                                        color: ink,
+                                                        fontSize: 34,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: size.height * .1,
+                                  right: size.width * .06,
+                                  width: size.width * (portrait ? .86 : .48),
+                                  height: size.height * (portrait ? .4 : .7),
+                                  child: Opacity(
+                                    opacity: reduced
+                                        ? enter
+                                        : (type > 0 ? 1 : 0),
+                                    child: _title(
+                                      brand,
+                                      model,
+                                      ink,
+                                      reduced ? 1 : type,
+                                      portrait,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    ),
   );
 
   Widget _title(

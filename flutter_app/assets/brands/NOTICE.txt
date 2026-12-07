@@ -1,3 +1,15 @@
-Manufacturer emblems extracted read-only from the locally installed Forza Horizon 6 media/Stripped/RC*.zip, Manu_Logo_*.swatchbin.
-Brand trademarks belong to their respective owners. These images identify vehicles; this app is not an official Forza or brand app.
-Native RGBA pixels and alpha retained; BC7 decoded to PNG. No network fetch or generated replacement. Unsupported brands have no emblem.
+Manufacturer emblems are decoded read-only from the locally installed Forza Horizon 6
+media/Stripped/RC*HiRes.zip, L_Manu_Logo_<CODE>.swatchbin (native high-resolution source).
+These replace the former regular Manu_Logo_<CODE>.swatchbin images from RC*.zip.
+Only the 95 previously bundled codes are retained; no new brand or vehicle associations.
+GR (Gazoo Racing) and EUN (Eunos) retain their respective original brand identities and
+layouts, now decoded from the corresponding same-code high-resolution game sources.
+If a future existing code has no L source, the preparation tool preserves its current PNG.
+All native decoded RGBA bytes, including original colors, transparency and native size,
+are retained losslessly in PNG; no recoloring, resizing, network fetch or generated logo.
+presentation.json records alpha>=32 visible bounds and light-theme rendering hints.
+Hints do not alter PNGs: only high-brightness neutral emblems may be tinted dark grey;
+other emblems with white pixels may receive an external alpha outline with RGB retained.
+Brand trademarks belong to their respective owners. These images identify vehicles;
+Horizon Link is not an official Forza, manufacturer or brand app. Extraction from a local
+game installation is provenance, not a claim that the images have an open-source license.

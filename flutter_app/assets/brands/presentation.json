@@ -1,0 +1,1145 @@
+{
+  "version": 1,
+  "emblems": {
+    "ABA": {
+      "width": 391,
+      "height": 426,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "AC": {
+      "width": 450,
+      "height": 42,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "ACU": {
+      "width": 582,
+      "height": 315,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "AH": {
+      "width": 428,
+      "height": 280,
+      "bounds": [
+        0.021028,
+        0.4071429,
+        0.9836449,
+        0.6107143
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "ALF": {
+      "width": 499,
+      "height": 498,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "AMG": {
+      "width": 315,
+      "height": 489,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "APO": {
+      "width": 191,
+      "height": 280,
+      "bounds": [
+        0.0837696,
+        0.0571429,
+        0.9162304,
+        0.9428571
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "ARI": {
+      "width": 324,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "AST": {
+      "width": 450,
+      "height": 104,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "AUD": {
+      "width": 420,
+      "height": 166,
+      "bounds": [
+        0.0142857,
+        0.0662651,
+        0.9857143,
+        0.9156627
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "AZM": {
+      "width": 450,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "BAC": {
+      "width": 600,
+      "height": 103,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "BEN": {
+      "width": 313,
+      "height": 157,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "BMW": {
+      "width": 311,
+      "height": 310,
+      "bounds": [
+        0.0,
+        0.0,
+        0.9967846,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "BUI": {
+      "width": 428,
+      "height": 150,
+      "bounds": [
+        0.0163551,
+        0.04,
+        0.9906542,
+        0.9066667
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "CAD": {
+      "width": 558,
+      "height": 216,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "CAN": {
+      "width": 413,
+      "height": 102,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "CCM": {
+      "width": 450,
+      "height": 106,
+      "bounds": [
+        0.0,
+        0.0283019,
+        1.0,
+        0.9716981
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "CHE": {
+      "width": 534,
+      "height": 233,
+      "bounds": [
+        0.0093633,
+        0.0042918,
+        0.988764,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "CIT": {
+      "width": 450,
+      "height": 320,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "DAT": {
+      "width": 312,
+      "height": 227,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "DEB": {
+      "width": 450,
+      "height": 74,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "DEL": {
+      "width": 450,
+      "height": 90,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        0.9888889
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "DET": {
+      "width": 266,
+      "height": 450,
+      "bounds": [
+        0.0112782,
+        0.0,
+        0.9962406,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "DOD": {
+      "width": 590,
+      "height": 80,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "EUN": {
+      "width": 611,
+      "height": 611,
+      "bounds": [
+        0.0081833,
+        0.0081833,
+        0.9918167,
+        0.9918167
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "EXO": {
+      "width": 500,
+      "height": 166,
+      "bounds": [
+        0.006,
+        0.2168675,
+        0.992,
+        0.7771084
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "FD": {
+      "width": 376,
+      "height": 217,
+      "bounds": [
+        0.0079787,
+        0.3317972,
+        0.9920213,
+        0.6728111
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "FER": {
+      "width": 324,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "FIA": {
+      "width": 450,
+      "height": 340,
+      "bounds": [
+        0.0288889,
+        0.0264706,
+        0.9711111,
+        0.9735294
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "FOR": {
+      "width": 312,
+      "height": 120,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "FUN": {
+      "width": 450,
+      "height": 120,
+      "bounds": [
+        0.0177778,
+        0.2,
+        0.9822222,
+        0.7583333
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "GIN": {
+      "width": 450,
+      "height": 58,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "GMA": {
+      "width": 297,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0022222,
+        0.996633,
+        0.9977778
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "GMC": {
+      "width": 576,
+      "height": 130,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        0.9923077
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "GR": {
+      "width": 450,
+      "height": 121,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "HEN": {
+      "width": 376,
+      "height": 41,
+      "bounds": [
+        0.0,
+        0.0243902,
+        1.0,
+        0.9756098
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "HIL": {
+      "width": 562,
+      "height": 139,
+      "bounds": [
+        0.0053381,
+        0.0215827,
+        0.9946619,
+        0.9784173
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "HOL": {
+      "width": 221,
+      "height": 246,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "HON": {
+      "width": 312,
+      "height": 39,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "HSV": {
+      "width": 556,
+      "height": 181,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "HYU": {
+      "width": 428,
+      "height": 280,
+      "bounds": [
+        0.0584112,
+        0.4071429,
+        0.9415888,
+        0.5928571
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "JAG": {
+      "width": 587,
+      "height": 263,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "JEE": {
+      "width": 562,
+      "height": 226,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "JIM": {
+      "width": 450,
+      "height": 102,
+      "bounds": [
+        0.0,
+        0.0196078,
+        1.0,
+        0.9803922
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "KOE": {
+      "width": 456,
+      "height": 489,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "KTM": {
+      "width": 553,
+      "height": 171,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "LAM": {
+      "width": 421,
+      "height": 473,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "LAN": {
+      "width": 467,
+      "height": 470,
+      "bounds": [
+        0.0042827,
+        0.0,
+        0.9978587,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "LEX": {
+      "width": 580,
+      "height": 239,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        0.9958159
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "LIN": {
+      "width": 450,
+      "height": 331,
+      "bounds": [
+        0.0022222,
+        0.0030211,
+        0.9977778,
+        0.9969789
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "LOT": {
+      "width": 450,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "LR": {
+      "width": 583,
+      "height": 310,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "LUC": {
+      "width": 450,
+      "height": 30,
+      "bounds": [
+        0.0,
+        0.0333333,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "MA": {
+      "width": 591,
+      "height": 59,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "MAS": {
+      "width": 450,
+      "height": 184,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "MAZ": {
+      "width": 274,
+      "height": 290,
+      "bounds": [
+        0.0109489,
+        0.0758621,
+        0.9890511,
+        0.9241379
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "MCL": {
+      "width": 450,
+      "height": 66,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "MER": {
+      "width": 312,
+      "height": 280,
+      "bounds": [
+        0.0929487,
+        0.0464286,
+        0.9102564,
+        0.9571429
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "MEY": {
+      "width": 175,
+      "height": 246,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "MG": {
+      "width": 498,
+      "height": 499,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "MIN": {
+      "width": 312,
+      "height": 137,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "MIT": {
+      "width": 242,
+      "height": 261,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "NIS": {
+      "width": 450,
+      "height": 380,
+      "bounds": [
+        0.0,
+        0.0026316,
+        1.0,
+        0.9973684
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "NOB": {
+      "width": 312,
+      "height": 250,
+      "bounds": [
+        0.0032051,
+        0.092,
+        0.9967949,
+        0.912
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "OPE": {
+      "width": 591,
+      "height": 458,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "PAG": {
+      "width": 596,
+      "height": 319,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "PEE": {
+      "width": 229,
+      "height": 229,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "PEN": {
+      "width": 504,
+      "height": 168,
+      "bounds": [
+        0.0,
+        0.0,
+        0.9960317,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "PEU": {
+      "width": 483,
+      "height": 341,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "PLY": {
+      "width": 583,
+      "height": 159,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "POL": {
+      "width": 650,
+      "height": 91,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "PON": {
+      "width": 224,
+      "height": 494,
+      "bounds": [
+        0.0,
+        0.0242915,
+        0.9821429,
+        0.9615385
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "POR": {
+      "width": 375,
+      "height": 500,
+      "bounds": [
+        0.0026667,
+        0.002,
+        0.9973333,
+        0.998
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "RAD": {
+      "width": 161,
+      "height": 247,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "RAM": {
+      "width": 444,
+      "height": 437,
+      "bounds": [
+        0.1081081,
+        0.0114416,
+        0.990991,
+        0.9748284
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "REL": {
+      "width": 376,
+      "height": 103,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "REN": {
+      "width": 344,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "RIM": {
+      "width": 325,
+      "height": 99,
+      "bounds": [
+        0.0215385,
+        0.1212121,
+        0.9846154,
+        0.8686869
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "RIV": {
+      "width": 451,
+      "height": 349,
+      "bounds": [
+        0.0044346,
+        0.0057307,
+        0.9955654,
+        0.9971347
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "RJ": {
+      "width": 312,
+      "height": 122,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "SAL": {
+      "width": 312,
+      "height": 215,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "SCH": {
+      "width": 450,
+      "height": 450,
+      "bounds": [
+        0.0044444,
+        0.0044444,
+        0.9977778,
+        0.9977778
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "SHE": {
+      "width": 245,
+      "height": 246,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "SIE": {
+      "width": 450,
+      "height": 316,
+      "bounds": [
+        0.0,
+        0.0031646,
+        1.0,
+        0.9968354
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "SRT": {
+      "width": 590,
+      "height": 89,
+      "bounds": [
+        0.0016949,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "SUB": {
+      "width": 565,
+      "height": 358,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "TOY": {
+      "width": 601,
+      "height": 500,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "TVR": {
+      "width": 596,
+      "height": 209,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "ULT": {
+      "width": 440,
+      "height": 368,
+      "bounds": [
+        0.0545455,
+        0.1548913,
+        0.9454545,
+        0.8505435
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "VAU": {
+      "width": 583,
+      "height": 434,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": true
+    },
+    "VOL": {
+      "width": 450,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "VW": {
+      "width": 450,
+      "height": 450,
+      "bounds": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    },
+    "WUL": {
+      "width": 580,
+      "height": 296,
+      "bounds": [
+        0.1258621,
+        0.0,
+        0.8706897,
+        1.0
+      ],
+      "lightTint": false,
+      "lightOutline": false
+    },
+    "ZEN": {
+      "width": 280,
+      "height": 246,
+      "bounds": [
+        0.0142857,
+        0.0162602,
+        0.9857143,
+        0.9837398
+      ],
+      "lightTint": true,
+      "lightOutline": false
+    }
+  }
+}

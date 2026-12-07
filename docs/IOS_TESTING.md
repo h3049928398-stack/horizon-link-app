@@ -1,5 +1,13 @@
 # iPhone 本地自签测试准备
 
+2026-12-07后续本地0.7.6+23小更新（交接141）：换车先近满屏标志再缩至左上，原车辆阶段后移1600ms，总7900ms；95张L_Manu_Logo原生高分辨率PNG与离线主体/浅色策略随包，白色单色深灰、混色白边保持原RGB，深色原样。Flutter共享实现与减少动态固定图文/全屏/取消保留，无新增原生/签名/Bundle ID/依赖或联网。398项Flutter/分析/36工具和Windows渲染检查通过，但本次未提交/推送或同步ios；远端ios仍2fea934的0.7.5+22，以下已同步仅指该轮。没有Actions/Xcode/IPA/签名/iPhone验收；iPhone真实渲染、描边、减少动态/VoiceOver与持续性能仍待SDK26+实装。
+
+## 2026-12-07：0.7.5+22高清源码已同步ios
+
+按用户要求，私有ios从e7a8b5d非强制快进至App-only **2fea934c4174198f103cfaddb19ed1b6017aefef**，包含高清车图及交接138的全屏换车修复。444路径/19变更已审计，flutter_app与本地0.7.5快照c422e18相同；无iOS原生、Bundle ID、签名或手动工作流变化。此次仅更新远端ios，远端0.7仍e7a8b5d，其他私有/公开引用未改。以下“尚未同步”仅为同步前历史，当前以本条为准。
+
+构建将从config/weekly-content.json读取cars/hd-v1/并注入CAR_THUMBNAIL_BASE_URL；列表、详情、换车展示都先从内存/磁盘读取高清源图，未命中才联网，小图仅本机缩小解码，没有自动低清回退。同步前重新391项Flutter、Dart无问题及29项Python工具通过；没有运行Actions、Xcode、IPA、签名或iPhone实装。iOS15/SDK26+及真实设备缓存/渲染/VoiceOver待验边界保持。
+
 2026-12-07本地0.7.5+22小更新：高清车图共用加载/磁盘缓存校验已支持1340×752、单图384KiB，磁盘总64MiB不变，CAR_THUMBNAIL_BASE_URL切cars/hd-v1/；跨URL缓存隔离，按显示大小解码并逐出尺寸缓存。无iOS原生/签名/最低版本/存档变更，政策仍2026-12-05.2。当前仅本地共享源码，未再次推ios或运行Xcode/IPA/Actions；iPhone列表/详情、动画与离线重启复用仍待实装，不能用Windows测试或公网核验代替。
 
 2026-12-07后续本地全屏换车修复：DashboardScreen移除!_fullscreen启用限制，全屏同样播放换车动画，切换模式不中断/重播，IgnorePointer继续让长按两秒及返回可用。软件383项Flutter/分析及Android独立QA通过，尚未再次推到ios（当前远端e7a8b5d仍为修复前源码），未运行Xcode/IPA/Actions或iPhone验收。未来同步后需实际检查iPhone全屏触发、减少动态、VoiceOver和两秒返回；原iOS15/SDK26+与数据边界不变。

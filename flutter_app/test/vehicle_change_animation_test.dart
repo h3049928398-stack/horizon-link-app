@@ -1,8 +1,13 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/core/telemetry.dart';
 import 'package:horizon_link/core/car_catalog.dart';
+import 'package:horizon_link/core/brand_emblem.dart';
 import 'package:horizon_link/core/horizon_game.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/pages/dashboard_screen.dart';
@@ -16,6 +21,7 @@ void main() {
   setUpAll(() async {
     await CarCatalog.load(HorizonGame.fh6);
     await CarCatalog.load(HorizonGame.fh5);
+    await BrandEmblemCatalog.load();
   });
   late AppController app;
   var timestamp = 0;
@@ -38,6 +44,24 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: DashboardScreen(app: app)));
   }
 
+  Future<void> captureIntro(
+    WidgetTester tester,
+    Finder emblem,
+    String name,
+  ) async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.ancestor(of: emblem, matching: find.byType(RepaintBoundary)).first,
+    );
+    final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 1));
+    final png = await tester.runAsync(
+      () => image!.toByteData(format: ui.ImageByteFormat.png),
+    );
+    final out = Directory('../artifacts/brand-intro-20261207/rendered')
+      ..createSync(recursive: true);
+    File('${out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    image!.dispose();
+  }
+
   testWidgets('first frame is baseline; new vehicle plays then restores dash', (
     tester,
   ) async {
@@ -53,7 +77,7 @@ void main() {
     expect(find.byKey(overlay), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(find.byKey(overlay), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
     expect(find.byKey(const ValueKey('dashboard-toolbar')), findsOneWidget);
@@ -85,7 +109,7 @@ void main() {
       await tester.pump();
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1600));
+      await tester.pump(const Duration(milliseconds: 3200));
       final car = find.descendant(
         of: find.byKey(overlay),
         matching: find.byType(CarThumbnail),
@@ -124,7 +148,7 @@ void main() {
     },
   );
 
-  testWidgets('matching offline brand emblem appears after the car docks', (
+  testWidgets('matching offline brand emblem stays visible after docking', (
     tester,
   ) async {
     await open(tester);
@@ -139,13 +163,48 @@ void main() {
     await tester.pump(const Duration(milliseconds: 3700));
     expect(tester.widget<Opacity>(emblem).opacity, 1);
     final logo = tester.widget<Image>(
-      find.descendant(of: emblem, matching: find.byType(Image)),
+      find.descendant(of: emblem, matching: find.byType(Image)).last,
     );
     expect((logo.image as AssetImage).assetName, 'assets/brands/FOR.png');
     final rect = tester.getRect(emblem);
     expect(rect.left, lessThan(844 * .1));
     expect(rect.top, lessThan(390 * .1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('brand leads near full screen then docks before the car enters', (
+    tester,
+  ) async {
+    await open(tester);
+    frame(1034);
+    frame(1283);
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    final emblem = find.byKey(const ValueKey('vehicle-change-brand'));
+    expect(tester.widget<Opacity>(emblem).opacity, 1);
+    final hero = tester.getRect(emblem);
+    expect(hero.width, greaterThan(844 * .8));
+    expect(hero.center.dx, closeTo(422, 1));
+    expect(hero.center.dy, closeTo(195, 1));
+    await captureIntro(tester, emblem, 'intro-0900');
+    await tester.pump(const Duration(milliseconds: 700));
+    final moving = tester.getRect(emblem);
+    expect(moving.width, lessThan(hero.width));
+    expect(moving.width, greaterThan(150));
+    expect(moving.center.dx, lessThan(hero.center.dx));
+    await captureIntro(tester, emblem, 'intro-1600');
+    await tester.pump(const Duration(milliseconds: 600));
+    final dock = tester.getRect(emblem);
+    expect(dock.width, lessThanOrEqualTo(150));
+    expect(dock.height, lessThanOrEqualTo(90));
+    expect(dock.left, closeTo(844 * .05, 1));
+    expect(dock.top, closeTo(390 * .06, 1));
+    await captureIntro(tester, emblem, 'intro-2200');
+    await tester.pump(const Duration(milliseconds: 3100));
+    expect(tester.getRect(emblem), dock);
+    expect(tester.widget<Opacity>(emblem).opacity, 1);
   });
 
   testWidgets('small viewport and large text stay bounded during every phase', (
@@ -168,7 +227,7 @@ void main() {
     frame(1034);
     frame(363);
     await tester.pump();
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < 16; i++) {
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
     }
@@ -206,7 +265,7 @@ void main() {
       find.byKey(const ValueKey('dashboard-fullscreen-surface')),
       findsOneWidget,
     );
-    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
     expect(find.byKey(const ValueKey('dashboard-toolbar')), findsNothing);
@@ -218,7 +277,7 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('dashboard-toolbar')), findsOneWidget);
     expect(find.byKey(overlay), findsOneWidget);
-    await tester.pump(const Duration(seconds: 7));
+    await tester.pump(const Duration(seconds: 9));
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
     frame(300);
@@ -249,7 +308,7 @@ void main() {
     expect(find.byKey(const ValueKey('dashboard-toolbar')), findsOneWidget);
     expect(find.byKey(overlay), findsOneWidget);
     // It completes on the original clock; mode changes must not restart it.
-    await tester.pump(const Duration(milliseconds: 3400));
+    await tester.pump(const Duration(milliseconds: 5000));
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
     expect(tester.takeException(), isNull);
@@ -272,7 +331,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 1600));
     expect(find.byKey(overlay), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 7));
     expect(find.byKey(overlay), findsNothing);
   });
 
@@ -406,8 +465,10 @@ void main() {
         ),
       ),
     );
-    frame(900001);
-    frame(900002);
+    frame(1034);
+    frame(1283);
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
     final car = find.byKey(const ValueKey('vehicle-change-car'));
@@ -415,14 +476,18 @@ void main() {
     final title = tester.widget<Text>(
       find.byKey(const ValueKey('vehicle-change-title')),
     );
-    expect(title.textSpan!.toPlainText(), contains('#900002'));
+    expect(title.textSpan!.toPlainText(), contains('Thunderbird'));
     final spans = (title.textSpan! as TextSpan).children!;
     final model = spans.last as TextSpan;
-    expect((model.children!.first as TextSpan).text, '#900002');
+    expect((model.children!.first as TextSpan).text, 'Thunderbird');
+    final emblem = find.byKey(const ValueKey('vehicle-change-brand'));
+    final emblemBefore = tester.getRect(emblem);
+    expect(emblemBefore.width, lessThanOrEqualTo(150.01));
     await tester.pump(const Duration(milliseconds: 1100));
     expect(tester.widget<Transform>(car).transform, before);
+    expect(tester.getRect(emblem), emblemBefore);
     expect(find.byKey(overlay), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 7));
     expect(find.byKey(overlay), findsNothing);
   });
 
