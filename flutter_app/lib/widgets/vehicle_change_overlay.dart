@@ -260,8 +260,8 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
                           final artworkBounds = car?.thumbnailBounds;
                           final aspect = artworkBounds == null
                               ? 16 / 9
-                              : (512 * artworkBounds.width) /
-                                    (287 * artworkBounds.height);
+                              : (1340 * artworkBounds.width) /
+                                    (752 * artworkBounds.height);
                           // Size the visible vehicle, not the source's padding.
                           // Very tall vehicles also fit within the safe height.
                           final imageWidth = (size.width * .8).clamp(

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/services/car_thumbnail.dart';
@@ -26,6 +27,87 @@ void main() {
         directory: () async => directory,
         maxBytes: maxBytes,
       );
+
+  test(
+    'native HD artwork loads and survives restart without another download',
+    () async {
+      final hd = base64Decode(
+        'UklGRkwAAABXRUJQVlA4TEAAAAAvO8W7AAdQiirUo/8BAEX6/58i+p/63//+97///e9///vf//73v//973//+9///ve///3vf//73//+97///c8Z',
+      );
+      final hdUri = uri.replace(path: '/cars/hd-v1/fh6/1034.webp');
+      final loader = CarThumbnailLoader(diskCache: disk());
+      expect(
+        await loader.load(hdUri, fetch: () async => hd, canceled: () => false),
+        hd,
+      );
+      final restarted = CarThumbnailLoader(diskCache: disk());
+      expect(
+        await restarted.load(
+          hdUri,
+          fetch: () async => throw StateError('offline'),
+          canceled: () => false,
+        ),
+        hd,
+      );
+      expect(await disk().read(uri), isNull);
+    },
+  );
+
+  test('artwork larger than native HD bounds is rejected', () async {
+    final loader = CarThumbnailLoader(diskCache: disk());
+    for (final value in [
+      'UklGRkwAAABXRUJQVlA4TEAAAAAvPMW7AAdQiirUo/8BAEX6/58i+p/63//+97///e9///vf//73v//973//+9///ve///3vf//73//+97///c8Z',
+      'UklGRkwAAABXRUJQVlA4TEAAAAAvOwW8AAdQiirUo/8BAEX6/58i+p/63//+97///e9///vf//73v//973//+9///ve///3vf//73//+97///U8k',
+    ]) {
+      expect(
+        await loader.load(
+          uri,
+          fetch: () async => base64Decode(value),
+          canceled: () => false,
+        ),
+        isNull,
+      );
+      expect(await disk().read(uri), isNull);
+    }
+  });
+
+  test('large static artwork persists within the HD encoded limit', () async {
+    // A valid optional RIFF chunk exercises the two detailed FH5 float images'
+    // size range without checking a copyrighted artwork fixture into tests.
+    final bytes = Uint8List(image.length + 8 + 320 * 1024)
+      ..setAll(0, image)
+      ..setAll(image.length, ascii.encode('JUNK'));
+    final header = ByteData.sublistView(bytes);
+    header.setUint32(4, bytes.length - 8, Endian.little);
+    header.setUint32(image.length + 4, 320 * 1024, Endian.little);
+    expect(
+      await CarThumbnailLoader(diskCache: disk())
+          .load(uri, fetch: () async => bytes, canceled: () => false),
+      bytes,
+    );
+    expect(await disk().read(uri), bytes);
+    final cache = disk();
+    await cache.write(uri, Uint8List(384 * 1024 + 1));
+    expect(await cache.read(uri), bytes);
+  });
+
+  test(
+    'decode sizing keeps small cards small and cropped full-screen art sharp',
+    () {
+      expect(carThumbnailDecodeWidth(62, 3), 186);
+      expect(carThumbnailDecodeWidth(370, 3), 1110);
+      expect(
+        carThumbnailDecodeWidth(
+          370,
+          3,
+          visibleBounds: const Rect.fromLTWH(.1, .1, .7, .7),
+        ),
+        1340,
+      );
+      expect(carThumbnailDecodeWidth(double.infinity, 3), 1340);
+      expect(carThumbnailDecodeWidth(370, double.nan), 1340);
+    },
+  );
 
   test(
     'new loader reuses disk after restart without a network request',
@@ -143,7 +225,7 @@ void main() {
       expect(
         await loader.load(
           other,
-          fetch: () async => Uint8List(192 * 1024 + 1),
+          fetch: () async => Uint8List(384 * 1024 + 1),
           canceled: () => false,
         ),
         isNull,

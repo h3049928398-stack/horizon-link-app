@@ -10,13 +10,31 @@ import 'announcement_platform.dart';
 import 'car_thumbnail_disk.dart';
 
 const _base = String.fromEnvironment('CAR_THUMBNAIL_BASE_URL');
-const _maxEncodedBytes = 192 * 1024;
-const _maxWidth = 512;
-const _maxHeight = 288;
+const _maxEncodedBytes = 384 * 1024;
+const _maxWidth = 1340;
+const _maxHeight = 752;
 final _authorityCredentials = RegExp(
   r'^https://[^/?#]*@',
   caseSensitive: false,
 );
+
+/// Bound decoded pixels to the display, including the presentation's crop.
+int carThumbnailDecodeWidth(
+  double width,
+  double pixelRatio, {
+  Rect? visibleBounds,
+}) {
+  if (!width.isFinite ||
+      width <= 0 ||
+      !pixelRatio.isFinite ||
+      pixelRatio <= 0) {
+    return _maxWidth;
+  }
+  final cropWidth = visibleBounds?.width ?? 1;
+  final target =
+      width * pixelRatio / (cropWidth > 0 && cropWidth <= 1 ? cropWidth : 1);
+  return target.isFinite ? target.ceil().clamp(1, _maxWidth) : _maxWidth;
+}
 
 Uri? carThumbnailUri(String base, HorizonGame game, int ordinal) {
   final uri = Uri.tryParse(base);
@@ -117,30 +135,39 @@ class _CarThumbnailState extends State<CarThumbnail> {
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) return placeholder;
-        final picture = Image.memory(
-          bytes,
-          fit: widget.visibleBounds == null ? BoxFit.contain : BoxFit.fill,
-          excludeFromSemantics: true,
-          errorBuilder: (context, error, stackTrace) => placeholder,
-        );
         final bounds = widget.visibleBounds;
-        if (bounds == null) return picture;
         return LayoutBuilder(
           // Use the visible body for layout, but retain the original soft
           // shadow outside those bounds. The presentation clips the viewport.
-          builder: (context, constraints) => Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: -bounds.left / bounds.width * constraints.maxWidth,
-                top: -bounds.top / bounds.height * constraints.maxHeight,
-                width: constraints.maxWidth / bounds.width,
-                height: constraints.maxHeight / bounds.height,
-                child: picture,
+          builder: (context, constraints) {
+            final picture = Image(
+              image: _store.decodedImages.imageProvider(
+                bytes,
+                carThumbnailDecodeWidth(
+                  constraints.maxWidth,
+                  MediaQuery.devicePixelRatioOf(context),
+                  visibleBounds: bounds,
+                ),
               ),
-            ],
-          ),
+              fit: bounds == null ? BoxFit.contain : BoxFit.fill,
+              excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) => placeholder,
+            );
+            if (bounds == null) return picture;
+            return Stack(
+              fit: StackFit.expand,
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: -bounds.left / bounds.width * constraints.maxWidth,
+                  top: -bounds.top / bounds.height * constraints.maxHeight,
+                  width: constraints.maxWidth / bounds.width,
+                  height: constraints.maxHeight / bounds.height,
+                  child: picture,
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -156,6 +183,43 @@ class _ThumbnailRequest {
   int users = 0;
 }
 
+/// Tracks the actual resized cache keys while their encoded artwork is retained.
+class CarThumbnailDecodedCache {
+  static const _maxVariants = 4;
+  final _images = HashMap<Uint8List, Set<ImageProvider<Object>>>.identity();
+
+  void retain(Uint8List bytes) {
+    _images.putIfAbsent(bytes, () => <ImageProvider<Object>>{});
+  }
+
+  ImageProvider<Object> imageProvider(Uint8List bytes, int cacheWidth) {
+    final provider = ResizeImage.resizeIfNeeded(
+      cacheWidth,
+      null,
+      MemoryImage(bytes),
+    );
+    final variants = _images[bytes];
+    // A still-mounted view may rebuild after its encoded LRU entry was evicted.
+    // Do not recreate tracking that no encoded entry can subsequently release.
+    if (variants != null) {
+      variants.remove(provider);
+      variants.add(provider);
+      if (variants.length > _maxVariants) {
+        final oldest = variants.first;
+        variants.remove(oldest);
+        unawaited(oldest.evict());
+      }
+    }
+    return provider;
+  }
+
+  Future<void> evict(Uint8List bytes) async {
+    final variants = _images.remove(bytes);
+    if (variants == null) return;
+    await Future.wait(variants.map((provider) => provider.evict()));
+  }
+}
+
 class _ThumbnailStore {
   static const _maxEntries = 20;
   static const _maxCacheBytes = 2 * 1024 * 1024;
@@ -169,6 +233,7 @@ class _ThumbnailStore {
   int _cacheBytes = 0;
   int _active = 0;
   final _loader = CarThumbnailLoader();
+  final decodedImages = CarThumbnailDecodedCache();
 
   _ThumbnailRequest request(Uri uri) {
     final cached = _cache.remove(uri);
@@ -239,11 +304,12 @@ class _ThumbnailStore {
   void _remember(Uri uri, Uint8List? bytes) {
     _cache[uri] = (bytes, DateTime.now());
     _cacheBytes += bytes?.length ?? 0;
+    if (bytes != null) decodedImages.retain(bytes);
     while (_cache.length > _maxEntries || _cacheBytes > _maxCacheBytes) {
       final evicted = _cache.remove(_cache.keys.first)?.$1;
       if (evicted != null) {
         _cacheBytes -= evicted.length;
-        unawaited(MemoryImage(evicted).evict());
+        unawaited(decodedImages.evict(evicted));
       }
     }
   }

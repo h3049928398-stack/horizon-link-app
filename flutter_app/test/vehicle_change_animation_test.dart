@@ -191,7 +191,7 @@ void main() {
     expect(find.byKey(overlay), findsOneWidget);
   });
 
-  testWidgets('fullscreen only shows instruments and does not queue changes', (
+  testWidgets('fullscreen plays vehicle changes and keeps controls hidden', (
     tester,
   ) async {
     await open(tester);
@@ -200,13 +200,59 @@ void main() {
     await tester.pump();
     frame(200);
     await tester.pump();
+    expect(find.byKey(overlay), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard-toolbar')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('dashboard-fullscreen-surface')),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump();
     expect(find.byKey(overlay), findsNothing);
+    expect(find.byKey(const ValueKey('dashboard-toolbar')), findsNothing);
+    frame(300);
+    await tester.pump();
+    expect(find.byKey(overlay), findsOneWidget);
+    // Back remains available through the non-interactive presentation.
     await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('dashboard-toolbar')), findsOneWidget);
+    expect(find.byKey(overlay), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
     frame(300);
     await tester.pump();
+    expect(find.byKey(overlay), findsNothing);
+  });
+
+  testWidgets('fullscreen transitions preserve animation and two-second hold', (
+    tester,
+  ) async {
+    await open(tester);
+    frame(100);
+    frame(200);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey('dashboard-fullscreen-toggle')));
+    await tester.pump();
     expect(find.byKey(overlay), findsOneWidget);
+    final surface = find.byKey(const ValueKey('dashboard-fullscreen-surface'));
+    final hold = await tester.startGesture(tester.getCenter(surface));
+    await tester.pump(const Duration(milliseconds: 1900));
+    expect(surface, findsOneWidget);
+    expect(find.byKey(overlay), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 101));
+    await hold.up();
+    await tester.pump();
+    expect(surface, findsNothing);
+    expect(find.byKey(const ValueKey('dashboard-toolbar')), findsOneWidget);
+    expect(find.byKey(overlay), findsOneWidget);
+    // It completes on the original clock; mode changes must not restart it.
+    await tester.pump(const Duration(milliseconds: 3400));
+    await tester.pump();
+    expect(find.byKey(overlay), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('latest vehicle replaces an unfinished animation', (

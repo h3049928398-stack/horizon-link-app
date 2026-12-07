@@ -1,5 +1,23 @@
 # 驾驶统计车辆数据预研
 
+## 2026-12-07 高清车图小更新（0.7.5+22）
+
+读取条件：此版本所有列表/详情/换车图均使用同一个hd-v1高清URL，先内存、再磁盘、最后联网；列表小图只在本机缩小解码，不另外下载旧低清文件。旧512地址仅供仍配置旧前缀的旧版本读取。高清失败、离线且缓存未命中或资源缺失时显示占位，不自动回退旧低清地址；未配置前缀也不请求图片。
+
+- 用户明确选择小更新。`scripts/prepare_hd_car_images.py` 只读两款原始 `Stripped/RC*HiRes.zip`，按现有 `thumbnail:true` 白名单生成 FH5 931 / FH6 704，共1635张原生1340×752静态透明WebP。本轮全部quality90、原alpha逐像素相等，没有放大、裁切或生成替代图。总147,962,858字节，中位数89,436，P95 115,418；FH5花车3634/9005分别311,120/331,456字节，为保留清晰度允许单图最大384KiB。
+- COS新前缀为 `https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/cars/hd-v1/`，仍按游戏/编号取图。Edge控制台两批上传任务均成功，设置为标准存储、公有读私有写、Content-Type=image/webp。旧 `cars/fh5/` 与 `cars/fh6/` 不覆盖，供仍只接受512尺寸的旧App使用。公网逐项检查与最终包检查见交接139及 `artifacts/car-high-resolution-20261207/`。
+- App维持按需请求，不批量下载1635张。单图校验提高至1340×752/384KiB，磁盘JSON封装上限550KiB，总磁盘LRU仍64MiB；完整URL隔离新旧缓存，因此升级后首次需要下载高清版本，之后可跨重启复用，系统清理缓存或LRU逐出后需重新下载。编码内存缓存仍20项/2MiB、请求并发3/排队24。
+- 列表、详情及换车动画共用高清加载器，并按实际显示宽度/像素比解码；主体布局计入透明边界放大倍率，最大原生宽1340。两款1635条thumbnailBounds重新从高清alpha≥32生成，动画原图比例改1340/752。剔除thumbnailBounds后，两份目录全部字段与修改前相等，名称/品牌/编号/brandIcon未变。
+- 本地审计 `audit.json`、`independent-verification.json` 记录逐文件原档案/成员、源和WebP摘要、尺寸/alpha/边界及编码参数。重建命令：`python scripts/prepare_hd_car_images.py --fh5-media E:/SteamLibrary/steamapps/common/ForzaHorizon5/media --fh6-media D:/SteamLibrary/steamapps/common/ForzaHorizon6/media --output artifacts/car-high-resolution-20261207`。若重建品牌/边界，原prepare_vehicle_presentation.py的 `--thumbnails` 应指向高清导出的 `staged`，不要再用旧低清暂存。
+- 下列只读核对和512车图描述为本次接入前的历史。当前版本和验收以本节及交接139为准；存档version2、隐私政策2026-12-05.2、网络服务域名及按需触发规则不变。
+
+## 2026-12-07 高清车图只读核对
+
+- FH5实际原资源路径为 `E:/SteamLibrary/steamapps/common/ForzaHorizon5/media`。此前“FH5当前没有原资源”的判断误查了D盘同名残留目录，本次纠正；没有重新安装/下载游戏，也没有修改品牌或车型目录。
+- 读取47个 `Stripped/RC*HiRes.zip`，找到932个 `Thumbnail_<编号>_Big.swatchbin`，全部为1340×752。所有burG/BC7头及预期块长度检查通过；1006 FXX、1007 CCGT、260 911 Carrera RS三张实际解码通过。现有可展示的931个FH5车图编号全部有高清对应，额外一项为排除展示的NULL占位；9006 Flatbed Truck仍无图。
+- FH6同样只读核到705个1340×752高清资源，包含原有特殊/占位条目；当前暂存供COS使用的两款车图均512×287。这里只确认高清来源，不代表已导出/上传/接入高清加载，也不改变现有图片校验、内存/磁盘限额或主体边界元数据。
+- FH5本轮数据与解码样例记录 `artifacts/fh5-high-resolution-20261207/audit.json`。没有改App、用户存档、COS、安装包或发行版本，没有提交或推送。
+
 ## 2026-12-06 换车动画主体边界与离线品牌标志
 
 - 未发行0.7.4+21候选：目录增加可选thumbnailBounds/brandIcon供动画展示。保留原车型、中文品牌、brand标识和目录编号；不是备份或遥测字段。列表/详情继续显示原图，只有换车展示按主体布局，保留原柔和阴影。

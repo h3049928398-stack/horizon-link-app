@@ -16,8 +16,8 @@ class CarThumbnailDiskCache implements CarThumbnailDiskStore {
   final Future<Directory> Function() _directory;
   final int maxBytes;
   Future<void> _queue = Future<void>.value();
-  static const _maxImageBytes = 192 * 1024;
-  static const _maxFileBytes = 280 * 1024;
+  static const _maxImageBytes = 384 * 1024;
+  static const _maxFileBytes = 550 * 1024;
   DateTime _lastAccess = DateTime.fromMillisecondsSinceEpoch(0);
 
   static Future<Directory> _defaultDirectory() async => Directory(

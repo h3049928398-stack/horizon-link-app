@@ -152,7 +152,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       },
       child: VehicleChangeOverlay(
         app: app,
-        active: !_fullscreen,
         child: Scaffold(
           backgroundColor: fitViewport
               ? DashCanvas.backdrop(app.customDashboard)
