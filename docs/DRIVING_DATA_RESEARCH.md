@@ -1,5 +1,14 @@
 # 驾驶统计车辆数据预研
 
+## 2026-12-06 换车动画主体边界与离线品牌标志
+
+- 未发行0.7.4+21候选：目录增加可选thumbnailBounds/brandIcon供动画展示。保留原车型、中文品牌、brand标识和目录编号；不是备份或遥测字段。列表/详情继续显示原图，只有换车展示按主体布局，保留原柔和阴影。
+- scripts/prepare_vehicle_presentation.py读取既有暂存COS WebP的alpha≥32可见范围，归一化后写回两款目录（FH6 704，FH5 931），不处理NULL/缺图；当前1635张均512×287。前缀URL或图源变化时重新生成匹配的资源元数据。
+- 本机FH6 media/Stripped/RC*.zip的Manu_Logo_*.swatchbin有95张独立原标志（非HiRes版本），校验burG/BC7块长度后解码原生RGBA为assets/brands/*.png，原图及alpha保留，共1,095,352字节。Explicit canonical品牌映射在脚本中；不从车型前缀推测品牌。当前FH6全部689辆已知品牌车辆可关联，FH5 797辆；44种FH5品牌无当前原标志，留空不借用其他标志。未知品牌/编号不显示标志。
+- 资源声明在assets/brands/NOTICE.txt，品牌商标仍归原权利人；这是游戏原资源来源说明，不声称开放许可或官方App。所有游戏档案只读；无上传、COS改动、新依赖或联网来源，原2MiB/20项车图内存上限及64MiB磁盘缓存不变。
+- 先按原extract_car_assets.py生成基础目录，再运行：`python scripts/prepare_vehicle_presentation.py --media <FH6的media目录> --thumbnails artifacts/data-page-layouts/staged-cos --audit artifacts/vehicle-change-large/presentation-assets.json`。需要本机已有Pillow，不联网安装。源归档/成员/SHA-256、覆盖率及未覆盖品牌写入本地审计，禁止把其当原游戏实车校准。
+- 主体80%/停靠74%（高车优先完整显示）、停靠后左上标志及最新验证见 [换车动画](VEHICLE_CHANGE_ANIMATION.md) 与交接135最新补充。
+
 2026-12-04，从本机 Steam 安装只读核对车辆编号、车型和缩略图。检查范围为此时安装的游戏资源。
 
 | 游戏 | `Data_Car.str` 与 `.carbin` 共同编号 | 有原车缩略图的编号 | `List_CarMake.str` 厂牌条目 |

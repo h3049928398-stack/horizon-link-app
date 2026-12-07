@@ -18,6 +18,7 @@ import '../widgets/app_theme.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/overtake_glow.dart';
 import '../widgets/expanded_navigation.dart';
+import '../widgets/vehicle_change_overlay.dart';
 import 'telemetry_page.dart';
 
 Future<void> openDashboard(
@@ -149,102 +150,108 @@ class _DashboardScreenState extends State<DashboardScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _exitFullscreen();
       },
-      child: Scaffold(
-        backgroundColor: fitViewport
-            ? DashCanvas.backdrop(app.customDashboard)
-            : Colors.black,
-        body: Stack(
-          children: [
-            SafeArea(
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      if (!_fullscreen) _toolbar(context),
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(child: _instrument(context, fitViewport)),
-                            if (!_fullscreen &&
-                                app.style == DashboardStyle.basic &&
-                                !app.settings.expandedNav)
-                              SizedBox(
-                                width: 48,
-                                child: Center(
-                                  child: _navigationButton(context),
-                                ),
+      child: VehicleChangeOverlay(
+        app: app,
+        active: !_fullscreen,
+        child: Scaffold(
+          backgroundColor: fitViewport
+              ? DashCanvas.backdrop(app.customDashboard)
+              : Colors.black,
+          body: Stack(
+            children: [
+              SafeArea(
+                child: Stack(
+                  children: [
+                    Column(
+                      children: [
+                        if (!_fullscreen) _toolbar(context),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _instrument(context, fitViewport),
                               ),
-                          ],
-                        ),
-                      ),
-                      if (!_fullscreen &&
-                          kIsWeb &&
-                          MediaQuery.of(context).orientation ==
-                              Orientation.portrait)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 24),
-                          child: LText(
-                            '横屏查看仪表效果更佳 · 手机安装版将自动横屏',
-                            style: TextStyle(fontSize: 11, color: appMuted),
+                              if (!_fullscreen &&
+                                  app.style == DashboardStyle.basic &&
+                                  !app.settings.expandedNav)
+                                SizedBox(
+                                  width: 48,
+                                  child: Center(
+                                    child: _navigationButton(context),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                  if (!_fullscreen && app.message.isNotEmpty)
-                    Positioned(
-                      bottom: 8,
-                      left: 65,
-                      right: 65,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xe6202529),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: LText(
-                            app.message,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.white,
+                        if (!_fullscreen &&
+                            kIsWeb &&
+                            MediaQuery.of(context).orientation ==
+                                Orientation.portrait)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 24),
+                            child: LText(
+                              '横屏查看仪表效果更佳 · 手机安装版将自动横屏',
+                              style: TextStyle(fontSize: 11, color: appMuted),
                             ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-            if (!_fullscreen && app.style.isProfessional)
-              Positioned.fill(child: OvertakeGlow(active: app.gain)),
-            if (_fullscreen)
-              Positioned.fill(
-                child: Semantics(
-                  key: const ValueKey('dashboard-fullscreen-surface'),
-                  label: context.tr('长按屏幕两秒返回'),
-                  child: RawGestureDetector(
-                    key: ValueKey(_gestureRevision),
-                    behavior: HitTestBehavior.opaque,
-                    gestures: {
-                      LongPressGestureRecognizer:
-                          GestureRecognizerFactoryWithHandlers<
-                            LongPressGestureRecognizer
-                          >(
-                            () => LongPressGestureRecognizer(
-                              duration: const Duration(seconds: 2),
+                    if (!_fullscreen && app.message.isNotEmpty)
+                      Positioned(
+                        bottom: 8,
+                        left: 65,
+                        right: 65,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 7,
                             ),
-                            (recognizer) =>
-                                recognizer.onLongPress = _exitFullscreen,
+                            decoration: BoxDecoration(
+                              color: const Color(0xe6202529),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: LText(
+                              app.message,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                    },
-                    child: const SizedBox.expand(),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-          ],
+              if (!_fullscreen && app.style.isProfessional)
+                Positioned.fill(child: OvertakeGlow(active: app.gain)),
+              if (_fullscreen)
+                Positioned.fill(
+                  child: Semantics(
+                    key: const ValueKey('dashboard-fullscreen-surface'),
+                    label: context.tr('长按屏幕两秒返回'),
+                    child: RawGestureDetector(
+                      key: ValueKey(_gestureRevision),
+                      behavior: HitTestBehavior.opaque,
+                      gestures: {
+                        LongPressGestureRecognizer:
+                            GestureRecognizerFactoryWithHandlers<
+                              LongPressGestureRecognizer
+                            >(
+                              () => LongPressGestureRecognizer(
+                                duration: const Duration(seconds: 2),
+                              ),
+                              (recognizer) =>
+                                  recognizer.onLongPress = _exitFullscreen,
+                            ),
+                      },
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

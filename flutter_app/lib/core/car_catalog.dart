@@ -11,6 +11,8 @@ class CarCatalogEntry {
     required this.hasThumbnail,
     this.simplifiedChinese,
     this.simplifiedChineseBrand,
+    this.thumbnailBounds,
+    this.brandIcon,
   });
 
   final String name;
@@ -18,6 +20,10 @@ class CarCatalogEntry {
   final bool hasThumbnail;
   final String? simplifiedChinese;
   final String? simplifiedChineseBrand;
+
+  /// Normalized visible artwork bounds, excluding transparent margins.
+  final Rect? thumbnailBounds;
+  final String? brandIcon;
 
   String nameFor(String language) =>
       language == 'zh' ? simplifiedChinese ?? name : name;
@@ -65,6 +71,27 @@ class CarCatalog {
       hasThumbnail: json['thumbnail'] == true,
       simplifiedChinese: json['zh'] as String?,
       simplifiedChineseBrand: json['brandZh'] as String?,
+      thumbnailBounds: _bounds(json['thumbnailBounds']),
+      brandIcon:
+          json['brandIcon'] is String &&
+              RegExp(r'^[A-Z0-9]+$').hasMatch(json['brandIcon'] as String)
+          ? json['brandIcon'] as String
+          : null,
     );
+  }
+
+  static Rect? _bounds(Object? value) {
+    if (value is! List ||
+        value.length != 4 ||
+        value.any((v) => v is! num || !v.isFinite || v < 0 || v > 1)) {
+      return null;
+    }
+    final rect = Rect.fromLTRB(
+      (value[0] as num).toDouble(),
+      (value[1] as num).toDouble(),
+      (value[2] as num).toDouble(),
+      (value[3] as num).toDouble(),
+    );
+    return rect.width > 0 && rect.height > 0 ? rect : null;
   }
 }

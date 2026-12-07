@@ -52,11 +52,15 @@ class CarThumbnail extends StatefulWidget {
     required this.game,
     required this.ordinal,
     this.enabled = true,
+    this.visibleBounds,
   });
 
   final HorizonGame game;
   final int ordinal;
   final bool enabled;
+
+  /// Presentation-only crop. The shared encoded cache remains unchanged.
+  final Rect? visibleBounds;
 
   @override
   State<CarThumbnail> createState() => _CarThumbnailState();
@@ -113,11 +117,30 @@ class _CarThumbnailState extends State<CarThumbnail> {
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) return placeholder;
-        return Image.memory(
+        final picture = Image.memory(
           bytes,
-          fit: BoxFit.contain,
+          fit: widget.visibleBounds == null ? BoxFit.contain : BoxFit.fill,
           excludeFromSemantics: true,
           errorBuilder: (context, error, stackTrace) => placeholder,
+        );
+        final bounds = widget.visibleBounds;
+        if (bounds == null) return picture;
+        return LayoutBuilder(
+          // Use the visible body for layout, but retain the original soft
+          // shadow outside those bounds. The presentation clips the viewport.
+          builder: (context, constraints) => Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -bounds.left / bounds.width * constraints.maxWidth,
+                top: -bounds.top / bounds.height * constraints.maxHeight,
+                width: constraints.maxWidth / bounds.width,
+                height: constraints.maxHeight / bounds.height,
+                child: picture,
+              ),
+            ],
+          ),
         );
       },
     );

@@ -10,6 +10,7 @@ import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
 import 'widgets/announcement_dialog.dart';
+import 'widgets/vehicle_change_overlay.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/ios_glass_controls.dart';
 import 'widgets/ios_options.dart';
@@ -387,53 +388,58 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               _focusSerial = focus.serial;
               tab = _HomeTab.map;
             }
-            return Scaffold(
-              extendBody: glass,
-              appBar: AppBar(
-                title: tab == _HomeTab.settings
-                    ? const LText('设置')
-                    : _gameToolbar(context, glass),
-              ),
-              body: Column(
-                children: [
-                  if (widget.app.storageReadFailed)
-                    MaterialBanner(
-                      content: Text(
-                        widget.app.settings.language == 'en'
-                            ? 'Saved data could not be read. Automatic saving is paused to protect the original. Open Settings → Backup & restore.'
-                            : '旧存档读取失败，已暂停自动保存以保护原文件。请前往设置 → 数据备份与恢复。',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () =>
-                              setState(() => tab = _HomeTab.settings),
-                          child: Text(
-                            widget.app.settings.language == 'en'
-                                ? 'Settings'
-                                : '设置',
-                          ),
+            return VehicleChangeOverlay(
+              app: widget.app,
+              active: tab == _HomeTab.dashboard && _foreground,
+              child: Scaffold(
+                extendBody: glass,
+                appBar: AppBar(
+                  title: tab == _HomeTab.settings
+                      ? const LText('设置')
+                      : _gameToolbar(context, glass),
+                ),
+                body: Column(
+                  children: [
+                    if (widget.app.storageReadFailed)
+                      MaterialBanner(
+                        content: Text(
+                          widget.app.settings.language == 'en'
+                              ? 'Saved data could not be read. Automatic saving is paused to protect the original. Open Settings → Backup & restore.'
+                              : '旧存档读取失败，已暂停自动保存以保护原文件。请前往设置 → 数据备份与恢复。',
                         ),
-                      ],
-                    ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: tab.index,
-                      // Preserve every page's state while only updating the visible
-                      // page on the 10 Hz telemetry notifications.
-                      children: [
-                        for (final page in _HomeTab.values)
-                          TickerMode(
-                            key: ValueKey(page),
-                            enabled: page == tab &&
-                                (page != _HomeTab.data || _foreground),
-                            child: _updatedPage(page),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => tab = _HomeTab.settings),
+                            child: Text(
+                              widget.app.settings.language == 'en'
+                                  ? 'Settings'
+                                  : '设置',
+                            ),
                           ),
-                      ],
+                        ],
+                      ),
+                    Expanded(
+                      child: IndexedStack(
+                        index: tab.index,
+                        // Preserve every page's state while only updating the visible
+                        // page on the 10 Hz telemetry notifications.
+                        children: [
+                          for (final page in _HomeTab.values)
+                            TickerMode(
+                              key: ValueKey(page),
+                              enabled:
+                                  page == tab &&
+                                  (page != _HomeTab.data || _foreground),
+                              child: _updatedPage(page),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                bottomNavigationBar: _navigationBar(context, glass),
               ),
-              bottomNavigationBar: _navigationBar(context, glass),
             );
           },
         ),
