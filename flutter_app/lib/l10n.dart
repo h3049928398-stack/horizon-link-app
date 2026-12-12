@@ -314,6 +314,11 @@ const _english = <String, String>{
   "结束导航": "Stop navigation",
   "取消选点": "Clear selection",
   "导航到这里": "Navigate here",
+  "通知": "Notifications",
+  "未连接游戏": "Not connected to game",
+  "地图正在准备，请稍后重试": "Map is loading. Please try again shortly.",
+  "等待车辆定位，请进入游戏驾驶": "Waiting for vehicle position. Start driving in the game.",
+  "确定": "OK",
   "探索地平线": "Explore Horizon",
   "点击地点或长按地图，规划你的下一段旅程": "Tap a place or hold the map to plan your next drive",
   "定位中": "Locating",
@@ -406,7 +411,9 @@ const _templateCopy = <String, String>{
   "恢复默认颜色": "Restore default color",
   "颜色代码": "Hex color",
   "请输入六位颜色代码": "Enter a six-digit hex color",
-  "红": "Red", "绿": "Green", "蓝": "Blue",
+  "红": "Red",
+  "绿": "Green",
+  "蓝": "Blue",
 };
 
 /// Uses the current MaterialApp locale, including in dialogs and cached pages.

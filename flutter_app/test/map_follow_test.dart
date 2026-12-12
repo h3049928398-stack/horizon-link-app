@@ -8,9 +8,15 @@ import 'package:horizon_link/core/road_graph.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/widgets/map_viewport_geometry.dart';
 
+class ConnectedController extends AppController {
+  ConnectedController() : super(persist: false, tick: false);
+  @override
+  bool get connected => true;
+}
+
 class MapHarness {
   final WidgetTester tester;
-  final AppController app = AppController(persist: false, tick: false);
+  final AppController app = ConnectedController();
   final origin = const MapPoint(
     (512 - 582.896) / .046504,
     0,

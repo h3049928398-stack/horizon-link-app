@@ -1,7 +1,12 @@
 # Horizon Link 隐私政策与使用说明
 
-- 政策版本：2026-12-04.1
-- 生效日期：2026-12-04
+## 2026-12-09 0.6.8首次通知授权更新
+
+0.6.8仅改变通知授权时机和拒绝同步，不新增SDK/数据范围，policyVersion仍2026-12-09.1。首次隐私同意后先申请系统通知授权；首次拒绝不启动SDK，应用开关持久关闭；曾启用的注册在撤回时仍请求清理。完整政策与同意门禁保留，version2不变。正式发行仍需同步线上政策，不能把可选厂商源码视为已获披露/已激活。
+
+
+- 政策版本：2026-12-09.1
+- 生效日期：候选，正式发行前确定并同步线上
 - 开发者：黄家欣
 - 隐私与支持联系邮箱：h3049928398@gmail.com
 
@@ -11,7 +16,7 @@
 
 ## 二、每周内容与公告
 
-同意后，应用通过 HTTPS 从腾讯云 COS 请求所选游戏的公开每周活动 JSON。腾讯云会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
+同意后，应用通过 HTTPS 从腾讯云 COS 请求所选游戏的公开每周活动 JSON。腾讯云会接收网络 IP 地址和常规请求信息，并可能按其规则处理访问日志。请求不附带遥测或设置。启动、进入相关页面或返回前台可以触发检查。每款游戏在成功检查后的六小时内通常跳过，手动刷新可强制检查。每周内容没有云推送或持续轮询。点击设置中的版本行时，应用从腾讯云 COS 读取独立的公开版本清单，在本机比较版本。
 
 同意后，应用在每次冷启动和从后台返回时通过 HTTPS 检查腾讯云 COS 公告 JSON，显示公告时从同一 COS 域名读取图片。腾讯云会接收网络 IP 地址和常规请求信息，不附带设置或遥测。上次有效公告与当前修订的已读免提示选择仅保存在本机，独立于驾驶记录备份；公告更新会再次提示。未建立对象、离线或检查失败时保留上次有效公告，没有有效内容则不弹窗。撤回同意停止公告请求。
 
@@ -23,11 +28,15 @@
 
 点击「发送反馈」后，应用通过 HTTPS 向开发者网站 ninaaa.cloud 提交您填写的问题描述、平台、可取得的应用版本和随机反馈编号。网站处理请求时会收到网络 IP 地址。开发者使用反馈排查问题，仅授权网站管理员可查看，反馈最长保留 90 天。应用不会附带设置、驾驶记录、位置、设备标识或日志。请勿填写密码或个人信息。如需删除已提交的反馈，请通过上述邮箱联系并提供反馈编号。
 
-## 五、权限、导出与保存
+## 五、Android vivo推送
 
-安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；当前未集成广告或统计 SDK。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用安卓系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置及驾驶记录，请妥善保管；不含周内容和公告缓存、公告已读选择、网页 Cookie 或隐私同意，导入不会代替同意。
+在支持的 vivo/iQOO 安卓设备上，同意后应用初始化维沃移动通信有限公司提供的 vivo推送SDK 4.1.7.0，用于消息通知和统计 SDK 接口调用成功率。SDK 处理应用基本信息（AppID、AppKey、包名、应用版本号、SDK 版本）、应用内设备标识符（RegID）、设备类型、系统类型及版本。提供方隐私政策：https://dev.vivo.com.cn/documentCenter/doc/878 。开发者不向自有服务器上传遥测、设置或 RegID。点击通知打开应用首页。同意后可申请系统通知权限；可拒绝权限、在设置关闭 vivo 消息通知，或撤回同意以关闭推送并请求注销注册。iOS 与不支持设备不初始化此 SDK。推送注册与开关不进入驾驶备份。
 
-## 六、您的选择
+## 六、权限、导出与保存
+
+安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；未集成广告 SDK；vivo推送SDK接口成功率统计见下文。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用安卓系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置及驾驶记录，请妥善保管；不含周内容和公告缓存、公告已读选择、网页 Cookie 或隐私同意，导入不会代替同意。
+
+## 七、您的选择
 
 同意前不启动 UDP、地址扫描、周内容及公告请求、反馈提交或 WebView。您可拒绝、阅读政策或稍后再决定。在设置可再次查看并撤回；撤回停止上述服务并返回告知页，不删除设置和记录。数据管理可备份、恢复或删除记录。系统清除应用数据或卸载会删除本地数据，请先导出并验证备份。政策版本变化时再次征求同意。隐私请求请联系上述邮箱。
 
@@ -39,8 +48,8 @@
 
 ## Horizon Link Privacy Notice
 
-- Policy version: 2026-12-04.1
-- Effective date: 2026-12-04
+- Policy version: 2026-12-09.1
+- Effective date: Candidate; confirm and synchronize online before release.
 - Developer: 黄家欣
 - Privacy / support contact: h3049928398@gmail.com
 
@@ -50,7 +59,7 @@ After you agree, the app reads local IPv4 addresses to help configure the game a
 
 ### 2. Weekly content and announcements
 
-After you agree, the app requests public weekly JSON from Tencent Cloud COS over HTTPS for the selected game. Tencent Cloud receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. There is no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
+After you agree, the app requests public weekly JSON from Tencent Cloud COS over HTTPS for the selected game. Tencent Cloud receives your network IP address and ordinary request information and may process access logs under its own rules. These requests include no telemetry or settings. Startup, selected pages, and returning to the app can trigger checks. Each game has a six-hour interval after a successful check, and manual refresh can bypass it. Weekly content has no cloud push or continuous polling. Tapping the version in Settings reads a separate public version list from Tencent Cloud COS and compares versions on your device.
 
 After agreement, each cold start and return from the background checks public announcement JSON from Tencent Cloud COS over HTTPS. Displaying an announcement loads its images from the same COS origin. Tencent Cloud receives your network IP address and ordinary request information; no settings or telemetry are attached. The last valid announcement and the read dismissal for its revision stay on this device, separately from driving-record backups. Updates appear again. If the object is absent, offline or unavailable, the last valid announcement is kept; without valid content no dialog appears. Withdrawal stops announcement requests.
 
@@ -62,14 +71,23 @@ WebView is created only when you choose to open a guide. Xiaoheihe, Forza and li
 
 When you tap Send feedback, the app sends your description, platform, app version if available, and a random reference number over HTTPS to the developer's website, ninaaa.cloud. The website receives your network IP address when handling the request. The developer uses reports to investigate problems, restricts access to authorized site administrators, and retains reports for up to 90 days. The app attaches no settings, driving records, location, device identifiers or logs. Please leave out passwords and personal information. Use the contact above and include your reference number to request deletion.
 
-### 5. Permissions, export and retention
+### 5. Android vivo push
 
-Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. It contains no advertising or analytics SDK. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the Android document picker; the destination provider you choose may be a cloud drive. Backup files contain settings and recordings in plain text: keep them private. Weekly and announcement cache, announcement read choices, web cookies and privacy consent are excluded. Imported backups never grant consent.
+On supported vivo/iQOO Android devices, after agreement the app initializes vivo Push SDK 4.1.7.0 by Vivo Mobile Communication Co., Ltd. to register for notifications and measure SDK API call success. The SDK processes app information (AppID, AppKey, package name, app version and SDK version), the app-specific device identifier (RegID), device type and system type/version. See https://dev.vivo.com.cn/documentCenter/doc/878 for the provider's policy. The developer does not upload telemetry, settings or RegID to a developer server. Notification taps open the app homepage. System notification permission is requested after agreement; you can deny it, disable vivo notifications in Settings, or withdraw consent to turn off push and request registration deletion. iOS and unsupported devices do not initialize this SDK. Push registration/settings are excluded from driving backups.
 
-### 6. Your choices
+### 6. Permissions, export and retention
+
+Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. It contains no advertising SDK; vivo push API success statistics are described above. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the Android document picker; the destination provider you choose may be a cloud drive. Backup files contain settings and recordings in plain text: keep them private. Weekly and announcement cache, announcement read choices, web cookies and privacy consent are excluded. Imported backups never grant consent.
+
+### 7. Your choices
 
 Before agreement, no UDP listener, address scan, weekly or announcement request, feedback submission or WebView is started. You can decline, read this notice, or return later. Review this notice and withdraw in Settings; withdrawal stops these services and returns to the notice without deleting settings or recordings. Data management lets you back up, restore or delete recordings. Android app-data clearing/uninstall removes local data; export and verify a backup first. A changed policy version requires agreement again. Contact the address above for privacy requests.
 
 ### Usage notice
 
 This app supports in-game driving and navigation. Experimental UDP fields and game map alignment still require real-game validation. Pause, rewind and interruptions may affect race detection. Third-party guide copyright remains with its authors. This app is free and has no advertising.
+
+
+## 0.6.7候选界面说明
+
+首启仅移除摘要，完整中英政策与同意门禁保留。当前包仍只包含vivo推送SDK，政策版本2026-12-09.1不变；新增厂商适配源码默认禁用，未编译打包。激活任何其他SDK前须补全相应披露并提高政策版本、同步线上，见MULTI_VENDOR_PUSH.md。

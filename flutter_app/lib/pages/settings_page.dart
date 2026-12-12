@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/vivo_push_tile.dart';
+
 import '../widgets/ios_options.dart';
 import '../widgets/theme_color_picker.dart';
 
@@ -159,6 +161,12 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+        const SectionLabel('通知'),
+        AppGroup(
+          children: [VivoPushTile(english: app.settings.language == 'en')],
+        ),
+      ],
       const SectionLabel('关于与帮助'),
       AppGroup(
         children: [

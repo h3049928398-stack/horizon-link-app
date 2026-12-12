@@ -1,0 +1,15 @@
+-dontwarn com.vivo.push.**
+-keep class com.vivo.push.** { *; }
+-keep class com.vivo.vms.** { *; }
+-keep class com.horizonlink.horizon_link.VivoPushReceiver { *; }
+-keep class com.horizonlink.horizon_link.VivoPushBridge { *; }
+-keep class com.horizonlink.horizon_link.*PushBackend { *; }
+-keep class com.horizonlink.horizon_link.HorizonMiPushReceiver { *; }
+-keep class com.horizonlink.horizon_link.HorizonHmsMessageService { *; }
+-keep class com.horizonlink.horizon_link.HorizonHonorMessageService { *; }
+-keep class com.xiaomi.** { *; }
+-keep class com.huawei.hms.** { *; }
+-keep class com.hihonor.** { *; }
+-keep class com.heytap.msp.** { *; }
+-keep class com.heytap.mcssdk.** { *; }
+-keep class com.mcs.aidl.** { *; }

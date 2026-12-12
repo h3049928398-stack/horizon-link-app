@@ -1,6 +1,6 @@
 # COS 图文公告
 
-**当前实现（2026-12-06后续决定）：0.6.5+20 已撤掉长按复制，改为点击公告正文/图注超链接后用系统浏览器打开。COS仍为r5，下载地址仍为 https://ninaaa.cloud/apps/horizon-link 。下方复制实现及其验收仅作历史记录，不再代表当前候选。**
+**当前正式版（2026-12-06）：0.6.5+20 已发布，撤掉长按复制，改为点击公告正文/图注超链接后用系统浏览器打开。COS仍为r5，下载地址仍为 https://ninaaa.cloud/apps/horizon-link 。下方复制实现及其验收仅作历史记录，不再代表当前候选。**
 
 更新：2026-12-06。公告功能自 `0.6.0+11` 提供，FH6/FH5 共用一份公告。2026-12-04 用户已授权首份 FH5 适配公告和 Android 新版发行；COS r1 及配图已上传，正式发行进度见 GitHub 发行记录。
 
@@ -91,3 +91,7 @@ https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/announceme
 - M2104K10AC独立announcementcopyqa已重新构建、英文APK暂存并同签名覆盖，109项源码/资产/pubspec输入逐字节一致。APK SHA-256 `92770db39b3574682307d86e7b688e7234fba42885797346cd52b2f340c1dd20`。点击真实COS r5的个人网站链接后，系统com.android.browser/.BrowserActivity进入前台，VIEW目标完整为https://ninaaa.cloud/apps/horizon-link；切回原App后公告仍在，缓存acknowledged为null，没有点已阅读。系统返回后未立即回到App，验收用启动已有任务切回，不声称自动返回行为已验。
 - QA隐私文件前后原字节一致；安装前没有version2文件，切后台后原有自动保存生成version2/0段记录，保留该文件。首次审计错误假设文件应始终缺失，改为记录真实状态后通过，不将其当作App故障。正式0.6.4+19安装元数据一致，未读写正式用户存档。App前台截图按实际顶部96px/底部44px裁切为1080×2260；未截图浏览器。证据在主工作区artifacts/announcement-hyperlink-065/，软件日志在维护工作区artifacts/announcement-hyperlink/。
 - 仍未正式发行、提交、推送、合入0.7、同步ios或构建iPhone。iPhone系统浏览器交接、VoiceOver和正式覆盖待验；后续0.7只纳入本次最终点击方案，不能恢复已弃用的复制方案。
+
+## 2026-12-06：0.6.5+20 已正式发行
+
+点击超链接方案已按原备案签名正式发行；手机实际正式APK与附件一致，真实COS r5网站链接/浏览器交接通过。安装前后实际8段记录/设置的5,244,058字节备份一致。个人网站和COS版本清单同步0.6.5+20，iOS值保留0.2.0+2，手机版本行“已是最新版本”。公告仍r5、不重传相同正文，后续修改至少r6；复制方案继续作已弃用历史。公开附件匿名完整下载验证通过，见GITHUB_RELEASE.md与主交接134，证据artifacts/github-v0.6.5-public/。iPhone仍待验。

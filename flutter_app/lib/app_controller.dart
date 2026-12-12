@@ -458,15 +458,28 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void navigateTo(MapPlace place) {
-    if (navigation == null) return;
+  String? navigateTo(MapPlace place) {
+    String? error;
+    if (!connected) {
+      error = '未连接游戏';
+    } else if (navigation == null) {
+      error = '地图正在准备，请稍后重试';
+    } else if (navigation!.location == null) {
+      error = '等待车辆定位，请进入游戏驾驶';
+    }
+    if (error != null) {
+      notifyMessage(error);
+      return error;
+    }
     if (navigation!.start(place)) {
       destination = place.name;
     } else {
       destination = null;
       notifyMessage(navigation!.status);
+      error = navigation!.status;
     }
     notifyListeners();
+    return error;
   }
 
   void stopNavigation() {

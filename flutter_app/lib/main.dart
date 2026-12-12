@@ -10,6 +10,7 @@ import 'core/horizon_game.dart';
 import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
+import 'services/vivo_push.dart';
 import 'widgets/announcement_dialog.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/ios_glass_controls.dart';
@@ -88,6 +89,12 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+  void _notificationOpened() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => tab = 0);
+  }
+
   int _focusSerial = 0;
   int tab = 0;
   late List<Widget?> _pages;
@@ -198,6 +205,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    VivoPush.instance.notificationOpened.addListener(_notificationOpened);
     _pages = List.filled(4, null);
     widget.app.addListener(_checkAnnouncement);
     widget.app.announcements.addListener(_checkAnnouncement);
@@ -207,6 +215,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    VivoPush.instance.notificationOpened.removeListener(_notificationOpened);
     widget.app.removeListener(_checkAnnouncement);
     widget.app.announcements.removeListener(_checkAnnouncement);
     super.dispose();

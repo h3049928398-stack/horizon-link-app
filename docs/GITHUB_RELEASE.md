@@ -2,6 +2,13 @@
 
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
+
+## v0.6.5 Android（2026-12-06）
+
+- [正式发行](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.5) 为0.6.5+20，公告正文和图注中的链接支持点击，在系统浏览器打开，失败可重试。[更新说明](releases/v0.6.5-android.md)
+- 原备案签名、三ABI、API24/36及权限保持，政策2026-12-04.1，version2格式不变。APK 75,421,579字节，SHA-256 `0fac12d330a118b0fae5e65a37f9aba3b9fecf11f8c809f36bfb6bbfd95b8d93`；APK与SHA256SUMS两个附件均匿名完整下载校验通过。
+- 公开main/v0.6.5及私有0.6为`11692d30d26dae768755740068892debacee8fbe`，仅App源码历史；私有main/ios/0.7未改。正式手机同签名覆盖、实际8段记录/设置备份逐字节相同，公告链接与版本行已验。个人网站下载及COS版本清单已同步；iPhone和商店另验。
+
 ## v0.6.0 Android（2026-12-04）
 
 - [v0.6.0 发行版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.0) 对应 `0.6.0+11`，附件为 `Horizon-Link-v0.6.0-android.apk` 和 `SHA256SUMS.txt`。原备案证书、三种 ABI、最低 API 24 与目标 API 36保持；无新增权限。[更新说明](releases/v0.6.0-android.md)

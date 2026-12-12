@@ -1169,7 +1169,10 @@ class _MapPageState extends State<MapPage>
                   ),
                   child: LText(
                     _mexico ? '墨西哥 · UDP 定位' : '游戏原图 · UDP 定位',
-                    style: TextStyle(fontSize: 10, color: context.appAccentText),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: context.appAccentText,
+                    ),
                   ),
                 ),
               ),
@@ -1464,7 +1467,23 @@ class _MapPageState extends State<MapPage>
                                       horizontal: 10,
                                     ),
                                   ),
-                                  onPressed: () => app.navigateTo(selected!),
+                                  onPressed: () {
+                                    final error = app.navigateTo(selected!);
+                                    if (error == null) return;
+                                    showDialog<void>(
+                                      context: context,
+                                      builder: (context) => AlertDialog(
+                                        content: LText(error),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context),
+                                            child: const LText('确定'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
                                   icon: const Icon(
                                     Icons.navigation_rounded,
                                     size: 17,

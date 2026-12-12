@@ -2,6 +2,16 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        if (System.getenv("HL_PUSH_HUAWEI") == "1") {
+            maven { url = uri("https://developer.huawei.com/repo/") }
+        }
+        if (System.getenv("HL_PUSH_HONOR") == "1") {
+            maven { url = uri("https://developer.hihonor.com/repo") }
+        }
+        maven {
+            url = uri("https://repos.vivo.com.cn/maven/repository/external-lib/")
+            content { includeGroup("vivo") }
+        }
     }
 }
 

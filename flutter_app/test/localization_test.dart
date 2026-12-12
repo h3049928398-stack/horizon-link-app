@@ -11,6 +11,12 @@ import 'package:horizon_link/pages/dashboard_screen.dart';
 import 'package:horizon_link/pages/settings_page.dart';
 import 'package:horizon_link/pages/telemetry_page.dart';
 
+class ConnectedController extends AppController {
+  ConnectedController() : super(persist: false, tick: false);
+  @override
+  bool get connected => true;
+}
+
 void main() {
   test('older saved settings default to Chinese; both locales round-trip', () {
     expect(AppSettings.fromJson({}).language, 'zh');
@@ -142,7 +148,7 @@ void main() {
   testWidgets(
     'map search accepts both languages and route name follows locale',
     (tester) async {
-      final app = AppController(persist: false, tick: false);
+      final app = ConnectedController();
       addTearDown(app.dispose);
       await tester.runAsync(app.initialize);
       await tester.runAsync(() => app.mapLoaded);

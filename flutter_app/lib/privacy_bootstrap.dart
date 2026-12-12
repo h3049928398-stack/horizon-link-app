@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'services/vivo_push.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -41,6 +43,7 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
   void _changed() {
     if (!mounted) return;
     if (widget.consent.accepted && app == null) {
+      unawaited(VivoPush.instance.setConsent(true));
       final controller = widget.createController?.call() ?? AppController();
       app = controller;
       controller.withdrawConsent = _withdraw;
@@ -52,6 +55,7 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
         }),
       );
     } else if (!widget.consent.accepted && app != null) {
+      unawaited(VivoPush.instance.setConsent(false));
       app!.dispose();
       app = null;
     }
@@ -61,6 +65,7 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
   Future<void> _withdraw() async {
     // Save the current recording and drain pending writes before disposal.
     await app!.flushSaved();
+    await VivoPush.instance.setConsent(false);
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
@@ -118,17 +123,6 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                Text(
-                  english ? 'Before you start' : '使用前请阅读',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  english
-                      ? 'With your agreement, Horizon Link listens for local game UDP data, displays local network addresses and checks public FH6 and FH5 weekly content and illustrated announcements from Tencent Cloud COS. Recordings and settings stay on this device. Websites only open when you choose them. Game coordinates are not phone location.'
-                      : '同意后，Horizon Link 将监听局域网游戏 UDP、显示本机局域网地址，并从腾讯云 COS 检查 FH6 和 FH5 的每周公开内容及图文公告。驾驶记录与设置保存在本机；第三方网页仅在主动打开时加载。游戏坐标不是手机定位。',
-                  style: const TextStyle(height: 1.8),
-                ),
                 TextButton(
                   key: const ValueKey('read-privacy'),
                   onPressed: () => Navigator.push(

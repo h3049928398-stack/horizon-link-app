@@ -154,3 +154,7 @@ Windows Flutter 模拟了 iOS 原生分段控件回调，验证仪表盘和攻�
 ## 2026-12-06 后续：以公告点击外链方案为准
 
 0.6.5+20已撤掉长按复制，使用已有url_launcher externalApplication在用户点击后打开系统浏览器，具有链接语义和失败双语提示。Windows364项Flutter、Dart分析及Android点击交接通过，不等于iPhone/VoiceOver验收。后续检查系统浏览器、正确完整URL、返回App公告、失败重试和大字/语义操作；无需再验已弃用的剪贴板交互。本轮未同步ios或构建IPA，0.6政策仍2026-12-04.1。详见交接133。
+
+## 2026-12-06：Android0.6.5发行边界
+
+Android0.6.5+20点击公告外链已原签名公开发行和正式覆盖验收；本轮未同步ios、未构建或安装iPhone。COS清单保留iOS0.2.0+2；不能将Android或Windows回归当作iOS编译/VoiceOver证据。后续0.7/iOS发布按各分支实际源码纳入最终点击方案，仍需系统浏览器、返回公告、语义和大字验收。
