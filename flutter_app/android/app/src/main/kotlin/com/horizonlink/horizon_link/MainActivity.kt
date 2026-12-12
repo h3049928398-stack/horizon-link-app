@@ -10,6 +10,14 @@ import android.view.WindowManager
 import android.widget.Toast
 
 class MainActivity : FlutterActivity() {
+    private var vivoChannel: MethodChannel? = null
+    private var notifications: NotificationBridge? = null
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasExtra("vivo_push_messageId") || intent.action == "com.horizonlink.horizon_link.PUSH_HOME") {
+            vivoChannel?.invokeMethod("notificationOpened", null)
+        }
+    }
     private var dashboardToast: Toast? = null
     private var pending: MethodChannel.Result? = null
     private var exportText: String? = null
@@ -18,6 +26,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        notifications = NotificationBridge(this)
+        vivoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "horizon_link/vivo_push")
+        vivoChannel?.setMethodCallHandler { call, result -> notifications?.handle(call.method, call.arguments as? Boolean, result) }
+        PushRegistrationEvents.notificationOpened = { runOnUiThread { vivoChannel?.invokeMethod("notificationOpened", null) } }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "horizon_link/dashboard_display")
             .setMethodCallHandler { call, result ->
                 val awake = call.arguments as? Boolean
@@ -102,9 +114,16 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        notifications?.dispose()
+        PushRegistrationEvents.notificationOpened = null
         dashboardToast?.cancel()
         dashboardToast = null
         super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        notifications?.onPermissionsResult(requestCode)
     }
 
     @Deprecated("Activity result bridge for Flutter host")

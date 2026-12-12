@@ -333,6 +333,11 @@ const _english = <String, String>{
   "结束导航": "Stop navigation",
   "取消选点": "Clear selection",
   "导航到这里": "Navigate here",
+  "通知": "Notifications",
+  "未连接游戏": "Not connected to game",
+  "地图正在准备，请稍后重试": "Map is loading. Please try again shortly.",
+  "等待车辆定位，请进入游戏驾驶": "Waiting for vehicle position. Start driving in the game.",
+  "确定": "OK",
   "探索地平线": "Explore Horizon",
   "点击地点或长按地图，规划你的下一段旅程": "Tap a place or hold the map to plan your next drive",
   "定位中": "Locating",
@@ -420,6 +425,14 @@ const _templateCopy = <String, String>{
   "170 个赛道几何起点来自游戏文件，尚未核对赛事触发点。另有 {0} 个公开地图地点，包含赛事与收藏品，来源为 Forza Horizon Hub 等社区地图；坐标和邻近道路高度尚待游戏实测。": "170 track geometry starts come from game files; event activation points are unverified. Another {0} places, including events and collectibles, come from Forza Horizon Hub and other community maps. Coordinates and road elevations need in-game validation.",
   "字段 {0} 无效": "Invalid field: {0}",
   "赛道入口 {0}": "Track geometry start {0}",
+  "主题色": "Accent color",
+  "自由选择，自动适配深浅主题": "Choose any color; adapts to light and dark",
+  "恢复默认颜色": "Restore default color",
+  "颜色代码": "Hex color",
+  "请输入六位颜色代码": "Enter a six-digit hex color",
+  "红": "Red",
+  "绿": "Green",
+  "蓝": "Blue",
 };
 
 /// Uses the current MaterialApp locale, including in dialogs and cached pages.

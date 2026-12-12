@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/announcement.dart';
 import '../services/announcement_service.dart';
 import 'ios_options.dart';
+import 'announcement_text.dart';
 
 Future<void> showAnnouncement(
   BuildContext context,
@@ -34,6 +36,7 @@ class AnnouncementDialog extends StatefulWidget {
 class _AnnouncementDialogState extends State<AnnouncementDialog> {
   bool _saving = false;
   String? _error;
+  String? _linkStatus;
   final _images = <Uri, Future<Uint8List>>{};
   String copy(String zh, String en) => widget.english ? en : zh;
   @override
@@ -43,6 +46,26 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
       if (block.image case final uri?) {
         _images.putIfAbsent(uri, () => widget.service.image(uri));
       }
+    }
+  }
+
+  Future<void> _openLink(String url) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_blank',
+      );
+    } catch (_) {
+      // Keep the announcement usable when no browser is available.
+    }
+    if (mounted) {
+      setState(
+        () => _linkStatus = opened
+            ? null
+            : copy('链接无法打开，请重试', 'Could not open link. Please retry.'),
+      );
     }
   }
 
@@ -69,7 +92,21 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: AlertDialog(
-      title: Text(widget.content.heading(widget.english)),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.content.heading(widget.english)),
+          if (_linkStatus != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _linkStatus!,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+        ],
+      ),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -81,8 +118,10 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: block.image == null
-                      ? Text(
+                      ? AnnouncementText(
                           block.label(widget.english),
+                          onOpen: _openLink,
+                          english: widget.english,
                           style: const TextStyle(height: 1.6),
                         )
                       : FutureBuilder<Uint8List>(
@@ -117,8 +156,10 @@ class _AnnouncementDialogState extends State<AnnouncementDialog> {
                                   ),
                                 ),
                               const SizedBox(height: 6),
-                              Text(
+                              AnnouncementText(
                                 block.label(widget.english),
+                                onOpen: _openLink,
+                                english: widget.english,
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],

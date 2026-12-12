@@ -21,6 +21,17 @@ foreach ($name in @('pubspec.yaml','pubspec.lock','analysis_options.yaml','.meta
 # to the disposable mirror; keep the user's project/global Gradle settings.
 Add-Content -LiteralPath (Join-Path $workspace 'android/gradle.properties') -Value "`nkotlin.incremental=false"
 # Recreate package configuration for the mirror using existing pinned packages.
+foreach ($vendorConfiguration in @(
+    @{ Vendor='HUAWEI'; File='agconnect-services.json' },
+    @{ Vendor='HONOR'; File='mcs-services.json' }
+)) {
+    if ([Environment]::GetEnvironmentVariable("HL_PUSH_$($vendorConfiguration.Vendor)") -ne '1') { continue }
+    $configurationSource = [Environment]::GetEnvironmentVariable("HL_$($vendorConfiguration.Vendor)_CONFIG_FILE")
+    if (-not $configurationSource -or -not (Test-Path -LiteralPath $configurationSource -PathType Leaf)) {
+        throw "Missing official $($vendorConfiguration.Vendor) push configuration. No build started."
+    }
+    Copy-Item -LiteralPath $configurationSource -Destination (Join-Path $workspace "android/app/$($vendorConfiguration.File)")
+}
 Push-Location $workspace
 try {
     & (Join-Path $ProjectRoot 'flutter.ps1') -FlutterArguments @('pub','get','--offline') | Out-Host

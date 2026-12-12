@@ -77,7 +77,7 @@ class DashboardLibrary extends StatelessWidget {
               ),
               LText(
                 '连接',
-                style: TextStyle(fontSize: 11, color: context.appAccent),
+                style: TextStyle(fontSize: 11, color: context.appAccentText),
               ),
               const SizedBox(width: 4),
               Icon(

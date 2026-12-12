@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/vivo_push_tile.dart';
+
 import '../widgets/ios_options.dart';
+import '../widgets/theme_color_picker.dart';
 
 import '../app_controller.dart';
 import '../core/horizon_game.dart';
@@ -98,6 +101,15 @@ class SettingsPage extends StatelessWidget {
               },
             ).forPhone(context, context.tr('主题')),
           ),
+          const Divider(indent: 16, endIndent: 16),
+          ListTile(
+            key: const ValueKey('theme-color-selector'),
+            leading: Icon(Icons.palette_outlined, color: context.appAccent),
+            title: const LText('主题色'),
+            subtitle: const LText('自由选择，自动适配深浅主题'),
+            trailing: Icon(Icons.circle, color: context.appAccent),
+            onTap: () => showThemeColorPicker(context, app),
+          ),
         ],
       ),
       const SectionLabel('驾驶偏好'),
@@ -149,6 +161,12 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+        const SectionLabel('通知'),
+        AppGroup(
+          children: [VivoPushTile(english: app.settings.language == 'en')],
+        ),
+      ],
       const SectionLabel('关于与帮助'),
       AppGroup(
         children: [
@@ -346,7 +364,7 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                               '浏览器仅预览仪表，不能直接接收 UDP。安卓/iOS 安装版由 Dart 原生套接字接收。',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: context.appAccent,
+                                color: context.appAccentText,
                                 height: 1.8,
                               ),
                             ),
@@ -355,7 +373,7 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                               context.tr('手机地址：') + app.addresses.join(' / '),
                               style: TextStyle(
                                 fontSize: 12,
-                                color: context.appAccent,
+                                color: context.appAccentText,
                               ),
                             ),
                           const SizedBox(height: 12),

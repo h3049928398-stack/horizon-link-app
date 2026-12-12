@@ -275,6 +275,7 @@ private final class OptionHostView: UIView {
     self.kind = kind
     self.activate = activate
     switch kind {
+    case "slider": control = UISlider()
     case "switch": control = UISwitch()
     case "segments": control = UISegmentedControl(items: [])
     default: control = UIButton(type: .system)
@@ -289,7 +290,13 @@ private final class OptionHostView: UIView {
     if kind != "switch" {
       control.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
     }
-    if let toggle = control as? UISwitch {
+    if let slider = control as? UISlider {
+      slider.minimumValue = 0
+      slider.maximumValue = 255
+      slider.addAction(UIAction { [weak self, weak slider] _ in
+        self?.activate(Int((slider?.value ?? 0).rounded()))
+      }, for: .valueChanged)
+    } else if let toggle = control as? UISwitch {
       toggle.addAction(UIAction { [weak self, weak toggle] _ in
         self?.activate(toggle?.isOn == true ? 1 : 0)
       }, for: .valueChanged)
@@ -314,7 +321,10 @@ private final class OptionHostView: UIView {
     control.isEnabled = options["enabled"] as? Bool ?? true
     control.accessibilityLabel = name.isEmpty ? nil : name
     control.accessibilityHint = options["hint"] as? String
-    if let toggle = control as? UISwitch {
+    if let slider = control as? UISlider {
+      slider.value = Float(min(255, max(0, selected)))
+      slider.minimumTrackTintColor = accent
+    } else if let toggle = control as? UISwitch {
       toggle.onTintColor = accent
       if toggle.isOn != (selected == 1) { toggle.setOn(selected == 1, animated: window != nil && !UIAccessibility.isReduceMotionEnabled) }
     } else if let segments = control as? UISegmentedControl {
@@ -333,6 +343,12 @@ private final class OptionHostView: UIView {
       let current = labels.indices.contains(selected) ? labels[selected] : nil
       if !symbol.isEmpty {
         config.image = UIImage(systemName: symbol)
+        if symbol == "circle.fill", name.hasPrefix("#"),
+           let swatch = UInt32(name.dropFirst(), radix: 16) {
+          config.baseForegroundColor = UIColor(red: CGFloat((swatch >> 16) & 255) / 255,
+            green: CGFloat((swatch >> 8) & 255) / 255,
+            blue: CGFloat(swatch & 255) / 255, alpha: 1)
+        }
       } else {
         config.title = isMenu ? current : labels.first
         if isMenu {

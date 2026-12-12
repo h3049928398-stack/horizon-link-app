@@ -8,6 +8,12 @@ import 'package:horizon_link/l10n.dart';
 import 'package:horizon_link/pages/map_page.dart';
 import 'package:horizon_link/widgets/map_viewport_geometry.dart';
 
+class ConnectedController extends AppController {
+  ConnectedController() : super(persist: false, tick: false);
+  @override
+  bool get connected => true;
+}
+
 void main() {
   testWidgets('drag, fling, reset and resize keep map inside its boundaries', (
     tester,
@@ -395,7 +401,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final app = AppController(persist: false, tick: false);
+    final app = ConnectedController();
     addTearDown(app.dispose);
     await tester.runAsync(app.initialize);
     await tester.runAsync(() => app.mapLoaded);

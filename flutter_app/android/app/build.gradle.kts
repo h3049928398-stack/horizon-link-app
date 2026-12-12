@@ -1,5 +1,19 @@
 import java.util.Base64
 import java.net.URI
+import java.security.MessageDigest
+
+buildscript {
+    repositories {
+        maven { url = uri("https://developer.huawei.com/repo/") }
+        maven { url = uri("https://developer.hihonor.com/repo") }
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        if (System.getenv("HL_PUSH_HUAWEI") == "1") classpath("com.huawei.agconnect:agcp:1.9.6.300")
+        if (System.getenv("HL_PUSH_HONOR") == "1") classpath("com.hihonor.mcs:asplugin:2.0.1.300")
+    }
+}
 
 plugins {
     id("com.android.application")
@@ -8,6 +22,35 @@ plugins {
 }
 
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+val vivoAppId = System.getenv("VIVO_PUSH_APP_ID").orEmpty()
+val vivoAppKey = System.getenv("VIVO_PUSH_APP_KEY").orEmpty()
+val additionalPush = listOf("XIAOMI", "HUAWEI", "HONOR", "OPPO")
+    .associateWith { System.getenv("HL_PUSH_$it") == "1" }
+fun pushInput(name: String): String = System.getenv("HL_$name").orEmpty()
+fun requirePushInput(name: String): String = pushInput(name).also {
+    check(it.isNotBlank()) { "Missing optional push input: HL_$name" }
+}
+fun verifiedPushAar(vendor: String): File {
+    val sdk = file(requirePushInput("${vendor}_SDK_PATH"))
+    requirePushInput("${vendor}_SDK_VERSION")
+    check(sdk.isFile && sdk.extension == "aar") { "Official $vendor SDK AAR is missing." }
+    val expected = requirePushInput("${vendor}_SDK_SHA256").lowercase()
+    val actual = MessageDigest.getInstance("SHA-256").digest(sdk.readBytes()).joinToString("") { "%02x".format(it) }
+    check(expected == actual) { "$vendor SDK checksum mismatch." }
+    return sdk
+}
+val pushAars = listOf("XIAOMI", "OPPO").filter { additionalPush[it] == true }
+    .associateWith(::verifiedPushAar)
+if (additionalPush["HUAWEI"] == true) {
+    check(file("agconnect-services.json").isFile) { "Prepare the official Huawei configuration in the isolated build workspace first." }
+    requirePushInput("HUAWEI_PUSH_APP_ID")
+    apply(plugin = "com.huawei.agconnect")
+}
+if (additionalPush["HONOR"] == true) {
+    check(file("mcs-services.json").isFile) { "Prepare the official Honor configuration in the isolated build workspace first." }
+    apply(plugin = "com.hihonor.mcs.asplugin")
+}
+check(vivoAppId.isEmpty() == vivoAppKey.isEmpty()) { "Both vivo push client values are required." }
 val signingValues = listOf("HL_KEYSTORE", "HL_STORE_PASSWORD", "HL_KEY_ALIAS", "HL_KEY_PASSWORD")
     .associateWith { System.getenv(it).orEmpty() }
 val releaseDefines = (project.findProperty("dart-defines") as String?).orEmpty().split(',')
@@ -16,6 +59,7 @@ val releaseDefines = (project.findProperty("dart-defines") as String?).orEmpty()
         decoded.substringBefore('=') to decoded.substringAfter('=', "")
     }
 fun validateReleaseInputs() {
+    check(vivoAppId.matches(Regex("[0-9]+")) && vivoAppKey.matches(Regex("[a-zA-Z0-9]+"))) { "Missing or invalid vivo push AppID/AppKey. Configure VIVO_PUSH_APP_ID and VIVO_PUSH_APP_KEY privately." }
     check(signingValues.values.all { it.isNotBlank() }) {
         "Release signing is not configured. Set HL_KEYSTORE, HL_STORE_PASSWORD, HL_KEY_ALIAS, HL_KEY_PASSWORD privately; no debug fallback."
     }
@@ -38,6 +82,12 @@ gradle.taskGraph.whenReady {
 }
 
 android {
+    buildFeatures { buildConfig = true }
+    sourceSets.getByName("main") {
+        for ((vendor, enabled) in additionalPush) {
+            if (enabled) java.srcDir("src/push${vendor.lowercase().replaceFirstChar { it.uppercase() }}/kotlin")
+        }
+    }
     namespace = "com.horizonlink.horizon_link"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -50,6 +100,17 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.horizonlink.horizon_link"
+        manifestPlaceholders["vivoPushAppId"] = vivoAppId
+        manifestPlaceholders["vivoPushAppKey"] = vivoAppKey
+        for ((vendor, enabled) in additionalPush) {
+            manifestPlaceholders["${vendor.lowercase()}PushEnabled"] = enabled.toString()
+        }
+        for (name in listOf("XIAOMI_PUSH_APP_ID", "XIAOMI_PUSH_APP_KEY", "HUAWEI_PUSH_APP_ID", "OPPO_PUSH_APP_KEY", "OPPO_PUSH_APP_SECRET")) {
+            val vendor = name.substringBefore('_')
+            val value = if (additionalPush[vendor] == true) requirePushInput(name) else ""
+            check(value.matches(Regex("[a-zA-Z0-9_-]*"))) { "Invalid client push configuration: $name" }
+            buildConfigField("String", name, "\"$value\"")
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -75,6 +136,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("production")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -87,4 +149,15 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("vivo:vpush:4.1.7.0")
+    pushAars.values.forEach { implementation(files(it)) }
+    if (additionalPush["HUAWEI"] == true) implementation("com.huawei.hms:push:6.13.0.301")
+    if (additionalPush["HONOR"] == true) implementation("com.hihonor.mcs:push:10.0.31.302")
+    if (additionalPush["OPPO"] == true) {
+        implementation("com.google.code.gson:gson:2.10.1")
+        implementation("androidx.annotation:annotation:1.1.0")
+    }
 }

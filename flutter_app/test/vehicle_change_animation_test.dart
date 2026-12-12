@@ -148,6 +148,70 @@ void main() {
     },
   );
 
+  for (final appearance in [AppAppearance.light, AppAppearance.dark]) {
+    testWidgets('title sweep moves and repeats on glyphs in $appearance', (
+      tester,
+    ) async {
+      app.settings.appearance = appearance;
+      await open(tester);
+      frame(1034);
+      frame(1283);
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      final sweep = find.byKey(const ValueKey('vehicle-change-title-sweep'));
+      await tester.pump(const Duration(milliseconds: 6000));
+      expect(sweep, findsNothing);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(sweep, findsOneWidget);
+      final title = find.byKey(const ValueKey('vehicle-change-title'));
+      final bounds = tester.getRect(title);
+      final label = tester
+          .widget<Semantics>(find.byKey(overlay))
+          .properties
+          .label;
+      Future<List<int>> pixels(String stage) async {
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(const ValueKey('vehicle-change-title-surface')),
+        );
+        final image = await tester.runAsync(
+          () => boundary.toImage(pixelRatio: 1),
+        );
+        final bytes = await tester.runAsync(
+          () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
+        );
+        final png = await tester.runAsync(
+          () => image!.toByteData(format: ui.ImageByteFormat.png),
+        );
+        final out = Directory('../artifacts/title-sweep-20261212/rendered')
+          ..createSync(recursive: true);
+        File('${out.path}/${appearance.name}-$stage.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+        image!.dispose();
+        return bytes!.buffer.asUint8List();
+      }
+
+      final first = await pixels('6200');
+      await tester.pump(const Duration(milliseconds: 400));
+      final middle = await pixels('6600');
+      expect(middle, isNot(orderedEquals(first)));
+      // Only glyph colour changes; their alpha mask and layout remain stable.
+      expect([
+        for (var i = 3; i < middle.length; i += 4) middle[i],
+      ], orderedEquals([for (var i = 3; i < first.length; i += 4) first[i]]));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(await pixels('7200'), orderedEquals(first));
+      expect(tester.getRect(title), bounds);
+      expect(
+        tester.widget<Semantics>(find.byKey(overlay)).properties.label,
+        label,
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump();
+      expect(find.byKey(overlay), findsNothing);
+    });
+  }
+
   testWidgets('matching offline brand emblem stays visible after docking', (
     tester,
   ) async {
@@ -487,6 +551,15 @@ void main() {
     expect(tester.widget<Transform>(car).transform, before);
     expect(tester.getRect(emblem), emblemBefore);
     expect(find.byKey(overlay), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('vehicle-change-title-sweep')),
+      findsNothing,
+    );
+    await tester.pump(const Duration(milliseconds: 4500));
+    expect(
+      find.byKey(const ValueKey('vehicle-change-title-sweep')),
+      findsNothing,
+    );
     await tester.pump(const Duration(seconds: 7));
     expect(find.byKey(overlay), findsNothing);
   });

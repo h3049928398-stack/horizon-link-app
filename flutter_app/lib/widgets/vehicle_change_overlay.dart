@@ -315,13 +315,16 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
                               size.height * .70 * aspect,
                             );
                             final scale = dockWidth / imageWidth;
+                            final carOffsetY = size.height * .02;
                             final center = Offset(
                               (size.width - imageSize.width) / 2,
-                              (size.height - imageSize.height) / 2,
+                              (size.height - imageSize.height) / 2 + carOffsetY,
                             );
                             final destination = Offset(
                               size.width * .03,
-                              size.height * .965 - dockWidth / aspect,
+                              size.height * .965 -
+                                  dockWidth / aspect +
+                                  carOffsetY,
                             );
                             final target =
                                 destination -
@@ -417,6 +420,9 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
                                       ink,
                                       reduced ? 1 : type,
                                       portrait,
+                                      !reduced && type == 1
+                                          ? ((ms - 6100) % 1000) / 1000
+                                          : null,
                                     ),
                                   ),
                                 ),
@@ -442,7 +448,12 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
     Color ink,
     double progress,
     bool portrait,
+    double? sweep,
   ) {
+    // Leave headroom for a visible white sheen in the dark presentation.
+    final base = widget.dark && !widget.reduceMotion
+        ? Color.lerp(ink, const Color(0xff34363b), .25)!
+        : ink;
     final brandChars = brand.characters.toList();
     final modelChars = model.characters.toList();
     final count = ((brandChars.length + modelChars.length) * progress).floor();
@@ -461,7 +472,7 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
     }
 
     // Invisible remaining characters reserve the final wrapping and geometry.
-    return Text.rich(
+    final text = Text.rich(
       key: const ValueKey('vehicle-change-title'),
       TextSpan(
         children: [
@@ -471,14 +482,46 @@ class _VehiclePresentationState extends State<_VehiclePresentation> {
         ],
       ),
       textAlign: TextAlign.right,
+      textWidthBasis: TextWidthBasis.longestLine,
       maxLines: 6,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.headlineMedium!.copyWith(
         inherit: false,
-        color: ink,
+        color: base,
         fontWeight: FontWeight.w700,
         height: 1.3,
         decoration: TextDecoration.none,
+      ),
+    );
+    return Align(
+      alignment: Alignment.topRight,
+      child: RepaintBoundary(
+        key: const ValueKey('vehicle-change-title-surface'),
+        child: sweep == null
+            ? text
+            : ShaderMask(
+                key: const ValueKey('vehicle-change-title-sweep'),
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) {
+                  // Project onto x+y: the band travels diagonally across both
+                  // lines, and resets only when it is outside every glyph.
+                  final extent = bounds.width + bounds.height;
+                  final halfBand = extent * .12;
+                  final distance = -halfBand + (extent + 2 * halfBand) * sweep;
+                  final start = (distance - halfBand) / 2;
+                  final end = (distance + halfBand) / 2;
+                  return LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      base,
+                      widget.dark ? ink : Color.lerp(ink, Colors.white, .32)!,
+                      base,
+                    ],
+                  ).createShader(Rect.fromLTRB(start, start, end, end));
+                },
+                child: text,
+              ),
       ),
     );
   }

@@ -154,7 +154,7 @@ class _ReplayPageState extends State<ReplayPage>
                     widget.session.source == 'demo'
                         ? '历史测试记录 · 回放'
                         : '本地记录 · 回放',
-                    style: TextStyle(fontSize: 10, color: context.appAccent),
+                    style: TextStyle(fontSize: 10, color: context.appAccentText),
                   ),
                   const SizedBox(width: 12),
                   Text(

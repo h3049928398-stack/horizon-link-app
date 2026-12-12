@@ -1,4 +1,6 @@
 # Local Android toolchain. Only affects commands launched from this project.
+. (Join-Path $PSScriptRoot 'scripts/vivo_push_env.ps1')
+. (Join-Path $PSScriptRoot 'scripts/push_channels_env.ps1')
 $androidToolRoot = 'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk'
 $androidSdkPath = Join-Path $androidToolRoot 'android'
 if (Test-Path -LiteralPath (Join-Path $androidSdkPath 'platform-tools\adb.exe')) {

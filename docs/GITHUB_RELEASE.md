@@ -1,5 +1,9 @@
 # GitHub 版本发布
 
+## v0.7 Android
+
+[发行页](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.7) · [更新说明](releases/v0.7-android.md)。包内0.7.0+24，原备案证书、三ABI/API24/36，政策2026-12-12.1。合并0.6维护、数据页/车辆详情/高清缓存/换车展示及文字扫光。452项Flutter/分析、36工具、10原生替身和1227字形审计通过；APK 80,909,216字节，SHA-256 4b474b72a2cacba841bcc8720e5b5d92b2d781a3e6401f831fe163bb38a960c0。当前手机开发签名身份升级保留实际数据，生产签名身份覆盖与iPhone/真实UDP/真实通知送达另验。GitHub不等于应用商店发行。
+
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
 

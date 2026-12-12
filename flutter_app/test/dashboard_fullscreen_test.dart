@@ -409,6 +409,8 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('知道了'));
+      await tester.pumpAndSettle();
       final toggle = find.byKey(const ValueKey('dashboard-fullscreen-toggle'));
       await tester.tap(toggle);
       await tester.pump();

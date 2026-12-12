@@ -136,8 +136,10 @@ void main() {
         find.textContaining(
           en ? 'FH6 and FH5 weekly content' : 'FH6 和 FH5 的每周公开内容',
         ),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text(en ? 'Before you start' : '使用前请阅读'), findsNothing);
+      expect(find.byKey(const ValueKey('read-privacy')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('decline-privacy')),
         150,

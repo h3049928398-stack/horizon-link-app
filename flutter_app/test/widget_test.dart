@@ -181,6 +181,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('基础仪表'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);

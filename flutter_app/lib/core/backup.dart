@@ -29,6 +29,7 @@ Map<String, dynamic> parseUserBackup(String text) {
 
   checkGame(settings);
   validateCustomSettings(settings);
+  validateThemeColor(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
   if (value.containsKey('drivingStats')) {
     if (value.containsKey('drivingDetails') &&
@@ -43,6 +44,7 @@ Map<String, dynamic> parseUserBackup(String text) {
     throw const FormatException('Vehicle details require driving statistics');
   }
   for (final key in [
+    'dashboardLearningNoticeSeen',
     'autoSwitch',
     'autoRecord',
     'effects',
@@ -169,4 +171,11 @@ Map<String, dynamic> parseUserBackup(String text) {
     }
   }
   return value;
+}
+
+void validateThemeColor(Map<String, dynamic> settings) {
+  final color = settings['themeColor'];
+  if (color != null && (color is! int || color < 0 || color > 0xffffff)) {
+    throw const FormatException('Invalid theme color');
+  }
 }

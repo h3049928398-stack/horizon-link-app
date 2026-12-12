@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -9,6 +10,7 @@ import 'core/horizon_game.dart';
 import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
+import 'services/vivo_push.dart';
 import 'widgets/announcement_dialog.dart';
 import 'widgets/vehicle_change_overlay.dart';
 import 'widgets/app_theme.dart';
@@ -29,31 +31,55 @@ void main() async {
   runApp(PrivacyBootstrap(consent: PrivacyConsent()));
 }
 
-class HorizonApp extends StatelessWidget {
+class HorizonApp extends StatefulWidget {
   final AppController controller;
   const HorizonApp({super.key, required this.controller});
   @override
+  State<HorizonApp> createState() => _HorizonAppState();
+}
+
+class _HorizonAppState extends State<HorizonApp> {
+  (int?, TargetPlatform)? _themeKey;
+  late ThemeData _lightTheme, _darkTheme;
+  AppController get controller => widget.controller;
+
+  @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([controller.language, controller.appearance]),
-    builder: (context, _) => MaterialApp(
-      title: 'Horizon Link',
-      locale: Locale(controller.language.value),
-      supportedLocales: const [Locale('zh'), Locale('en')],
-      localizationsDelegates: [
-        AppCopy.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(brightness: Brightness.light),
-      darkTheme: buildTheme(),
-      themeMode: switch (controller.appearance.value) {
-        AppAppearance.dark => ThemeMode.dark,
-        AppAppearance.light => ThemeMode.light,
-        AppAppearance.system => ThemeMode.system,
-      },
-      builder: (context, child) => LiquidGlass(child: child!),
-      home: AppShell(app: controller),
-    ),
+    animation: Listenable.merge([
+      controller.language,
+      controller.appearance,
+      controller.themeColor,
+    ]),
+    builder: (context, _) {
+      final key = (controller.themeColor.value, defaultTargetPlatform);
+      if (_themeKey != key) {
+        _lightTheme = buildTheme(
+          brightness: Brightness.light,
+          themeColor: key.$1,
+        );
+        _darkTheme = buildTheme(themeColor: key.$1);
+        _themeKey = key;
+      }
+      return MaterialApp(
+        title: 'Horizon Link',
+        locale: Locale(controller.language.value),
+        supportedLocales: const [Locale('zh'), Locale('en')],
+        localizationsDelegates: [
+          AppCopy.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        debugShowCheckedModeBanner: false,
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        themeMode: switch (controller.appearance.value) {
+          AppAppearance.dark => ThemeMode.dark,
+          AppAppearance.light => ThemeMode.light,
+          AppAppearance.system => ThemeMode.system,
+        },
+        builder: (context, child) => LiquidGlass(child: child!),
+        home: AppShell(app: controller),
+      );
+    },
   );
 }
 
@@ -79,6 +105,12 @@ enum _HomeTab {
 }
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+  void _notificationOpened() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => tab = _HomeTab.dashboard);
+  }
+
   int _focusSerial = 0;
   _HomeTab tab = _HomeTab.dashboard;
   late List<Widget?> _pages;
@@ -204,6 +236,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    VivoPush.instance.notificationOpened.addListener(_notificationOpened);
     _pages = List.filled(_HomeTab.values.length, null);
     widget.app.addListener(_checkAnnouncement);
     widget.app.announcements.addListener(_checkAnnouncement);
@@ -213,6 +246,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    VivoPush.instance.notificationOpened.removeListener(_notificationOpened);
     widget.app.removeListener(_checkAnnouncement);
     widget.app.announcements.removeListener(_checkAnnouncement);
     super.dispose();
@@ -268,7 +302,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onPressed: () => showConnection(context, widget.app),
       style: TextButton.styleFrom(
         foregroundColor: widget.app.connected
-            ? context.appAccent
+            ? context.appAccentText
             : glass
             ? Theme.of(context).colorScheme.onSurface
             : context.appMuted,

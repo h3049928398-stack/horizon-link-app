@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 project=Path(__file__).resolve().parents[1]/'flutter_app'
 def icon(size):
-    image=Image.new('RGB',(size*4,size*4),(192,243,91))
+    image=Image.new('RGB',(size*4,size*4),(255,255,255))
     draw=ImageDraw.Draw(image)
     for shape in [[(15,47),(27,16),(37,16),(25,47)],[(36,47),(43,29),(50,29),(43,47)]]:
         draw.polygon([(x*size/64*4,y*size/64*4) for x,y in shape],fill=(20,25,18))

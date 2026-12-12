@@ -25,6 +25,8 @@ __pycache__/
 *.keystore
 *.jks
 key.properties
+flutter_app/android/app/agconnect-services.json
+flutter_app/android/app/mcs-services.json
 *.apk
 *.aab
 *.ipa

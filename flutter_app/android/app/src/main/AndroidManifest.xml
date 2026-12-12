@@ -1,12 +1,43 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Horizon Link"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
+        <meta-data android:name="app_id" android:value="${vivoPushAppId}"/>
+        <meta-data android:name="api_key" android:value="${vivoPushAppKey}"/>
+        <receiver android:name=".VivoPushReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.vivo.pushclient.action.RECEIVE"/>
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".HorizonMiPushReceiver" android:enabled="${xiaomiPushEnabled}" android:exported="true">
+            <intent-filter>
+                <action android:name="com.xiaomi.mipush.RECEIVE_MESSAGE"/>
+                <action android:name="com.xiaomi.mipush.MESSAGE_ARRIVED"/>
+                <action android:name="com.xiaomi.mipush.ERROR"/>
+            </intent-filter>
+        </receiver>
+        <meta-data android:name="push_kit_auto_init_enabled" android:value="false"/>
+        <service android:name=".HorizonHmsMessageService" android:enabled="${huaweiPushEnabled}" android:exported="false">
+            <intent-filter><action android:name="com.huawei.push.action.MESSAGING_EVENT"/></intent-filter>
+        </service>
+        <service android:name=".HorizonHonorMessageService" android:enabled="${honorPushEnabled}" android:exported="false">
+            <intent-filter><action android:name="com.hihonor.push.action.MESSAGING_EVENT"/></intent-filter>
+        </service>
+        <service android:name="com.heytap.msp.push.service.DataMessageCallbackService" android:enabled="${oppoPushEnabled}" android:exported="true" android:permission="com.heytap.mcs.permission.SEND_PUSH_MESSAGE">
+            <intent-filter>
+                <action android:name="com.heytap.mcs.action.RECEIVE_MCS_MESSAGE"/>
+                <action android:name="com.heytap.msp.push.RECEIVE_MCS_MESSAGE"/>
+            </intent-filter>
+        </service>
+        <service android:name="com.heytap.msp.push.service.CompatibleDataMessageCallbackService" android:enabled="${oppoPushEnabled}" android:exported="true" android:permission="com.coloros.mcs.permission.SEND_MCS_MESSAGE">
+            <intent-filter><action android:name="com.coloros.mcs.action.RECEIVE_MCS_MESSAGE"/></intent-filter>
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -27,6 +58,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.horizonlink.horizon_link.PUSH_HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

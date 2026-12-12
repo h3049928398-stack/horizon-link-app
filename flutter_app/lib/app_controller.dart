@@ -89,6 +89,8 @@ class AppSettings {
     }
   }
 
+  bool dashboardLearningNoticeSeen = false;
+  int? themeColor;
   AppAppearance appearance = AppAppearance.dark;
   bool autoSwitch = true,
       autoRecord = true,
@@ -113,7 +115,9 @@ class AppSettings {
         .map((e) => {'id': e.key, 'layout': e.value.json})
         .toList(),
     'language': language,
+    if (dashboardLearningNoticeSeen) 'dashboardLearningNoticeSeen': true,
     if (game == HorizonGame.fh5) 'game': game.name,
+    if (themeColor != null) 'themeColor': themeColor,
     'appearance': appearance.name,
     'autoSwitch': autoSwitch,
     'autoRecord': autoRecord,
@@ -133,7 +137,14 @@ class AppSettings {
   };
   factory AppSettings.fromJson(Map<String, dynamic> j) {
     validateCustomSettings(j);
+    if (j.containsKey('dashboardLearningNoticeSeen') &&
+        j['dashboardLearningNoticeSeen'] is! bool) {
+      throw const FormatException('Invalid dashboard learning notice flag');
+    }
     final s = AppSettings();
+    s.dashboardLearningNoticeSeen = j['dashboardLearningNoticeSeen'] == true;
+    validateThemeColor(j);
+    s.themeColor = j['themeColor'] as int?;
     s.limiterCalibrations.addAll(
       readLimiterCalibrations(j['limiterCalibrations']),
     );
@@ -220,6 +231,7 @@ class AppController extends ChangeNotifier {
   HorizonGame get game => settings.game;
   bool get canSelectGame => !_dataMutation && (ready || !persist);
   final language = ValueNotifier<String>('zh');
+  final themeColor = ValueNotifier<int?>(null);
   final appearance = ValueNotifier<AppAppearance>(AppAppearance.dark);
   TelemetryFrame frame = TelemetryFrame();
   DashboardStyle style = DashboardStyle.basic;
@@ -310,7 +322,10 @@ class AppController extends ChangeNotifier {
       );
     }
   }
-  Future<void> initialize() async {
+  Future<void>? _initialization;
+  Future<void> initialize() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
     // Map parsing must not delay saved preferences, the library or UDP startup.
     if (persist) {
       try {
@@ -338,6 +353,7 @@ class AppController extends ChangeNotifier {
     _mapLoaded = _loadMap(game);
     ready = true;
     language.value = settings.language;
+    themeColor.value = settings.themeColor;
     appearance.value = settings.appearance;
     notifyListeners();
   }
@@ -400,6 +416,7 @@ class AppController extends ChangeNotifier {
     if (_dataMutation) return;
     change(settings);
     language.value = settings.language;
+    themeColor.value = settings.themeColor;
     appearance.value = settings.appearance;
     save();
     notifyListeners();
@@ -482,15 +499,28 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void navigateTo(MapPlace place) {
-    if (navigation == null) return;
+  String? navigateTo(MapPlace place) {
+    String? error;
+    if (!connected) {
+      error = '未连接游戏';
+    } else if (navigation == null) {
+      error = '地图正在准备，请稍后重试';
+    } else if (navigation!.location == null) {
+      error = '等待车辆定位，请进入游戏驾驶';
+    }
+    if (error != null) {
+      notifyMessage(error);
+      return error;
+    }
     if (navigation!.start(place)) {
       destination = place.name;
     } else {
       destination = null;
       notifyMessage(navigation!.status);
+      error = navigation!.status;
     }
     notifyListeners();
+    return error;
   }
 
   void stopNavigation() {
@@ -589,6 +619,7 @@ class AppController extends ChangeNotifier {
         ..addAll(restoredSessions);
       storageReadFailed = false;
       language.value = settings.language;
+      themeColor.value = settings.themeColor;
       appearance.value = settings.appearance;
       notifyListeners();
     } finally {
@@ -861,6 +892,7 @@ class AppController extends ChangeNotifier {
     _udp.stop();
     super.dispose();
     language.dispose();
+    themeColor.dispose();
     appearance.dispose();
   }
 }

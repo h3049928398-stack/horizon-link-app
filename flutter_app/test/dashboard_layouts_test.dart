@@ -86,6 +86,7 @@ void main() {
         addTearDown(app.dispose);
         app.updateSettings((s) {
           s.language = language;
+          s.dashboardLearningNoticeSeen = true;
           s.mph = true;
         });
         app.frame = TelemetryFrame(speed: 50, gear: 0, rpm: 6000);

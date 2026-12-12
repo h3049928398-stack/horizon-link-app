@@ -1,0 +1,27 @@
+{
+  "xiaomi": {
+    "enabled": false,
+    "appId": "",
+    "appKey": "",
+    "sdkPath": "",
+    "sdkVersion": "",
+    "sdkSha256": ""
+  },
+  "huawei": {
+    "enabled": false,
+    "appId": "",
+    "configFile": ""
+  },
+  "honor": {
+    "enabled": false,
+    "configFile": ""
+  },
+  "oppo": {
+    "enabled": false,
+    "appKey": "",
+    "appSecret": "",
+    "sdkPath": "",
+    "sdkVersion": "4.0.0",
+    "sdkSha256": ""
+  }
+}
