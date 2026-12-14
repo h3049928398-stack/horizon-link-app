@@ -65,7 +65,7 @@ https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/announceme
 - 原生独立文件 `horizon_link_announcement_v1.json`，缓存绑定源 URL，使用临时文件替换；Web 使用独立 localStorage 键。仅包含公告原文、源地址、已读修订，不进入 version 2 用户备份，不上传已读状态、设置或遥测。导入旧备份不改变公告选择，也不迁移隐私同意。
 - `AnnouncementService` 属于同意后创建的 AppController；撤回或销毁关闭该服务自己的 HTTP 客户端（包括配图）。未同意不读取公告或图片。
 - 包内双语政策和首次告知已更新为 `2026-12-04.1`；线上政策随本次 App-only 源码发行同步；最终匿名核验见发行记录。没有新增权限或依赖。
-- `scripts/run_android_debug.ps1` 自动读取 `announcementUrl`，可用 `-AnnouncementUrl` 覆盖；改 URL 必须重新构建，不能 SkipBuild。`release_preflight.py` 和 `prepare_ios.py` 同步导出 `ANNOUNCEMENT_URL`，Android 正式 Gradle 构建缺少该值会失败。手动 Flutter 构建须带相同 define；未配置时不发请求、不弹窗。
+- `scripts/android/run_android_debug.ps1` 自动读取 `announcementUrl`，可用 `-AnnouncementUrl` 覆盖；改 URL 必须重新构建，不能 SkipBuild。`release_preflight.py` 和 `prepare_ios.py` 同步导出 `ANNOUNCEMENT_URL`，Android 正式 Gradle 构建缺少该值会失败。手动 Flutter 构建须带相同 define；未配置时不发请求、不弹窗。
 - 更换源 URL 需要重新构建；同一路径更新公告只需更新 COS 文件。旧版 `0.5.2+10` 不会因为上传对象而自动获得本功能，需要安装 `0.6.0+11` 或更新版本。
 
 ## 本轮检查

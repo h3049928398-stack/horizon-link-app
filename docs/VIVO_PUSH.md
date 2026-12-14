@@ -19,7 +19,7 @@
 
 ## 本地构建
 
-本机被忽略配置 `.tools/release/vivo-push.json` 使用 `appId`、`appKey`；或设置 `VIVO_PUSH_APP_ID`、`VIVO_PUSH_APP_KEY`（环境优先）。android-env.ps1加载scripts/vivo_push_env.ps1，原部署/英文镜像流程自动继承。不得把AppSecret加入此文件、Dart define、Manifest、Git或APK。正式Gradle入口要求有效客户端配置且沿用原生产密钥/元数据预检；缺一项失败。iOS不含SDK。
+本机被忽略配置 `.tools/release/vivo-push.json` 使用 `appId`、`appKey`；或设置 `VIVO_PUSH_APP_ID`、`VIVO_PUSH_APP_KEY`（环境优先）。android-env.ps1加载scripts/android/vivo_push_env.ps1，原部署/英文镜像流程自动继承。不得把AppSecret加入此文件、Dart define、Manifest、Git或APK。正式Gradle入口要求有效客户端配置且沿用原生产密钥/元数据预检；缺一项失败。iOS不含SDK。
 
 测试包使用原开发证书，仅用于云真机或明确独立测试环境，不可-r覆盖生产签名包。用户手机覆盖前须重新检查签名、实际version2与同意文件基线；不卸载清数据。
 

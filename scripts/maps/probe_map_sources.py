@@ -1,6 +1,6 @@
 import sys, collections, sqlite3, zipfile
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent/'vendor'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'vendor'))
 from fh6_nav.wvan import parse_wvan_file
 root=Path(r'D:\SteamLibrary\steamapps\common\ForzaHorizon6\media')
 d=parse_wvan_file(root/'OpenWorld/Brio/Freeroam/Brio_00.nav')

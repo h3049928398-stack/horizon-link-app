@@ -6,7 +6,7 @@ Basemap alignment is image-derived, independently of navigation geometry.
 import argparse, json, sys, struct, zipfile, io, hashlib
 from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
-sys.path.insert(0,str(Path(__file__).parent/'vendor'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'vendor'))
 from fh6_nav.wvan import parse_wvan_file
 from fh6_nav.graph import build_graph
 from fh6_nav.compiler import compile_graph_dict

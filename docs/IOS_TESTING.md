@@ -64,7 +64,7 @@ Apple 当前免费 Personal Team 的描述文件有效期为 **7 天**，到期�
 在工程根目录执行：
 
 ```powershell
-python scripts/prepare_ios.py export
+python scripts/ios/prepare_ios.py export
 ```
 
 输出 `artifacts/Horizon-Link-iOS-source-<时间>.zip`，是**当前工作树源码**，包含未提交的 App 改动、锁文件、字体/地图资源、测试、iOS 工程、本说明、准备脚本和公开每周 URL。它不是 IPA，不可直接安装。解压后有每文件 SHA-256 的 `source-manifest.json`。只通过可信方式传给 Mac，不公开发布游戏素材或整个私有工程。
@@ -78,7 +78,7 @@ python scripts/prepare_ios.py export
 下载失败先保留错误并处理，不跳过证书验证或改全局代理。解压到如 `~/Projects/Horizon-Link-iOS-source`，在该根目录执行：
 
 ```sh
-python3 scripts/prepare_ios.py prepare --mode debug
+python3 scripts/ios/prepare_ios.py prepare --mode debug
 open flutter_app/ios/Runner.xcworkspace
 ```
 
@@ -94,9 +94,9 @@ open flutter_app/ios/Runner.xcworkspace
 ```sh
 flutter devices
 # 替换设备 ID，明确选择 iPhone；脚本重新构建并保留每周内容 URL
-python3 scripts/prepare_ios.py run --mode profile --device '<iPhone设备ID>'
+python3 scripts/ios/prepare_ios.py run --mode profile --device '<iPhone设备ID>'
 # 可选：仅构建签名的设备 .app，不导出 IPA，不上传
-python3 scripts/prepare_ios.py build --mode release
+python3 scripts/ios/prepare_ios.py build --mode release
 ```
 
 签名必须先在 Xcode 配置成功。脚本不自动获取/设置 Team 或强制更改 Bundle ID，失败即停止。默认模式为 profile；`prepare` 后在 Xcode 的 Run 操作仍取决于 Scheme 的 Run Build Configuration，默认 Debug。需要 Xcode 直接跑 Profile 时在 Edit Scheme → Run 修改为 Profile。不要把 `--no-codesign` 的 .app 当成可安装包，也不要把文件夹改名/压缩冒充有效签名 IPA。
@@ -110,7 +110,7 @@ python3 scripts/prepare_ios.py build --mode release
 也可由可信 Mac 在源码包根目录执行同一条命令生成未签名 IPA，再传回 Windows，不必在那台 Mac 登录 Apple 账户：
 
 ```sh
-python3 scripts/prepare_ios.py unsigned-ipa --mode release
+python3 scripts/ios/prepare_ios.py unsigned-ipa --mode release
 ```
 
 这条命令始终重新编译 `flutter build ios --release --no-codesign`，检查真机平台及可执行文件后用 macOS ditto 保留权限/框架链接，封装 Payload/Runner.app。未签名 IPA 不能直接装机，须下一步侧载工具重新签名。

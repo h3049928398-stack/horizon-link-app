@@ -11,10 +11,10 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'flutter_app/assets'
 CACHE = ROOT / '.tools/font-sources'
-MANIFEST = ROOT / 'scripts/font_sources.json'
+MANIFEST = ROOT / 'scripts/assets/font_sources.json'
 GAIN_TEXT = '名次提升POSITION GAINED'
 
 
@@ -28,7 +28,7 @@ def source_files():
     for entry in manifest['files']:
         path = CACHE / entry['file']
         if not path.exists():
-            raise RuntimeError('Missing font source. Run scripts/fetch_font_sources.ps1 first: ' + str(path))
+            raise RuntimeError('Missing font source. Run scripts/assets/fetch_font_sources.ps1 first: ' + str(path))
         data = path.read_bytes()
         if sha256(data) != entry['sha256']:
             raise RuntimeError('Font source checksum mismatch: ' + str(path))

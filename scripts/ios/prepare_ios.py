@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 from urllib.parse import urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PUBLIC_KEYS = {
     'DEVELOPER_NAME', 'CONTACT_EMAIL', 'PRIVACY_POLICY_URL',
     'PRIVACY_EFFECTIVE_DATE', 'APP_FILING_NUMBER',
@@ -76,7 +76,7 @@ def source_files(root):
         yield ios / name
     for name in ('.gitignore', '.gitattributes', 'flutter_app/ios/.gitignore',
                  '.github/workflows/ios-self-test.yml',
-                 'scripts/prepare_ios.py', 'docs/IOS_TESTING.md', 'config/weekly-content.json'):
+                 'scripts/ios/prepare_ios.py', 'docs/IOS_TESTING.md', 'config/weekly-content.json'):
         yield root / name
 
 

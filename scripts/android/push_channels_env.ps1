@@ -1,5 +1,5 @@
 # Optional official vendor channels. No account creation or remote registration here.
-$pushConfiguration = Join-Path (Split-Path $PSScriptRoot -Parent) '.tools/release/push-channels.json'
+$pushConfiguration = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) '.tools/release/push-channels.json'
 if (Test-Path -LiteralPath $pushConfiguration) {
     $pushChannels = Get-Content -LiteralPath $pushConfiguration -Raw | ConvertFrom-Json
     foreach ($vendorName in @('xiaomi','huawei','honor','oppo')) {

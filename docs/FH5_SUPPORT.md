@@ -31,7 +31,7 @@ FH5 当前接受 324 字节小端 Dash。偏移 `232–243` 跳过，`PositionX/
 重建命令使用本机已有 Python 与 Pillow，输出游戏资产来源指纹和拼接检查至 `artifacts/fh5-map-extraction.json`。底图及地图数据的权利归原权利人，解析器的 MIT 声明适用于解析器源码。2026-12-03，开发者确认 FH5 墨西哥底图、道路和赛道数据及社区地点的公开分发授权，随 Android `v0.4.0` 发行。[GitHub 发行记录](GITHUB_RELEASE.md)
 
 ```powershell
-python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
+python scripts/maps/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
 ```
 
 ## 地点与分类
@@ -60,7 +60,7 @@ python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\Forz
 
 ```powershell
 Invoke-WebRequest -Uri 'https://guides4gamers.com/json/map.2.0.php?id=119' -OutFile 'artifacts/fh5-g4g-mexico.json'
-python scripts/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
+python scripts/maps/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
 ```
 
 ## 验证

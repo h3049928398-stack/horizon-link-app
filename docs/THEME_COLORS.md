@@ -4,7 +4,7 @@
 
 自定义强调色直接使用所选RGB，深浅模式不再改变其色调。按钮填充和强调图标与预览一致；文字在对比度不足时使用可读前景色，赛车仪表的功能色沿用原规则。主题选择仅本地保存，随version2备份的可选settings.themeColor导出；旧备份缺此键时恢复默认。不新增依赖、网络请求或权限。
 
-Android/iOS图标保留原图案并改白底，由scripts/generate_flutter_icons.py离线重建。iOS26颜色滑块使用UISlider和既有UIKit选项桥接；Windows无法验证iOS编译和实机。
+Android/iOS图标保留原图案并改白底，由scripts/assets/generate_flutter_icons.py离线重建。iOS26颜色滑块使用UISlider和既有UIKit选项桥接；Windows无法验证iOS编译和实机。
 
 本轮329项Flutter（含4项主题色）、Dart分析、15项发行工具与1152字形审计通过。正式安装和发行证据另见版本说明。
 

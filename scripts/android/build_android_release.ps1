@@ -4,10 +4,10 @@ param(
     [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path $PSScriptRoot -Parent
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not [IO.Path]::IsPathRooted($MetadataPath)) { $MetadataPath = Join-Path $projectRoot $MetadataPath }
 $defines = Join-Path $projectRoot 'artifacts/release-prep/release-defines.json'
-& python (Join-Path $PSScriptRoot 'release_preflight.py') --metadata $MetadataPath --weekly (Join-Path $projectRoot 'config/weekly-content.json') --output $defines
+& python (Join-Path $PSScriptRoot '../release/release_preflight.py') --metadata $MetadataPath --weekly (Join-Path $projectRoot 'config/weekly-content.json') --output $defines
 if ($LASTEXITCODE -ne 0) { throw 'Release public metadata is incomplete. No build started.' }
 foreach ($name in @('HL_KEYSTORE','HL_STORE_PASSWORD','HL_KEY_ALIAS','HL_KEY_PASSWORD')) {
     if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing private signing environment variable: $name" }

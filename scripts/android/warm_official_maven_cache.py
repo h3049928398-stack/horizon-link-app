@@ -1,6 +1,6 @@
 """Reuse integrity-checked artifacts already present in this project's Gradle cache."""
 import hashlib,pathlib
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+ROOT=pathlib.Path(__file__).resolve().parents[2]
 SOURCE=pathlib.Path(r'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk\gradle-cache\caches\modules-2\files-2.1')
 TARGET=ROOT/'.tools/official-maven-cache'
 count=0

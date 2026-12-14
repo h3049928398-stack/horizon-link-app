@@ -6,7 +6,7 @@ import zipfile
 
 from extract_fh6_place_names import normalize, parse_str
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(r'D:\SteamLibrary\steamapps\common\ForzaHorizon6\media\Stripped\StringTables')
 PRIORITY = {
     '地标': ['Landmarks'], '房屋': ['PlayerHouse'],

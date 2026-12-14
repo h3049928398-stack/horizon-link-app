@@ -68,7 +68,7 @@ Flutter AnimationController；淡入/出Cubic(.23,1,.32,1)，移动Cubic(.77,0,.
 
 当前游戏CarCatalog提供品牌/型号，品牌沿用中文品牌/English原文规则，型号保留原标识。未知车辆只显示游戏和编号；缺图用图标。复用CarThumbnail按需HTTPS/COS、原内存上限及64 MiB LRU磁盘缓存，无新端点/依赖/权限/备份。冷缓存图片可能稍晚到达，不无限等待网络遮挡仪表。政策仍2026-12-05.2待正式发行同步，本轮不改线上。
 
-目录新增可选资源元数据thumbnailBounds（归一化主体范围）/brandIcon（厂牌资源编号），不是version2用户存档字段。构建工具scripts/prepare_vehicle_presentation.py从当前已暂存的512×287 COS WebP读取alpha≥32范围（FH6 704张、FH5 931张），只读本机FH6 RC*.zip的Manu_Logo_*.swatchbin，BC7解码原生RGBA为PNG。资源与映射说明、未覆盖品牌见驾驶统计专项及artifacts/vehicle-change-large/presentation-assets.json；原游戏和线上对象不改。
+目录新增可选资源元数据thumbnailBounds（归一化主体范围）/brandIcon（厂牌资源编号），不是version2用户存档字段。构建工具scripts/assets/prepare_vehicle_presentation.py从当前已暂存的512×287 COS WebP读取alpha≥32范围（FH6 704张、FH5 931张），只读本机FH6 RC*.zip的Manu_Logo_*.swatchbin，BC7解码原生RGBA为PNG。资源与映射说明、未覆盖品牌见驾驶统计专项及artifacts/vehicle-change-large/presentation-assets.json；原游戏和线上对象不改。
 
 ## 验证
 

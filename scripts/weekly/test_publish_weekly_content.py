@@ -46,7 +46,7 @@ class PublishWeeklyTests(unittest.TestCase):
             self.assertTrue(folder.is_relative_to((ROOT / '.tools').resolve()))
             source, output, review = [folder / n for n in ('source.json', 'weekly.json', 'review.md')]
             source.write_text(json.dumps(self.fixture(), ensure_ascii=False), encoding='utf-8')
-            command = [sys.executable, str(ROOT / 'scripts/publish_weekly_content.py'),
+            command = [sys.executable, str(ROOT / 'scripts/weekly/publish_weekly_content.py'),
                        '--input', str(source), '--output', str(output), '--preview', str(review)]
             result = subprocess.run(command, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)

@@ -27,7 +27,7 @@ SDK按Build.MANUFACTURER匹配一个通道，不从网上动态下载SDK。没�
 
 ## 本地配置与激活检查
 
-复制push-channels.template.json到被忽略的 `.tools/release/push-channels.json` 后填写真实配置；enabled默认false。不把凭据/厂商配置文件、AAR或SDK下载产物提交。`scripts/push_channels_env.ps1`由android-env.ps1加载，环境变量优先；相对SDK/配置路径以该私有JSON所在目录解析。
+复制push-channels.template.json到被忽略的 `.tools/release/push-channels.json` 后填写真实配置；enabled默认false。不把凭据/厂商配置文件、AAR或SDK下载产物提交。`scripts/android/push_channels_env.ps1`由android-env.ps1加载，环境变量优先；相对SDK/配置路径以该私有JSON所在目录解析。
 
 - HL_PUSH_XIAOMI/HUAWEI/HONOR/OPPO=1才加入对应源码与依赖。
 - 小米：HL_XIAOMI_PUSH_APP_ID / PUSH_APP_KEY（均带HL_XIAOMI_前缀）、SDK_PATH、SDK_VERSION、SDK_SHA256。无可核最新版时不填假版本或第三方Maven。

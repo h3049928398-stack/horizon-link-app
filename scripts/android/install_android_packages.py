@@ -3,7 +3,7 @@ Only writes to the configured development SDK. Does not change system PATH.
 """
 import concurrent.futures,hashlib,json,pathlib,subprocess,zipfile,xml.etree.ElementTree as ET,sys
 from xml.dom import minidom
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+ROOT=pathlib.Path(__file__).resolve().parents[2]
 SDK=pathlib.Path(r'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk\android')
 DOWNLOADS=ROOT/'.tools/downloads'
 WANTED={'platforms;android-35','platforms;android-36','build-tools;36.0.0','ndk;28.2.13676358','cmake;3.22.1'}
@@ -60,7 +60,7 @@ def install(record):
  archive=DOWNLOADS/url
  print('Preparing',package,round(size/1024/1024),'MiB',flush=True)
  if not archive.is_file() or archive.stat().st_size!=size or digest(archive,algorithm)!=checksum:
-  if '--offline' in sys.argv:raise ValueError('Verified archive is missing. Run scripts/install_android_sdk.ps1: '+url)
+  if '--offline' in sys.argv:raise ValueError('Verified archive is missing. Run scripts/android/install_android_sdk.ps1: '+url)
   download('https://dl.google.com/android/repository/'+url,archive,size)
  if archive.stat().st_size!=size or digest(archive,algorithm)!=checksum:raise ValueError('Checksum mismatch: '+url)
  destination.mkdir(parents=True,exist_ok=True)

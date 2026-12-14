@@ -1,6 +1,6 @@
 # Download only from the official Android repository, then verify before extraction.
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path $PSScriptRoot -Parent
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location $projectRoot
 try {
     $downloadProxyArgs = @()
@@ -35,6 +35,6 @@ try {
         if ((Get-FileHash -LiteralPath $archivePath -Algorithm SHA1).Hash.ToLower() -ne $expectedHash) { throw "Checksum mismatch: $packageId" }
         Write-Host "Verified $packageId"
     }
-    & python scripts/install_android_packages.py --offline
+    & python scripts/android/install_android_packages.py --offline
     if ($LASTEXITCODE -ne 0) { throw 'SDK extraction failed.' }
 } finally { Pop-Location }

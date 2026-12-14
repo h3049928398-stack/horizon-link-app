@@ -6,7 +6,7 @@
 
 FH5 数据必须包含 `"game": "fh5"`，按墨西哥投影及 `assets/map_fh5/{places,community_places}.json` 校验点位。两个 `guideUrl` 都使用完整小黑盒 HTTPS 分享链接，缺省或 `null` 使用共同的 App 内置地址。首份 FH5 COS 候选 r2 的 `guideUrl` 对齐了线上 FH6 r15 的小黑盒地址。两个对象可独立保存各自的攻略地址。
 
-维护周赛时，先读取该游戏的线上 JSON 和修订，再核对游戏内播放列表、真实有效期及地点来源。对于名称匹配但未实测的位置，使用 `community`；没有可靠地点的活动留空或用 `unknown`，以待定位状态保存。随后在网站私密编辑页选择对应游戏，导入候选或编辑草稿，执行服务端校验、预览和发布核验。也可运行 `scripts/publish_weekly_content.py --input <草稿> --previous <线上活动快照> --revision <更高修订> --output <候选>` 生成可审查文件。首次 FH5 COS 对象确认存在且匿名回读通过后，才应使用它作为后续发布基线。
+维护周赛时，先读取该游戏的线上 JSON 和修订，再核对游戏内播放列表、真实有效期及地点来源。对于名称匹配但未实测的位置，使用 `community`；没有可靠地点的活动留空或用 `unknown`，以待定位状态保存。随后在网站私密编辑页选择对应游戏，导入候选或编辑草稿，执行服务端校验、预览和发布核验。也可运行 `scripts/weekly/publish_weekly_content.py --input <草稿> --previous <线上活动快照> --revision <更高修订> --output <候选>` 生成可审查文件。首次 FH5 COS 对象确认存在且匿名回读通过后，才应使用它作为后续发布基线。
 
 用户希望后续把活动地点整理与编辑交给协作者处理。接到维护任务时记录游戏、周期、最低修订、来源及待验证地点，把交付内容落到正确游戏的后台草稿。这项约定适用于用户交办的活动维护，无定时任务。线上发布继续沿用网站已有的内容核对及固定对象发布流程。[FH5 专项](FH5_SUPPORT.md)
 
@@ -73,10 +73,10 @@ FH5 数据必须包含 `"game": "fh5"`，按墨西哥投影及 `assets/map_fh5/{
 
 ```powershell
 # 只校验，不写文件
-python scripts/publish_weekly_content.py --input .tools/weekly/source.json
+python scripts/weekly/publish_weekly_content.py --input .tools/weekly/source.json
 
 # 生成新修订和本地可读预览
-python scripts/publish_weekly_content.py --input .tools/weekly/source.json --revision 2 --previous .tools/weekly/last-published.json --output artifacts/weekly/weekly.json --preview artifacts/weekly/review.md
+python scripts/weekly/publish_weekly_content.py --input .tools/weekly/source.json --revision 2 --previous .tools/weekly/last-published.json --output artifacts/weekly/weekly.json --preview artifacts/weekly/review.md
 ```
 
 首次发布省略 `--previous`，后续始终提供最新已发布文件，防止重复或倒退修订。检查预览中的时间、每个位置及来源，再在 COS 控制台覆盖 `weekly/weekly.json`。保存本次已发布文件为本地 `last-published.json`。修正错误或恢复上一份内容时，用旧内容配上**更高**修订号重新生成、发布。
@@ -94,7 +94,7 @@ App 启动先读独立本地缓存；联网检查不阻塞 UDP 或用户存档�
 正式构建增加 `--dart-define=WEEKLY_CONTENT_URL=https://.../weekly/weekly.json`。地址是公开读地址，不是密钥。安卓调试仍用原入口，保留英文 APK 暂存：
 
 ```powershell
-./scripts/run_android_debug.ps1 -WeeklyContentUrl 'https://.../weekly/weekly.json'
+./scripts/android/run_android_debug.ps1 -WeeklyContentUrl 'https://.../weekly/weekly.json'
 ```
 
 `-SkipBuild` 不能用于更换地址或源码后生成新包。没有配置地址时，App 显示未配置提示，原地图和攻略仍可用。正式发行前还需完成项目已有的 Android 正式签名准备，本次不改变签名身份。
@@ -106,7 +106,7 @@ App 启动先读独立本地缓存；联网检查不阻塞 UDP 或用户存档�
 
 本轮只读 HTTPS 请求实际返回 200 / revision 3 / 一个周期，JSON 与手机缓存内容相同；Content-Type application/json、Cache-Control no-cache。本机 `.tools/weekly/last-published.json` 原先落后为 r2，已先留副本到 `artifacts/release-prep/local-last-published-before.json` 再同步为实际线上 r3。下一修订至少 r4，发布前仍须再次读线上。没有上传或覆盖 COS，没有声称 r3 的活动来源/坐标已经游戏实测。
 
-最新启动流程在用户同意隐私告知后才初始化本地业务/周缓存与联网检查；撤回会释放服务并取消原生在途请求，保留缓存与记录。六小时触发节流/手动强刷规则不变。正式构建通过 `scripts/build_android_release.ps1` 自动保留 WEEKLY_CONTENT_URL，缺少地址或其他发行必需资料时失败，不能用遗漏配置的裸 build 命令代替。
+最新启动流程在用户同意隐私告知后才初始化本地业务/周缓存与联网检查；撤回会释放服务并取消原生在途请求，保留缓存与记录。六小时触发节流/手动强刷规则不变。正式构建通过 `scripts/android/build_android_release.ps1` 自动保留 WEEKLY_CONTENT_URL，缺少地址或其他发行必需资料时失败，不能用遗漏配置的裸 build 命令代替。
 
 ## 设置页的应用版本清单
 

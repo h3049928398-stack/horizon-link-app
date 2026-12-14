@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-project=Path(__file__).resolve().parents[1]/'flutter_app'
+project=Path(__file__).resolve().parents[2]/'flutter_app'
 def icon(size):
     image=Image.new('RGB',(size*4,size*4),(255,255,255))
     draw=ImageDraw.Draw(image)

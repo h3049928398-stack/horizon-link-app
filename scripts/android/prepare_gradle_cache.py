@@ -1,6 +1,6 @@
 """Prepare the official, checksum-verified Gradle runtime in the wrapper cache."""
 import hashlib,pathlib,zipfile
-root=pathlib.Path(__file__).resolve().parents[1]
+root=pathlib.Path(__file__).resolve().parents[2]
 sdk=pathlib.Path(r'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk')
 archive=root/'.tools/downloads/gradle-9.3.1-all.zip'
 expected=(root/'.tools/downloads/gradle-9.3.1-all.zip.sha256').read_text().strip()

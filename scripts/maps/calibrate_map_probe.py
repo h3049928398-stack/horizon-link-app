@@ -1,4 +1,4 @@
-exec(open('scripts/probe_map_sources.py').read().split("print('NAV'")[0])
+exec(open('scripts/maps/probe_map_sources.py').read().split("print('NAV'")[0])
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw
 im=Image.open('artifacts/map-texture-probe.jpg').convert('RGB')

@@ -13,7 +13,7 @@ App 现有 `WEEKLY_CONTENT_URL` 支持这个 HTTPS 地址，无需增加手机�
 先确认域名 DNS 已指向服务器，HTTPS 证书有效，并提供最终内容 URL。以下域名仅用于说明，不要直接发布：
 
 ```powershell
-python scripts/configure_weekly_gateway.py --endpoint 'https://content.example.com/weekly/weekly.json'
+python scripts/weekly/configure_weekly_gateway.py --endpoint 'https://content.example.com/weekly/weekly.json'
 ```
 
 输出到忽略目录 `artifacts/weekly-gateway/`：
@@ -37,7 +37,7 @@ COS 源文件仍需允许服务器读取。该模板沿用现有公开读取对�
 
 ## 切换与验收
 
-1. 从域名入口匿名 GET，核对 200、JSON、无跳转，与 COS 原文件逐字节一致；使用 `scripts/publish_weekly_content.py --input 下载文件` 校验。
+1. 从域名入口匿名 GET，核对 200、JSON、无跳转，与 COS 原文件逐字节一致；使用 `scripts/weekly/publish_weekly_content.py --input 下载文件` 校验。
 2. 成功后更新 `config/weekly-content.json` 为域名地址，并同步中英文隐私文案及政策版本：App 的连接对方变为你的服务器，服务器请求 COS；核对实际日志处理方式。发布政策公网正文也应同步。
 3. 用原安卓部署脚本构建安装一次新地址基础包，保留英文 APK 暂存及当前签名。不使用 `-SkipBuild` 更改地址。后续改服务器 COS 上游可继续保持 App 域名地址稳定。
 4. 现有周缓存按 URL 隔离，换域名后的第一次启动需要联网获取新入口；旧周缓存不会作为新入口的缓存直接加载。设置/驾驶记录不受影响。不通过删除应用数据解决切换问题。

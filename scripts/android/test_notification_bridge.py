@@ -165,7 +165,7 @@ def main():
                             ('org.jetbrains', 'annotations')]:
         jars.append(max(cache.glob(f'{group}/{artifact}/*/*/*.jar')))
     cp = os.pathsep.join(map(str, jars))
-    source = Path(__file__).resolve().parents[1] / 'flutter_app/android/app/src/main/kotlin/com/horizonlink/horizon_link/NotificationBridge.kt'
+    source = Path(__file__).resolve().parents[2] / 'flutter_app/android/app/src/main/kotlin/com/horizonlink/horizon_link/NotificationBridge.kt'
     with tempfile.TemporaryDirectory(prefix='hl-notification-test-') as folder:
         root = Path(folder)
         for name, body in SOURCES.items():

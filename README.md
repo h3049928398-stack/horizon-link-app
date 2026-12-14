@@ -56,7 +56,7 @@ flutter run --dart-define=WEEKLY_CONTENT_URL=<公开的HTTPS内容地址>
 已有 Windows 本机环境使用根目录 `flutter.ps1` 和 `android-env.ps1`。安卓部署入口会读取每周内容配置，并经英文路径暂存 APK：
 
 ```powershell
-./scripts/run_android_debug.ps1
+./scripts/android/run_android_debug.ps1
 ```
 
 详细步骤见 [Android 调试](docs/ANDROID_DEBUG.md) 和 [Android 签名发布](docs/ANDROID_RELEASE.md)。仓库还包含 [iOS 自签测试说明](docs/IOS_TESTING.md)；公开安装包以 Releases 的附件为准。Flutter Web 支持界面预览，UDP 遥测需使用手机端。
@@ -67,7 +67,7 @@ flutter run --dart-define=WEEKLY_CONTENT_URL=<公开的HTTPS内容地址>
 
 APP 备案号 [赣ICP备2026030532号-2A](https://beian.miit.gov.cn/) · [隐私政策](docs/PRIVACY.md)
 
-[文档目录](docs/README.md) · [仪表布局](docs/DASHBOARD_LAYOUTS.md) · [Android 发行准备](docs/ANDROID_RELEASE.md)
+[文档目录](docs/README.md) · [脚本目录](scripts/README.md) · [仪表布局](docs/DASHBOARD_LAYOUTS.md) · [Android 发行准备](docs/ANDROID_RELEASE.md)
 
 Horizon Link 由玩家独立开发，与 Microsoft、Xbox、Playground Games 和 Turn 10 无隶属或背书关系。Forza 相关名称及素材的权利归各权利人所有。第三方代码、字体和地图资料的来源见 [开源声明](docs/OPEN_SOURCE_NOTICES.md)、[字体许可](docs/FONT_LICENSES.md) 和 [地图素材来源](flutter_app/assets/map/NOTICE.txt)。
 

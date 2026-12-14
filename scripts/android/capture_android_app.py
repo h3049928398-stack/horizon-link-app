@@ -1,6 +1,6 @@
 """Capture only this app, refusing screenshots of other foreground applications."""
 import argparse,pathlib,subprocess,re
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+ROOT=pathlib.Path(__file__).resolve().parents[2]
 ADB=pathlib.Path(r'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk\android\platform-tools\adb.exe')
 p=argparse.ArgumentParser();p.add_argument('--device',required=True);p.add_argument('--name',default='screen');a=p.parse_args()
 if not re.fullmatch('[a-z0-9_-]+',a.name):raise ValueError('Invalid capture name')

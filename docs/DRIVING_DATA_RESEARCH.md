@@ -2,7 +2,7 @@
 
 ## 2026-12-07 车标高清资源与浅色策略（0.7.6+23）
 
-本轮不改车辆目录、COS图片或缓存。新增scripts/prepare_brand_emblems.py与7项回归，只处理已有95个品牌码，从FH6 media/Stripped/RC*HiRes.zip的L_Manu_Logo_<CODE>.swatchbin校验burG/BC7及块长度后解码原生RGBA。95张PNG共4,617,177字节（旧1,095,352），最大宽650、高611；GR/EUN也有可靠L源且版式与原图核对一致，全部升级，不新增品牌关联。独立95项RGBA逐字节/alpha逐像素、边界/摘要验证0问题。
+本轮不改车辆目录、COS图片或缓存。新增scripts/assets/prepare_brand_emblems.py与7项回归，只处理已有95个品牌码，从FH6 media/Stripped/RC*HiRes.zip的L_Manu_Logo_<CODE>.swatchbin校验burG/BC7及块长度后解码原生RGBA。95张PNG共4,617,177字节（旧1,095,352），最大宽650、高611；GR/EUN也有可靠L源且版式与原图核对一致，全部升级，不新增品牌关联。独立95项RGBA逐字节/alpha逐像素、边界/摘要验证0问题。
 
 assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边界和lightTint/lightOutline。按alpha≥128像素统计，RGB通道差>20判有彩、minRGB≥220判白；tint要求有彩≤0.5%、白≥70%、亮度P10≥190，共25；其余白≥3%用原图后细alpha外边，共53；另17不处理。金属灰/黑色标志不强制染色，彩色原图RGB不变。浅色tint为#19212B，深色保留PNG；描边跟随显示倍率补偿约1逻辑像素。处理均在Flutter呈现层，PNG保留原色。
 
@@ -12,11 +12,11 @@ assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边�
 
 读取条件：此版本所有列表/详情/换车图均使用同一个hd-v1高清URL，先内存、再磁盘、最后联网；列表小图只在本机缩小解码，不另外下载旧低清文件。旧512地址仅供仍配置旧前缀的旧版本读取。高清失败、离线且缓存未命中或资源缺失时显示占位，不自动回退旧低清地址；未配置前缀也不请求图片。
 
-- 用户明确选择小更新。`scripts/prepare_hd_car_images.py` 只读两款原始 `Stripped/RC*HiRes.zip`，按现有 `thumbnail:true` 白名单生成 FH5 931 / FH6 704，共1635张原生1340×752静态透明WebP。本轮全部quality90、原alpha逐像素相等，没有放大、裁切或生成替代图。总147,962,858字节，中位数89,436，P95 115,418；FH5花车3634/9005分别311,120/331,456字节，为保留清晰度允许单图最大384KiB。
+- 用户明确选择小更新。`scripts/assets/prepare_hd_car_images.py` 只读两款原始 `Stripped/RC*HiRes.zip`，按现有 `thumbnail:true` 白名单生成 FH5 931 / FH6 704，共1635张原生1340×752静态透明WebP。本轮全部quality90、原alpha逐像素相等，没有放大、裁切或生成替代图。总147,962,858字节，中位数89,436，P95 115,418；FH5花车3634/9005分别311,120/331,456字节，为保留清晰度允许单图最大384KiB。
 - COS新前缀为 `https://horizon-link-content-1523285230.cos.ap-guangzhou.myqcloud.com/cars/hd-v1/`，仍按游戏/编号取图。Edge控制台两批上传任务均成功，设置为标准存储、公有读私有写、Content-Type=image/webp。旧 `cars/fh5/` 与 `cars/fh6/` 不覆盖，供仍只接受512尺寸的旧App使用。公网逐项检查与最终包检查见交接139及 `artifacts/car-high-resolution-20261207/`。
 - App维持按需请求，不批量下载1635张。单图校验提高至1340×752/384KiB，磁盘JSON封装上限550KiB，总磁盘LRU仍64MiB；完整URL隔离新旧缓存，因此升级后首次需要下载高清版本，之后可跨重启复用，系统清理缓存或LRU逐出后需重新下载。编码内存缓存仍20项/2MiB、请求并发3/排队24。
 - 列表、详情及换车动画共用高清加载器，并按实际显示宽度/像素比解码；主体布局计入透明边界放大倍率，最大原生宽1340。两款1635条thumbnailBounds重新从高清alpha≥32生成，动画原图比例改1340/752。剔除thumbnailBounds后，两份目录全部字段与修改前相等，名称/品牌/编号/brandIcon未变。
-- 本地审计 `audit.json`、`independent-verification.json` 记录逐文件原档案/成员、源和WebP摘要、尺寸/alpha/边界及编码参数。重建命令：`python scripts/prepare_hd_car_images.py --fh5-media E:/SteamLibrary/steamapps/common/ForzaHorizon5/media --fh6-media D:/SteamLibrary/steamapps/common/ForzaHorizon6/media --output artifacts/car-high-resolution-20261207`。若重建品牌/边界，原prepare_vehicle_presentation.py的 `--thumbnails` 应指向高清导出的 `staged`，不要再用旧低清暂存。
+- 本地审计 `audit.json`、`independent-verification.json` 记录逐文件原档案/成员、源和WebP摘要、尺寸/alpha/边界及编码参数。重建命令：`python scripts/assets/prepare_hd_car_images.py --fh5-media E:/SteamLibrary/steamapps/common/ForzaHorizon5/media --fh6-media D:/SteamLibrary/steamapps/common/ForzaHorizon6/media --output artifacts/car-high-resolution-20261207`。若重建品牌/边界，原prepare_vehicle_presentation.py的 `--thumbnails` 应指向高清导出的 `staged`，不要再用旧低清暂存。
 - 下列只读核对和512车图描述为本次接入前的历史。当前版本和验收以本节及交接139为准；存档version2、隐私政策2026-12-05.2、网络服务域名及按需触发规则不变。
 
 ## 2026-12-07 高清车图只读核对
@@ -29,10 +29,10 @@ assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边�
 ## 2026-12-06 换车动画主体边界与离线品牌标志
 
 - 未发行0.7.4+21候选：目录增加可选thumbnailBounds/brandIcon供动画展示。保留原车型、中文品牌、brand标识和目录编号；不是备份或遥测字段。列表/详情继续显示原图，只有换车展示按主体布局，保留原柔和阴影。
-- scripts/prepare_vehicle_presentation.py读取既有暂存COS WebP的alpha≥32可见范围，归一化后写回两款目录（FH6 704，FH5 931），不处理NULL/缺图；当前1635张均512×287。前缀URL或图源变化时重新生成匹配的资源元数据。
+- scripts/assets/prepare_vehicle_presentation.py读取既有暂存COS WebP的alpha≥32可见范围，归一化后写回两款目录（FH6 704，FH5 931），不处理NULL/缺图；当前1635张均512×287。前缀URL或图源变化时重新生成匹配的资源元数据。
 - 本机FH6 media/Stripped/RC*.zip的Manu_Logo_*.swatchbin有95张独立原标志（非HiRes版本），校验burG/BC7块长度后解码原生RGBA为assets/brands/*.png，原图及alpha保留，共1,095,352字节。Explicit canonical品牌映射在脚本中；不从车型前缀推测品牌。当前FH6全部689辆已知品牌车辆可关联，FH5 797辆；44种FH5品牌无当前原标志，留空不借用其他标志。未知品牌/编号不显示标志。
 - 资源声明在assets/brands/NOTICE.txt，品牌商标仍归原权利人；这是游戏原资源来源说明，不声称开放许可或官方App。所有游戏档案只读；无上传、COS改动、新依赖或联网来源，原2MiB/20项车图内存上限及64MiB磁盘缓存不变。
-- 先按原extract_car_assets.py生成基础目录，再运行：`python scripts/prepare_vehicle_presentation.py --media <FH6的media目录> --thumbnails artifacts/data-page-layouts/staged-cos --audit artifacts/vehicle-change-large/presentation-assets.json`。需要本机已有Pillow，不联网安装。源归档/成员/SHA-256、覆盖率及未覆盖品牌写入本地审计，禁止把其当原游戏实车校准。
+- 先按原extract_car_assets.py生成基础目录，再运行：`python scripts/assets/prepare_vehicle_presentation.py --media <FH6的media目录> --thumbnails artifacts/data-page-layouts/staged-cos --audit artifacts/vehicle-change-large/presentation-assets.json`。需要本机已有Pillow，不联网安装。源归档/成员/SHA-256、覆盖率及未覆盖品牌写入本地审计，禁止把其当原游戏实车校准。
 - 主体80%/停靠74%（高车优先完整显示）、停靠后左上标志及最新验证见 [换车动画](VEHICLE_CHANGE_ANIMATION.md) 与交接135最新补充。
 
 2026-12-04，从本机 Steam 安装只读核对车辆编号、车型和缩略图。检查范围为此时安装的游戏资源。
@@ -58,7 +58,7 @@ assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边�
 - 配置 `config/weekly-content.json` 的可选 `carThumbnailBaseUrl`，或 debug 参数 `-CarThumbnailBaseUrl`，可以将 `CAR_THUMBNAIL_BASE_URL` 传给候选。键格式为 `<前缀>/fh5/<编号>.webp` 和 `<前缀>/fh6/<编号>.webp`。列表按需加载有图的已驾驶车型，未配置或没有可用图片时显示占位。最多同时请求三张，内存缓存上限 20 张或 2 MiB 编码数据。离开统计页或 App 切后台时取消未使用请求。
 - `0.7.1+14` 小更新增加 Android/iOS 磁盘缓存：先读本地，再按需下载，通过 WebP 格式和尺寸检查后保存。目录为系统应用缓存目录的 `car_thumbnails_v1/`，以完整 URL 区分游戏、车型及来源；文件内再次核对 URL，URL 摘要冲突按未命中处理。磁盘占用上限 64 MiB（含 JSON/base64 封装），超限按最近使用时间淘汰，保留原内存上限。写入串行，临时文件提交前检查取消；损坏文件重新下载，缓存目录不可写时仍可显示已下载图片。
 - 已下载车图跨进程重启复用，离线也可显示，不定期重新请求同一 URL；更换线上图片应使用新的资源前缀/URL。系统可能回收缓存，届时再次按需下载。缓存不进入 version 2 备份，不包含驾驶时长或录像，也不整库预下载；Web 入口仍只有内存缓存。缓存接入时政策为 `2026-12-05.1`，当前车辆详情政策为 `2026-12-05.2`，正式发布前同步线上。缓存检查见交接第 118 节。
-- `scripts/extract_car_assets.py` 以本机 `media` 和保存的相应 Forza 官方车辆表为来源。可加 `--stage-thumbnails artifacts/data-page-layouts/staged-cos` 生成供 COS 使用的 512×288 WebP。本地暂存 FH5 931 张、FH6 704 张，包括 1,635 个独立键，全部可解码。用户已授权上传，COS 读取见下段；正式发行前需同步隐私政策 `2026-12-05.2`。
+- `scripts/assets/extract_car_assets.py` 以本机 `media` 和保存的相应 Forza 官方车辆表为来源。可加 `--stage-thumbnails artifacts/data-page-layouts/staged-cos` 生成供 COS 使用的 512×288 WebP。本地暂存 FH5 931 张、FH6 704 张，包括 1,635 个独立键，全部可解码。用户已授权上传，COS 读取见下段；正式发行前需同步隐私政策 `2026-12-05.2`。
 - 工程车图前缀为现有 `horizon-link-content-1523285230` 桶的 `cars/`。Android 调试、正式构建与 iOS 准备流程在构建时读取该前缀。经用户授权，FH5 931 张、FH6 704 张已上传至各自子目录，对象为公有读私有写，MIME 为 `image/webp`。两款游戏各三张样例匿名 GET `200`，下载内容与本地暂存逐字节一致。证据见 `artifacts/data-page-layouts/cos-upload-verification.json`。
 
 ## 车辆详情（0.7.2+15）
@@ -71,7 +71,7 @@ assets/brands/presentation.json约20KiB，记录原尺寸、alpha≥32主体边�
 
 用户明确更正需求为品牌（如保时捷、福特），不是车型/系列。本轮不修改车型 `name` / `zh` 或 `nameFor` 逻辑。中文统计列表（双列/紧凑）、品牌筛选选项与详情用 `CarCatalogEntry.brandFor` 展示可选 `brandZh`；缺失/空白回退原品牌名，English用原文。原始 `brand` 值及筛选键保持，不把中文显示值用于身份匹配或存档。
 
-从本机FH6只读提取 `Stripped/StringTables/{EN,CHS}.zip` 的 `List_CarMake.str`，按同一品牌编号关联，取得46个含汉字的官方品牌显示名。按规范化原品牌名匹配两款现有目录：FH5覆盖686车型、FH6覆盖604车型，各46品牌；品牌字段未核实或游戏未提供中文的保留原文，不自行翻译。FH5当前安装目录无原始资源，复用相同品牌的FH6官方中文原文，未声称重读FH5品牌表。`scripts/extract_car_assets.py` 的 `official_brand_names` / `localize_catalog_brands` 可复建；常规generate也写入brandZh。审计 `artifacts/car-chinese-names/brand-audit.json` 及交接120。
+从本机FH6只读提取 `Stripped/StringTables/{EN,CHS}.zip` 的 `List_CarMake.str`，按同一品牌编号关联，取得46个含汉字的官方品牌显示名。按规范化原品牌名匹配两款现有目录：FH5覆盖686车型、FH6覆盖604车型，各46品牌；品牌字段未核实或游戏未提供中文的保留原文，不自行翻译。FH5当前安装目录无原始资源，复用相同品牌的FH6官方中文原文，未声称重读FH5品牌表。`scripts/assets/extract_car_assets.py` 的 `official_brand_names` / `localize_catalog_brands` 可复建；常规generate也写入brandZh。审计 `artifacts/car-chinese-names/brand-audit.json` 及交接120。
 
 - 累计与最长时间保存为整数毫秒，详情以时/分/秒显示；不是只显示舍入到分钟的值。连续时间仅累计速度至少0.5m/s且游戏时间/接收时间相邻间隔均不超过1秒的有效帧，停车、暂停、断流、回溯、换车、切游戏、后台和重启切段。暂停包可能冻结游戏时间戳，明确不行驶/停车的包在重复时间戳过滤前也打断统计。最长为已收到数据能证明的值，不能还原未连接App期间的驾驶。
 - 324字节Dash中保留 `CarClass`（216）、`CarPerformanceIndex`（220）、`DrivetrainType`（224）、`NumCylinders`（228），两款游戏独立保存。等级/驱动/气缸新增为可空字段，旧录像没有这些字段则未知。驱动0/1/2按FWD/RWD/AWD展示；气缸数0保留游戏值，不据此认定电动车或转子。瞬时功率、扭矩没有作为车型最大功率或原厂参数展示。[官方Data Out字段](https://support.forza.net/hc/en-us/articles/51744149102611-Forza-Horizon-6-Data-Out-Documentation)

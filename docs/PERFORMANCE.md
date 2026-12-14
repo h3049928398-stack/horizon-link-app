@@ -12,7 +12,7 @@
 
 ## 测量方式和证据
 
-同一台 M2104K10AC、同样原存档（本轮 8 段，约 5 MB）、同签名 Profile/AOT 构建，优化前后均使用 `scripts/run_android_debug.ps1 -DeviceId <device-id> -Mode profile` 重新构建、英文源码副本及英文 APK 暂存。没有用 debug/Profile 差异冒充代码收益，也没有使用 SkipBuild。没有注入遥测或添加运行时演示入口。
+同一台 M2104K10AC、同样原存档（本轮 8 段，约 5 MB）、同签名 Profile/AOT 构建，优化前后均使用 `scripts/android/run_android_debug.ps1 -DeviceId <device-id> -Mode profile` 重新构建、英文源码副本及英文 APK 暂存。没有用 debug/Profile 差异冒充代码收益，也没有使用 SkipBuild。没有注入遥测或添加运行时演示入口。
 
 通过本轮 Flutter VM 服务时间线清空后取样，顺序执行静置首页 5 秒、首页三组上下滑动、首次进入地图、五次地图拖动、四栏来回切换、回首页静置 5 秒。原始 B/E、b/e 事件按名称、线程、ID 配对，忽略窗口边界不完整区段。`Frame` 是 Flutter 界面帧区段；`GPURasterizer::Draw` 是栅格线程区段，包含提交/等待，**不是 GPU 硬件计时或端到端触摸延迟**。
 

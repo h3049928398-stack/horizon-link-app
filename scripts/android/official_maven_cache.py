@@ -1,6 +1,6 @@
 """Loopback-only official Maven cache, using persistent Windows HTTPS clients."""
 import atexit,hashlib,http.server,json,os,pathlib,queue,shutil,subprocess,threading,time,urllib.parse
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+ROOT=pathlib.Path(__file__).resolve().parents[2]
 CACHE=ROOT/'.tools/official-maven-cache';CACHE.mkdir(parents=True,exist_ok=True)
 BASES={'plugins':'https://plugins.gradle.org/m2/','central':'https://repo.maven.apache.org/maven2/','google':'https://dl.google.com/dl/android/maven2/','flutter':'https://storage.googleapis.com/download.flutter.io/'}
 LOCKS={};LOCK=threading.Lock()
@@ -8,7 +8,7 @@ PWSH=pathlib.Path(r'C:\Users\30499\.cache\codex-runtimes\codex-primary-runtime\d
 if not PWSH.is_file():PWSH=pathlib.Path(shutil.which('pwsh.exe') or shutil.which('powershell.exe'))
 class Backend:
  def __init__(self):
-  self.process=subprocess.Popen([str(PWSH),'-NoLogo','-NoProfile','-File',str(ROOT/'scripts/maven_windows_fetch.ps1')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=(ROOT/'artifacts/maven-windows-fetch.log').open('a',encoding='utf8'),text=True,encoding='utf8',bufsize=1,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+  self.process=subprocess.Popen([str(PWSH),'-NoLogo','-NoProfile','-File',str(ROOT/'scripts/android/maven_windows_fetch.ps1')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=(ROOT/'artifacts/maven-windows-fetch.log').open('a',encoding='utf8'),text=True,encoding='utf8',bufsize=1,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
  def fetch(self,url,target):
   self.process.stdin.write(json.dumps({'url':url,'path':str(target)})+'\n');self.process.stdin.flush()
   line=self.process.stdout.readline()

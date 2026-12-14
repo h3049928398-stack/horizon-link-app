@@ -1,6 +1,6 @@
 param([string]$DeviceId = '', [switch]$SkipBuild, [string]$WeeklyContentUrl = '', [ValidateSet('debug','profile')][string]$Mode = 'debug', [string]$Fh5WeeklyContentUrl = '', [string]$AnnouncementUrl = '', [string]$CarThumbnailBaseUrl = '')
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path $PSScriptRoot -Parent
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if ($SkipBuild -and ($PSBoundParameters.ContainsKey('WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('Fh5WeeklyContentUrl') -or $PSBoundParameters.ContainsKey('AnnouncementUrl') -or $PSBoundParameters.ContainsKey('CarThumbnailBaseUrl'))) { throw 'Changing a content URL requires a new build; omit -SkipBuild.' }
 # This is a public content URL, never a cloud credential. Keep ordinary debug
 # rebuilds connected after the initial COS setup. Explicit arguments override it.

@@ -1,4 +1,4 @@
-exec(open('scripts/probe_map_sources.py').read().split("print('NAV'")[0])
+exec(open('scripts/maps/probe_map_sources.py').read().split("print('NAV'")[0])
 from PIL import Image,ImageDraw
 im=Image.open('artifacts/map-texture-probe.jpg');draw=ImageDraw.Draw(im)
 for sec in d.sections:

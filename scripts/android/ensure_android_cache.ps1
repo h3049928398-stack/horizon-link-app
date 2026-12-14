@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path $PSScriptRoot -Parent
+$projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 function Test-HorizonCache {
     try {
         $request = [System.Net.WebRequest]::Create('http://127.0.0.1:18765/health')

@@ -69,22 +69,22 @@ M2104K10AC起初离线，后重新在线/解锁；首次USB安装取消，用户
 双击项目根目录的 `启动安卓真机调试.cmd`，或运行：
 
 ```powershell
-./scripts/run_android_debug.ps1
+./scripts/android/run_android_debug.ps1
 ```
 
 脚本自动选择唯一已授权的安卓设备；有多台设备时传入 `-DeviceId`。进入 Flutter 调试会话后，`r` 热重载、`R` 热重启、`q` 结束调试。修改 Kotlin、Gradle、清单或插件依赖时，通常需要重新构建安装。调试版用于功能验证，帧率评估应另用 profile 构建。
 
-脚本按手机 ABI 构建，并把 APK 复制到开发工具目录的英文路径，再启动 Flutter 真机调试，避开 Windows Android 工具读取中文路径失败的问题。已有 APK 且源代码未变化时，可用 `./scripts/run_android_debug.ps1 -SkipBuild` 直接重试安装。小米手机若返回 `INSTALL_FAILED_USER_RESTRICTED`，需要用户在手机上允许 USB 安装并确认安装提示。
+脚本按手机 ABI 构建，并把 APK 复制到开发工具目录的英文路径，再启动 Flutter 真机调试，避开 Windows Android 工具读取中文路径失败的问题。已有 APK 且源代码未变化时，可用 `./scripts/android/run_android_debug.ps1 -SkipBuild` 直接重试安装。小米手机若返回 `INSTALL_FAILED_USER_RESTRICTED`，需要用户在手机上允许 USB 安装并确认安装提示。
 
 Android 工具位于本任务的开发工具目录；`android-env.ps1` 只为项目启动的命令设置 SDK、Java 和 Gradle 缓存，不更改系统 PATH 或手机开发者设置。使用从 Oracle 官方源下载并校验 SHA-256 的完整 JDK 25.0.5.0.3；IntelliJ 附带的运行环境缺少 `jlink`，无法完成 Android 的 Java 模块镜像任务。
 
 本机启用了 `127.0.0.1:7890` 系统代理，Gradle 已在这个项目专用的缓存目录中配置同一代理。没有替换 Google、Maven Central 或 Gradle 的官方仓库，没有关闭 HTTPS 证书校验。首次依赖下载需要这个代理可用；全部依赖缓存之后，常规热重载不需要重复下载。
 
-Java 下载器在部分官方依赖上仍有握手问题，因此增加了仅监听 `127.0.0.1:18765` 的本机下载缓存。它由 Windows .NET HTTPS 客户端通过已启用的代理读取固定官方仓库；Gradle 只读取本机缓存。`scripts/official-maven-cache.init.gradle` 只作用于本项目的 Gradle 缓存目录，入口脚本会自动检查并启动服务。没有开放给局域网，也不提供任意 URL 代理。
+Java 下载器在部分官方依赖上仍有握手问题，因此增加了仅监听 `127.0.0.1:18765` 的本机下载缓存。它由 Windows .NET HTTPS 客户端通过已启用的代理读取固定官方仓库；Gradle 只读取本机缓存。`scripts/android/official-maven-cache.init.gradle` 只作用于本项目的 Gradle 缓存目录，入口脚本会自动检查并启动服务。没有开放给局域网，也不提供任意 URL 代理。
 
-需要留存手机效果时运行 `scripts/capture_android_app.py --device <设备ID> --name home`。该脚本只在 Horizon Link 处于前台时截图，只保存本应用进程日志；输出位于 `artifacts/`。
+需要留存手机效果时运行 `scripts/android/capture_android_app.py --device <设备ID> --name home`。该脚本只在 Horizon Link 处于前台时截图，只保存本应用进程日志；输出位于 `artifacts/`。
 
-SDK 网络安装器握手失败时，按用户批准的方案运行 `scripts/install_android_sdk.ps1`，使用官方清单的地址和校验值下载，再由 `install_android_packages.py --offline` 安全解压。下载与校验报告位于 `artifacts/android-sdk-installation.json`。
+SDK 网络安装器握手失败时，按用户批准的方案运行 `scripts/android/install_android_sdk.ps1`，使用官方清单的地址和校验值下载，再由 `install_android_packages.py --offline` 安全解压。下载与校验报告位于 `artifacts/android-sdk-installation.json`。
 
 本项目要求 Android SDK Platform 36、Build Tools 36.0.0、NDK 28.2.13676358、Gradle 9.3.1；JNI 插件另需 Platform 35 和 CMake 3.22.1。Android APK 支持 Android 7.0 / API 24 及以上。
 
@@ -104,7 +104,7 @@ cd flutter_app
 
 首次或政策版本更新后先进入隐私告知；同意前不初始化 UDP/周内容业务。设置 → 数据备份与恢复可通过系统文件选择器导出并读回校验，或确认后导入。切换正式签名之前必须完成独立恢复验证，不能卸载清数据绕过；细节见 [发行与迁移](ANDROID_RELEASE.md)。
 
-原脚本仍默认 debug，新增 `./scripts/run_android_debug.ps1 -Mode profile`。Profile/Release 的 AOT 编译在当前 Windows SDK 无法读取中文路径下的 app.dill，故使用 `prepare_android_build_workspace.ps1` 在既有 SDK 目录的 `horizon-builds/` 下创建全新英文源码副本。只复制 App 的 lib/assets/android 与锁文件，排除构建缓存和密钥，使用 `pub get --offline` 并核对锁文件未改变。Kotlin 的跨 C/D 盘增量缓存问题仅在副本中通过 `kotlin.incremental=false` 解决，不改原项目或全局 Gradle 配置。构建后仍经 `horizon-artifacts/` 英文 APK 路径安装。
+原脚本仍默认 debug，新增 `./scripts/android/run_android_debug.ps1 -Mode profile`。Profile/Release 的 AOT 编译在当前 Windows SDK 无法读取中文路径下的 app.dill，故使用 `prepare_android_build_workspace.ps1` 在既有 SDK 目录的 `horizon-builds/` 下创建全新英文源码副本。只复制 App 的 lib/assets/android 与锁文件，排除构建缓存和密钥，使用 `pub get --offline` 并核对锁文件未改变。Kotlin 的跨 C/D 盘增量缓存问题仅在副本中通过 `kotlin.incremental=false` 解决，不改原项目或全局 Gradle 配置。构建后仍经 `horizon-artifacts/` 英文 APK 路径安装。
 
 副本和产物只留本机，不提交、不上传、不自动清理；下一次构建创建新副本，不将副本反向覆盖原工程。公开发行字段从 `.tools/release/public-metadata.json` 读取，COS URL 从原配置读取。Profile 是性能检查模式，仍使用调试身份，**不是正式签名发行包**。默认 debug 的原流程不变。`-SkipBuild` 不应用新源码/配置，且不能与显式 WeeklyContentUrl 一起使用（包括显式空串）。
 

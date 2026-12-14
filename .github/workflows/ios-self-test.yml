@@ -25,7 +25,7 @@ jobs:
           xcodebuild -version
           flutter --version
       - name: Build device app and unsigned IPA
-        run: python3 scripts/prepare_ios.py unsigned-ipa --mode release --output artifacts/ios/Horizon-Link-unsigned.ipa
+        run: python3 scripts/ios/prepare_ios.py unsigned-ipa --mode release --output artifacts/ios/Horizon-Link-unsigned.ipa
       - name: Record checksum
         run: shasum -a 256 artifacts/ios/Horizon-Link-unsigned.ipa > artifacts/ios/Horizon-Link-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4

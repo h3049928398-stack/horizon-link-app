@@ -38,7 +38,7 @@ Android `0.4.0+7` 已使用原备案证书公开发行，支持三种 ABI。M210
 1. 将 `config/release.example.json` 复制到 `.tools/release/public-metadata.json`，补齐真实开发者名称、支持/隐私邮箱、稳定 HTTPS 政策地址、生效日期及已取得的 APP 备案号。示例全为空，不伪造身份。此处只放准备公开的资料，绝不放口令。
 2. 调试脚本默认读取该本机文件（允许空缺并在 App 明确显示待补充）。正式脚本会拒绝空缺、占位及不合规 URL。`config/weekly-content.json` 的真实 COS URL 自动并入 Dart defines，避免遗漏。
 3. 由保管人在当前 PowerShell 会话私密设置 `HL_KEYSTORE`（绝对路径）、`HL_STORE_PASSWORD`、`HL_KEY_ALIAS`、`HL_KEY_PASSWORD`。不要打印这些值、截屏或记录到日志。密钥及 `key.properties` 已被 Git 忽略。
-4. 运行 `./scripts/build_android_release.ps1 -CheckOnly` 做预检；`./scripts/build_android_release.ps1` 构建 APK，`-Format appbundle` 构建 AAB。预检只检查语法和文件存在，不能证明主体、备案号真实有效或政策公网可访问。
+4. 运行 `./scripts/android/build_android_release.ps1 -CheckOnly` 做预检；`./scripts/android/build_android_release.ps1` 构建 APK，`-Format appbundle` 构建 AAB。预检只检查语法和文件存在，不能证明主体、备案号真实有效或政策公网可访问。
 5. Profile/Release 通过 `prepare_android_build_workspace.ps1` 在现有 SDK 的英文目录新建源码副本、离线解析固定依赖，并仅在副本中禁用 Kotlin 增量编译以解决 C/D 跨盘缓存。原工程不移动或清理，锁文件须保持一致。
 6. Gradle release 使用独立 production signing config，缺密钥/必要 metadata 时失败，无 debug 回退。脚本经英文路径暂存，APK 用 apksigner 校验并拒绝标准 Android Debug 证书，记录公有证书信息与 SHA-256；不会自动安装、卸载或提交商店。AAB 按最终商店是否要求决定，并需另核对上传证书。
 
@@ -60,7 +60,7 @@ Android 不能用不同签名直接覆盖同包名应用。**不允许直接卸�
 
 启动先读取独立同意版本，未同意前不创建 AppController，不监听 UDP、不扫描地址、不请求周内容、不实例化阅读 WebView。拒绝可继续阅读，政策版本变化重新告知。撤回前保存当前快照、清本应用 WebView Cookie/网页存储，然后释放控制器并返回告知；原设置/记录不删除，重新同意后恢复。系统浏览器数据需用户在浏览器管理。
 
-App 内政策文本在 `lib/pages/privacy_page.dart`，包含中英文数据流、权限、第三方网站、COS 和备份说明。运行 `python scripts/export_privacy_policy.py` 生成与源码一致的静态 HTML 到 `artifacts/release-prep/privacy.html`；**只生成，不上传**。开发者和生效日期未补齐时仍是草案。托管后须检查 HTTPS 200、无需登录、手机浏览器可读、合适 Content-Type、不强制下载；COS 默认域名是否可供商店政策阅读需实际验证，不能假定上传 HTML 即完成。
+App 内政策文本在 `lib/pages/privacy_page.dart`，包含中英文数据流、权限、第三方网站、COS 和备份说明。运行 `python scripts/release/export_privacy_policy.py` 生成与源码一致的静态 HTML 到 `artifacts/release-prep/privacy.html`；**只生成，不上传**。开发者和生效日期未补齐时仍是草案。托管后须检查 HTTPS 200、无需登录、手机浏览器可读、合适 Content-Type、不强制下载；COS 默认域名是否可供商店政策阅读需实际验证，不能假定上传 HTML 即完成。
 
 原站 WebView 保留；仅允许来源站 HTTPS 导航，跨站 HTTPS 先确认再系统浏览器打开，HTTP/自定义 scheme/凭据 URL 被拦截。支持网页历史返回，验证登录/验证码不自动绕过。非预期跳转、手机断网重试仍按清单上机验收。
 
