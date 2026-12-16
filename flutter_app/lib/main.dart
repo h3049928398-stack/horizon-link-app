@@ -12,11 +12,14 @@ import 'services/privacy_consent.dart';
 import 'services/bundled_licenses.dart';
 import 'services/vivo_push.dart';
 import 'widgets/announcement_dialog.dart';
+import 'widgets/vehicle_change_overlay.dart';
 import 'widgets/app_theme.dart';
+import 'widgets/floating_tab_bar.dart';
 import 'widgets/ios_glass_controls.dart';
 import 'widgets/ios_options.dart';
 import 'widgets/liquid_glass.dart';
 import 'pages/dashboard_library.dart';
+import 'pages/data_page.dart';
 import 'pages/map_page.dart';
 import 'pages/guides_page.dart';
 import 'pages/settings_page.dart';
@@ -88,18 +91,46 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+enum _HomeTab {
+  dashboard('仪表盘', Icons.speed_outlined, Icons.speed_rounded),
+  map('地图', Icons.map_outlined, Icons.map_rounded),
+  data('数据', Icons.bar_chart_outlined, Icons.bar_chart_rounded),
+  guides('攻略', Icons.menu_book_outlined, Icons.menu_book_rounded),
+  settings('设置', Icons.settings_outlined, Icons.settings_rounded);
+
+  const _HomeTab(this.label, this.icon, this.selectedIcon);
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+class _AppShellState extends State<AppShell>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  late final _tabMotion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 190),
+    value: 1,
+  );
+  late final _tabOffset = _tabMotion.drive(
+    Tween(
+      begin: const Offset(0, .014),
+      end: Offset.zero,
+    ).chain(CurveTween(curve: Curves.easeOutCubic)),
+  );
+
   void _notificationOpened() {
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
-    setState(() => tab = 0);
+    setState(() => tab = _HomeTab.dashboard);
   }
 
   int _focusSerial = 0;
-  int tab = 0;
+  _HomeTab tab = _HomeTab.dashboard;
   late List<Widget?> _pages;
   Object? _mapViewState;
-  Object? _settingsViewState, _guidesViewState;
+  Object? _settingsViewState, _guidesViewState, _dataViewState;
+  bool _foreground = true;
   bool _backgrounded = false,
       _announcementVisible = false,
       _announcementScheduled = false;
@@ -143,18 +174,32 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  Widget _updatedPage(int index) {
-    if (index == 1 && _pages[index]?.key != ValueKey(widget.app.game)) {
+  Widget _updatedPage(_HomeTab page) {
+    final index = page.index;
+    if (page == _HomeTab.map &&
+        _pages[index]?.key != ValueKey(widget.app.game)) {
       _pages[index] = null;
     }
-    if (index != tab) return _pages[index] ?? const SizedBox.shrink();
-    if (index == 1) {
+    if (page == _HomeTab.data && (_pages[index] != null || tab == page)) {
+      final active = tab == page;
+      final app = widget.app;
+      final state = active
+          ? (app.game, app.settings.drivingGrid, app.drivingStatsRevision)
+          : null;
+      if (_pages[index] != null && state == _dataViewState) {
+        return _pages[index]!;
+      }
+      _dataViewState = state;
+      return _pages[index] = DataPage(app: app, active: active);
+    }
+    if (page != tab) return _pages[index] ?? const SizedBox.shrink();
+    if (page == _HomeTab.map) {
       final state = MapPage.viewState(widget.app);
       if (state == _mapViewState && _pages[index] != null) {
         return _pages[index]!;
       }
       _mapViewState = state;
-    } else if (index == 2) {
+    } else if (page == _HomeTab.guides) {
       final state = (
         widget.app.game,
         widget.app.settings.language,
@@ -169,7 +214,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         return _pages[index]!;
       }
       _guidesViewState = state;
-    } else if (index == 3) {
+    } else if (page == _HomeTab.settings) {
       final s = widget.app.settings;
       final state = (
         s,
@@ -192,21 +237,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       }
       _settingsViewState = state;
     }
-    return _pages[index] = _page(index);
+    return _pages[index] = switch (page) {
+      _HomeTab.dashboard => DashboardLibrary(app: widget.app),
+      _HomeTab.map => MapPage(key: ValueKey(widget.app.game), app: widget.app),
+      _HomeTab.data => DataPage(app: widget.app, active: true),
+      _HomeTab.guides => GuidesPage(app: widget.app),
+      _HomeTab.settings => SettingsPage(app: widget.app),
+    };
   }
 
-  Widget _page(int index) => switch (index) {
-    0 => DashboardLibrary(app: widget.app),
-    1 => MapPage(key: ValueKey(widget.app.game), app: widget.app),
-    2 => GuidesPage(app: widget.app),
-    _ => SettingsPage(app: widget.app),
-  };
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     VivoPush.instance.notificationOpened.addListener(_notificationOpened);
-    _pages = List.filled(4, null);
+    _pages = List.filled(_HomeTab.values.length, null);
     widget.app.addListener(_checkAnnouncement);
     widget.app.announcements.addListener(_checkAnnouncement);
     unawaited(widget.app.announcements.open());
@@ -215,6 +260,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tabMotion.dispose();
     VivoPush.instance.notificationOpened.removeListener(_notificationOpened);
     widget.app.removeListener(_checkAnnouncement);
     widget.app.announcements.removeListener(_checkAnnouncement);
@@ -223,6 +269,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground != foreground) {
+      setState(() => _foreground = foreground);
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _backgrounded = true;
@@ -231,8 +281,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _backgrounded = false;
       unawaited(widget.app.announcements.open());
     }
-    widget.app.setLimiterForeground(state == AppLifecycleState.resumed);
-    if (state == AppLifecycleState.resumed) {
+    widget.app.setLimiterForeground(foreground);
+    if (foreground) {
       widget.app.weekly.onForeground();
     }
     if (state == AppLifecycleState.inactive ||
@@ -256,33 +306,34 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _presentedOpening = 0;
       unawaited(widget.app.announcements.open());
       _focusSerial = 0;
-      _pages = List.filled(4, null);
+      _pages = List.filled(_HomeTab.values.length, null);
       _mapViewState = null;
-      _settingsViewState = _guidesViewState = null;
+      _settingsViewState = _guidesViewState = _dataViewState = null;
     }
   }
 
   Widget _connectionButton(BuildContext context, bool glass) {
+    final connected = widget.app.connected;
     final button = TextButton(
       onPressed: () => showConnection(context, widget.app),
       style: TextButton.styleFrom(
-        foregroundColor: widget.app.connected
+        foregroundColor: connected
             ? context.appAccentText
             : glass
             ? Theme.of(context).colorScheme.onSurface
             : context.appMuted,
-        minimumSize: glass ? const Size(44, 44) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.circle, size: 8),
-          const SizedBox(width: 4),
+          Icon(connected ? Icons.circle : Icons.circle_outlined, size: 8),
+          const SizedBox(width: 5),
           Flexible(
             child: LText(
-              widget.app.connected ? '已连接' : '未连接',
-              style: const TextStyle(fontSize: 10),
+              connected ? '已连接' : '未连接',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -298,89 +349,115 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int value) {
-    setState(() => tab = value);
-    if (value == 1 || value == 2) {
+    if (value < 0 || value >= _HomeTab.values.length) return;
+    final selected = _HomeTab.values[value];
+    if (selected != tab) {
+      final media = MediaQuery.of(context);
+      if (media.disableAnimations || media.accessibleNavigation) {
+        _tabMotion.value = 1;
+      } else {
+        _tabMotion.forward(from: 0);
+      }
+    }
+    setState(() => tab = selected);
+    if (selected == _HomeTab.map || selected == _HomeTab.guides) {
       unawaited(widget.app.weekly.refresh());
     }
   }
 
-  Widget _gameToolbar(BuildContext context, bool glass) {
+  Widget _gameToolbar(BuildContext context, bool glass, bool stacked) {
     final app = widget.app;
+    final title = LText(
+      tab.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final connection = Align(
+      alignment: Alignment.centerRight,
+      child: _connectionButton(context, glass),
+    );
+    final games = SegmentedButton<HorizonGame>(
+      key: const ValueKey('horizon-game-selector'),
+      segments: [
+        for (final game in HorizonGame.values)
+          ButtonSegment(value: game, label: Text(game.label)),
+      ],
+      selected: {app.game},
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+      ),
+      onSelectionChanged: app.canSelectGame
+          ? (selection) => app.selectGame(selection.single)
+          : null,
+    ).forPhone(context, context.tr('选择游戏'));
+    if (stacked) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          Row(
+            children: [
+              Expanded(
+                child: Align(alignment: Alignment.centerLeft, child: games),
+              ),
+              Expanded(child: connection),
+            ],
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
-        Expanded(
-          child: LText(
-            ['仪表盘', '地图', '攻略'][tab],
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        SegmentedButton<HorizonGame>(
-          key: const ValueKey('horizon-game-selector'),
-          segments: [
-            for (final game in HorizonGame.values)
-              ButtonSegment(value: game, label: Text(game.label)),
-          ],
-          selected: {app.game},
-          showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(
-            textStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-          onSelectionChanged: app.canSelectGame
-              ? (selection) => app.selectGame(selection.single)
-              : null,
-        ).forPhone(context, context.tr('选择游戏')),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: _connectionButton(context, glass),
-          ),
-        ),
+        Expanded(child: title),
+        games,
+        Expanded(child: connection),
       ],
     );
   }
 
-  Widget? _navigationBar(BuildContext context, bool floating) {
-    final labels = ['仪表盘', '地图', '攻略', '设置'].map(context.tr).toList();
-    if (floating) {
-      if (MediaQuery.viewInsetsOf(context).bottom > 0) return null;
+  Widget? _navigationBar(BuildContext context, bool native) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return null;
+    if (native) {
       return IosGlassControls(
         key: const ValueKey('glass-navigation'),
-        selectedIndex: tab,
-        labels: labels,
+        selectedIndex: tab.index,
+        labels: [for (final page in _HomeTab.values) context.tr(page.label)],
         onAction: _selectTab,
       );
     }
-    return NavigationBar(
-      height: 74,
-      selectedIndex: tab,
-      onDestinationSelected: _selectTab,
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(Icons.speed_outlined),
-          selectedIcon: const Icon(Icons.speed_rounded),
-          label: labels[0],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.map_outlined),
-          selectedIcon: const Icon(Icons.map_rounded),
-          label: labels[1],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.menu_book_outlined),
-          selectedIcon: const Icon(Icons.menu_book_rounded),
-          label: labels[2],
-        ),
-        NavigationDestination(
-          icon: const Icon(Icons.settings_outlined),
-          selectedIcon: const Icon(Icons.settings_rounded),
-          label: labels[3],
-        ),
-      ],
+    return FloatingTabBar(
+      navigation: NavigationBar(
+        height: 65,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
+        indicatorShape: const StadiumBorder(),
+        // The glass capsule provides touch feedback. Keep keyboard focus visible.
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          final showFocus =
+              states.contains(WidgetState.focused) &&
+              !states.contains(WidgetState.pressed);
+          return showFocus
+              ? context.appAccentText.withValues(alpha: .18)
+              : Colors.transparent;
+        }),
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 210),
+        selectedIndex: tab.index,
+        onDestinationSelected: _selectTab,
+        destinations: [
+          for (final page in _HomeTab.values)
+            NavigationDestination(
+              icon: Icon(page.icon),
+              selectedIcon: Icon(page.selectedIcon),
+              label: context.tr(page.label),
+            ),
+        ],
+      ),
     );
   }
 
@@ -399,55 +476,77 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           builder: (context, _) {
             _checkAnnouncement();
             final glass = LiquidGlass.enabledOf(context);
+            final textScaler = MediaQuery.textScalerOf(context);
+            final stackedToolbar =
+                tab != _HomeTab.settings &&
+                (textScaler.scale(16) > 21 ||
+                    (MediaQuery.sizeOf(context).width < 385 &&
+                        widget.app.settings.language == 'en'));
             final focus = widget.app.mapFocus;
             if (focus != null && focus.serial != _focusSerial) {
               _focusSerial = focus.serial;
-              tab = 1;
+              tab = _HomeTab.map;
             }
-            return Scaffold(
-              extendBody: glass,
-              appBar: AppBar(
-                title: tab == 3
-                    ? const LText('设置')
-                    : _gameToolbar(context, glass),
-              ),
-              body: Column(
-                children: [
-                  if (widget.app.storageReadFailed)
-                    MaterialBanner(
-                      content: Text(
-                        widget.app.settings.language == 'en'
-                            ? 'Saved data could not be read. Automatic saving is paused to protect the original. Open Settings → Backup & restore.'
-                            : '旧存档读取失败，已暂停自动保存以保护原文件。请前往设置 → 数据备份与恢复。',
+            return VehicleChangeOverlay(
+              app: widget.app,
+              active: tab == _HomeTab.dashboard && _foreground,
+              child: Scaffold(
+                extendBody: true,
+                appBar: AppBar(
+                  toolbarHeight: stackedToolbar
+                      ? 58 + textScaler.scale(30)
+                      : 58,
+                  title: tab == _HomeTab.settings
+                      ? const LText('设置')
+                      : _gameToolbar(context, glass, stackedToolbar),
+                ),
+                body: Column(
+                  children: [
+                    if (widget.app.storageReadFailed)
+                      MaterialBanner(
+                        content: Text(
+                          widget.app.settings.language == 'en'
+                              ? 'Saved data could not be read. Automatic saving is paused to protect the original. Open Settings → Backup & restore.'
+                              : '旧存档读取失败，已暂停自动保存以保护原文件。请前往设置 → 数据备份与恢复。',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => tab = _HomeTab.settings),
+                            child: Text(
+                              widget.app.settings.language == 'en'
+                                  ? 'Settings'
+                                  : '设置',
+                            ),
+                          ),
+                        ],
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => setState(() => tab = 3),
-                          child: Text(
-                            widget.app.settings.language == 'en'
-                                ? 'Settings'
-                                : '设置',
+                    Expanded(
+                      child: ClipRect(
+                        child: SlideTransition(
+                          position: _tabOffset,
+                          child: IndexedStack(
+                            index: tab.index,
+                            // Preserve every page's state while only updating the visible
+                            // page on the 10 Hz telemetry notifications.
+                            children: [
+                              for (final page in _HomeTab.values)
+                                TickerMode(
+                                  key: ValueKey(page),
+                                  enabled:
+                                      page == tab &&
+                                      (page != _HomeTab.data || _foreground),
+                                  child: _updatedPage(page),
+                                ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: tab,
-                      // Preserve every page's state while only updating the visible
-                      // page on the 10 Hz telemetry notifications.
-                      children: List.generate(
-                        4,
-                        (index) => TickerMode(
-                          enabled: index == tab,
-                          child: _updatedPage(index),
-                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                bottomNavigationBar: _navigationBar(context, glass),
               ),
-              bottomNavigationBar: _navigationBar(context, glass),
             );
           },
         ),

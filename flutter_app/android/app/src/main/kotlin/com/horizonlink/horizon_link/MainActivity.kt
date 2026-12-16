@@ -10,6 +10,7 @@ import android.view.WindowManager
 import android.widget.Toast
 
 class MainActivity : FlutterActivity() {
+    private var materialControls: MaterialControls? = null
     private var vivoChannel: MethodChannel? = null
     private var notifications: NotificationBridge? = null
     override fun onNewIntent(intent: Intent) {
@@ -26,6 +27,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        materialControls = MaterialControls(this, flutterEngine)
         notifications = NotificationBridge(this)
         vivoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "horizon_link/vivo_push")
         vivoChannel?.setMethodCallHandler { call, result -> notifications?.handle(call.method, call.arguments as? Boolean, result) }
@@ -114,6 +116,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        materialControls?.dispose()
         notifications?.dispose()
         PushRegistrationEvents.notificationOpened = null
         dashboardToast?.cancel()

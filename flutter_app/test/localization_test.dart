@@ -79,7 +79,7 @@ void main() {
   );
 
   testWidgets(
-    'settings switch all four tabs and Material dialogs in both languages',
+    'settings switch all five tabs and Material dialogs in both languages',
     (tester) async {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1;
@@ -110,7 +110,7 @@ void main() {
         const Locale('en'),
       );
       expect(find.text('Driving preferences'), findsOneWidget);
-      for (final label in ['Dashboard', 'Map', 'Guides', 'Settings']) {
+      for (final label in ['Dashboard', 'Map', 'Data', 'Guides', 'Settings']) {
         await tester.tap(
           find.descendant(
             of: find.byType(NavigationBar),

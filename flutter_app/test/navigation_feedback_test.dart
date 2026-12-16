@@ -84,7 +84,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.text('未连接游戏'), findsOneWidget);
-      await tester.tap(find.text('确定'));
+      expect(find.textContaining('游戏连接'), findsOneWidget);
+      await tester.tap(find.text('知道了'));
       await tester.pumpAndSettle();
       expect(find.text('导航到这里'), findsOneWidget);
       expect(app.navigation?.route, isNull);

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/core/backup.dart';
 import 'package:horizon_link/core/rev_limiter.dart';
+import 'package:horizon_link/core/shift_lights.dart';
 import 'package:horizon_link/core/telemetry.dart';
 
 void main() {
@@ -74,6 +75,106 @@ void main() {
       learner.snapshot(frame(6500), saved, available: false).shiftTargetRpm,
       isNull,
     );
+  });
+
+  test('only more than 115% of the learned peak starts fresh learning', () {
+    learn();
+    expect(learner.update(frame(8050), saved), isFalse);
+    expect(saved['17:800']!.rpm, 7000);
+    final over = frame(8051);
+    expect(learner.update(over, saved), isTrue);
+    final reset = learner.snapshot(over, saved, available: true);
+    expect(reset.shiftTargetRpm, isNull);
+    expect(reset.bounces, 0);
+    feed([7800, 8051, 7800]);
+    expect(saved, isEmpty);
+    feed([8051, 7800]);
+    expect(saved['17:800']!.rpm, 8051);
+  });
+
+  test('unusable overspeed samples leave the learned peak intact', () {
+    learn();
+    expect(learner.update(frame(8400), saved, interrupted: true), isFalse);
+    for (final sample in [
+      frame(8400, driving: false),
+      frame(8400, gear: 0),
+      frame(8400, gear: 11),
+      frame(8400, throttle: double.nan),
+      frame(60001),
+    ]) {
+      expect(learner.update(sample, saved), isFalse);
+    }
+    expect(saved['17:800']!.rpm, 7000);
+  });
+
+  test('partial throttle invalidates only the matching saved calibration', () async {
+    final writes = <String>[];
+    final app = AppController(
+      tick: false,
+      writeData: (text) async => writes.add(text),
+    )..ready = true;
+    addTearDown(app.dispose);
+    for (final key in ['17:800', '17:801', '18:800', 'fh5:17:800']) {
+      app.settings.limiterCalibrations[key] = const LimiterCalibration(7000, 9000);
+    }
+    app.ingest(frame(8300, throttle: .5));
+    expect(app.limiter.shiftTargetRpm, isNull);
+    app.ingest(frame(8100));
+    expect(app.limiter.bounces, 0);
+    await app.flushSaved();
+    final data = parseUserBackup(writes.last);
+    expect(data['settings']['limiterCalibrations'].keys, [
+      '17:801', '18:800', 'fh5:17:800',
+    ]);
+  });
+
+  test('upgraded PI learns despite small increases in consecutive peaks', () {
+    learn();
+    for (final rpm in <double>[8100, 7980, 8104, 7980, 8110, 7980]) {
+      learner.update(frame(rpm, pi: 900), saved);
+    }
+    expect(saved['17:800']!.rpm, 7000);
+    expect(saved['17:900']?.rpm, 8110);
+  });
+
+  test('a cut spread over several packets counts once per recovery', () {
+    for (var i = 0; i < 3; i++) {
+      feed([7800, 7780, 7760, 7740, 7720, 7750, 7780]);
+    }
+    expect(saved['17:800']?.rpm, 7800);
+  });
+
+  test('same PI with a lower limiter can recover from an unreachable cue', () {
+    saved['17:800'] = const LimiterCalibration(9000, 9000);
+    final peak = frame(6500);
+    double target() =>
+        learner.snapshot(peak, saved, available: true).shiftTargetRpm!;
+    expect(ShiftLights(6500, target()).litCount, 0);
+    learner.update(peak, saved);
+    feed([6300, 6500, 6300]);
+    expect(saved['17:800']!.rpm, 9000);
+    feed([6500]);
+    expect(learner.update(frame(6300), saved), isTrue);
+    expect(saved['17:800']!.rpm, 6500);
+    expect(ShiftLights(6500, target()).shiftNow, isTrue);
+  });
+
+  test('normal driving cannot replace a reachable calibration', () {
+    learn();
+    feed([6000, 5800, 6000, 5800, 6000, 5800]);
+    feed([4000, 3800, 4000, 3800]);
+    learner.update(frame(4000, throttle: .5), saved);
+    feed([4000, 3800]);
+    expect(saved['17:800']!.rpm, 7000);
+  });
+
+  test('tiny rises on a falling slope and drifting peaks do not lock', () {
+    feed([8000, 7950, 7951, 7900, 7901, 7850]);
+    expect(learner.snapshot(frame(7850), saved, available: true).bounces, 1);
+    learner.interrupt();
+    feed([8000, 7900, 8030, 7900, 8060, 7900]);
+    expect(saved, isEmpty);
+    expect(learner.snapshot(frame(7900), saved, available: true).bounces, 1);
   });
 
   test('one descending slope cannot count as three bounces', () {

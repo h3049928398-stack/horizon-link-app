@@ -23,6 +23,9 @@ String localize(String value, String language) {
   if (language != 'en') {
     return value == 'POSITION GAINED' ? '名次提升' : value;
   }
+  // A complete sentence takes precedence over fragments such as 红 in 红线.
+  final exact = _english[value];
+  if (exact != null) return exact;
   var result = value;
   for (final entry in _templates) {
     result = result.replaceAllMapped(entry.$1, (match) {
@@ -56,6 +59,25 @@ final _templates = _templateCopy.entries.map((entry) {
 }).toList();
 
 const _english = <String, String>{
+  '数据': 'Data',
+  '驾驶统计': 'Driving stats',
+  '累计驾驶': 'Driving time',
+  '开过的车': 'Cars driven',
+  '记录、曲线与轨迹回放': 'Recordings, charts and replays',
+  '查看车型、品牌和驾驶时长': 'Cars, brands and driving time',
+  '返回数据总览': 'Back to data overview',
+  '切换至紧凑列表': 'Switch to compact list',
+  '切换至双列车库': 'Switch to two-column garage',
+  '品牌': 'Brand',
+  '排序': 'Sort',
+  '全部品牌': 'All brands',
+  '时长从长到短': 'Longest first',
+  '时长从短到长': 'Shortest first',
+  '按车辆名称': 'Vehicle name',
+  '暂无驾驶统计': 'No driving stats yet',
+  '开始驾驶并接收游戏遥测后，车辆会显示在这里。':
+      'Cars appear here once driving telemetry is received.',
+  '车辆资料加载失败': 'Vehicle catalog unavailable',
   '本周活动': 'This week',
   '上期内容': 'Previous activities',
   '上期活动': 'Previous activity',
@@ -315,6 +337,12 @@ const _english = <String, String>{
   "取消选点": "Clear selection",
   "导航到这里": "Navigate here",
   "通知": "Notifications",
+  '地平线不会发送红线转速数据。赛用转速灯需要先学习红线转速才能亮起，基础仪表不支持转速灯。': 'Forza does not send redline data. Shift lights work once the dashboard learns the redline RPM. The Basic dashboard has no shift lights.',
+  '在游戏中保持同一挡位，踩满油门，直到转速灯亮起。': 'In the game, stay in one gear and hold full throttle until the shift lights appear.',
+  '车辆改装后需重新学习。': 'Repeat this step after modifying the car.',
+  '转速灯学习': 'Shift lights',
+  '暂时无法导航': 'Navigation unavailable',
+  '请在设置的“游戏连接”中连接游戏，再返回地图开始导航。': 'Connect to the game in Settings under Game connection, then return to the map to start navigation.',
   "未连接游戏": "Not connected to game",
   "地图正在准备，请稍后重试": "Map is loading. Please try again shortly.",
   "等待车辆定位，请进入游戏驾驶": "Waiting for vehicle position. Start driving in the game.",

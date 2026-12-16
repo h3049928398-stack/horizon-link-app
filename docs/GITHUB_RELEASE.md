@@ -1,5 +1,9 @@
 # GitHub 版本发布
 
+## v0.7 Android
+
+[发行页](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.7) · [更新说明](releases/v0.7-android.md)。包内0.7.0+24，原备案证书、三ABI/API24/36，政策2026-12-12.1。合并0.6维护、数据页/车辆详情/高清缓存/换车展示及文字扫光。452项Flutter/分析、36工具、10原生替身和1227字形审计通过；APK 80,909,216字节，SHA-256 4b474b72a2cacba841bcc8720e5b5d92b2d781a3e6401f831fe163bb38a960c0。当前手机开发签名身份升级保留实际数据，生产签名身份覆盖与iPhone/真实UDP/真实通知送达另验。GitHub不等于应用商店发行。
+
 公开项目与 Android 下载入口见 [GitHub Releases](https://github.com/h3049928398-stack/horizon-link-app/releases)。`horizon-link` 提供 v0.2.0 调试预发布。
 
 
@@ -61,21 +65,25 @@
 
 1. 检查工作区、远端分支及已有标签，保留本地开发成果。审查待提交清单，排除 `.tools/`、`artifacts/`、构建输出、本地资料、存档和签名密钥。
 2. 更新 README 和版本说明，运行 App 测试、Dart 静态分析及涉及工具的检查；具体结果记录在开发交接中。
-3. 使用 `scripts/build_android_release.ps1` 构建正式 APK。脚本读取公开周内容 URL，经英文路径构建并暂存 APK。另核对正式证书、包信息和 SHA-256。
+3. 使用 `scripts/android/build_android_release.ps1` 构建正式 APK。脚本读取公开周内容 URL，经英文路径构建并暂存 APK。另核对正式证书、包信息和 SHA-256。
 4. 有手机时，覆盖安装前读取当前存档基线；安装后比对设置、驾驶记录和同意状态。签名不一致时停止安装，不通过卸载清数据解决。
 5. 核对本机源码后，用 `.tools/release/export_app_source.py` 导出 App 源码提交，逐项审核拟上传历史和路径，并比对签名包对应的 `flutter_app/` 源码。仅推送审核后的导出提交和标签。创建 GitHub 草稿 Release，上传 APK 与校验文件，核对标签、提交、附件大小与摘要后发布。不得覆盖已有标签或重复发布同名版本。
 
 正式签名包使用 [Android 发行流程](ANDROID_RELEASE.md)，不能绕过该流程的资料和签名检查。上传 GitHub Release 不会更新 COS 每周内容，也不代表提交应用商店。
 
+## v0.6.1 Android（2026-12-04）
+
+[正式版下载](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.1) 对应0.6.1+12，FH5攻略顶部与FH6共用中英文说明。原备案签名三ABI；手机覆盖前后备份逐字节一致。公开main/tag为6da344e2ec0a8b0c1ba46983f6865875e80ed9f5。APK为75,126,223字节，SHA-256 bdf4112c6f1abcb28e091ff9adf764bf475e0d937c115daa5025efa264fd535a。[更新说明](releases/v0.6.1-android.md)
+
 ## v0.6.2 Android（2026-12-06）
 
-白底图标及设置主题色，维护版本0.6.2+17。原签名三ABI，兼容version2备份。正式发布状态以GitHub为准。[更新说明](releases/v0.6.2-android.md)
+[正式版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.2)，0.6.2+17，白底图标及自由主题色。原证书三ABI，329项Flutter/分析/15工具及字体审计通过，手机覆盖与8段记录备份一致；附件匿名完整下载核对通过。公开main/tag与私有0.6为b0a3f94959c9d631a231c4e1727352b988478f3b。APK SHA-256 `a251dc7a4902351e4805b67659aac55100f5088813b3b9f83858d2e379f6efe0`。COS版本清单及网站/iOS另行同步。
 
 ## v0.6.3 Android（2026-12-06）
 
-0.6.3+18维护更新，18种预设、圆角分组、精确RGB、键盘布局及主题复用。[更新说明](releases/v0.6.3-android.md)。实际正式发布状态以GitHub发行页为准。
+[正式下载](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.3)，0.6.3+18，18预设/圆角分组、小屏键盘及精确RGB修复、主题复用。公开main/tag和私有0.6为aa6db4011a52c4d2e894c81f5b8ed7156242e1ab。341项Flutter、分析、15工具及字体审计通过，原证书覆盖并保留实际8段记录/设置，附件匿名下载核对通过。APK SHA-256 `003342f9cc1925b3fb7f4dfd584f42454f405503e52552ab015fc3c027765045`。COS版本清单、网站、iOS及商店另行同步。[更新说明](releases/v0.6.3-android.md)
 
 
 ## v0.6.4 Android（2026-12-06）
 
-0.6.4+19维护更新，首次进入驾驶仪表显示红线学习说明；“说明”标题、加粗学习方法，确认后跨仪表/游戏和重启不重复提示。新增version2可选已读布尔，兼容旧备份；启动先等设置读完，避免重复提示。原签名/三ABI/权限及政策2026-12-04.1沿用。[更新说明](releases/v0.6.4-android.md) · [发行页面](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.4)。发布进度以发行页为准，iPhone单独验收。
+[正式下载](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.6.4)，0.6.4+19，首次驾驶红线学习说明、独立标题及粗体学习方法；确认后全局一次，启动读档竞态已回归。公开main/tag及私有0.6为59a9c1ebb80851a531651a4adf4ebbcdbe360b73，352项Flutter、分析、15工具及字体审计通过。原证书三ABI覆盖升级，实际8段记录与设置备份逐字节一致。APK 75,405,115字节，SHA-256 `ef65c9050fb68d13f2a0b83422681b5d16386e9fe6913e024f8d222d9531945e`，APK/校验文件已匿名完整下载比对。[更新说明](releases/v0.6.4-android.md)。COS清单、网站、iOS及商店另行同步。

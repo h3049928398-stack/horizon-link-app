@@ -5,6 +5,7 @@ import '../widgets/vivo_push_tile.dart';
 
 import '../widgets/ios_options.dart';
 import '../widgets/theme_color_picker.dart';
+import '../widgets/app_menu.dart';
 
 import '../app_controller.dart';
 import '../core/horizon_game.dart';
@@ -25,12 +26,37 @@ import 'announcements_page.dart';
 class SettingsPage extends StatelessWidget {
   final AppController app;
   const SettingsPage({super.key, required this.app});
+
+  Widget _appearanceTile(BuildContext context) {
+    const options = [
+      (AppAppearance.dark, '深色'),
+      (AppAppearance.light, '浅色'),
+      (AppAppearance.system, '跟随系统'),
+    ];
+    final current = app.settings.appearance;
+    void select(AppAppearance value) {
+      if (value != current) app.updateSettings((s) => s.appearance = value);
+    }
+
+    return ListTile(
+      leading: const Icon(Icons.brightness_6_outlined),
+      title: const LText('主题'),
+      trailing: AppMenu<AppAppearance>(
+        key: const ValueKey('appearance-selector'),
+        name: context.tr('主题'),
+        value: current,
+        options: [for (final (id, label) in options) (id, context.tr(label))],
+        onChanged: select,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
     padding: EdgeInsets.fromLTRB(
-      20,
+      appGutter,
       0,
-      20,
+      appGutter,
       30 + LiquidGlass.bottomClearanceOf(context),
     ),
     children: [
@@ -38,7 +64,9 @@ class SettingsPage extends StatelessWidget {
       AppGroup(
         children: [
           ListTile(
-            leading: Icon(Icons.wifi_rounded, color: context.appAccent),
+            leading: Icon(
+              app.connected ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+            ),
             title: LText(app.connected ? '已连接' : '未连接'),
             subtitle: LText(
               app.status,
@@ -49,62 +77,26 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
-      const SectionLabel('语言'),
-      AppGroup(
-        children: [
-          ListTile(
-            leading: Icon(Icons.translate_rounded, color: context.appAccent),
-            title: const LText('语言'),
-            trailing: DropdownButton<String>(
-              key: const ValueKey('language-selector'),
-              value: app.settings.language,
-              underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: 'zh', child: Text('中文')),
-                DropdownMenuItem(value: 'en', child: Text('English')),
-              ],
-              onChanged: (v) {
-                if (v != null) app.updateSettings((s) => s.language = v);
-              },
-            ).forPhone(context, context.tr('语言')),
-          ),
-        ],
-      ),
       const SectionLabel('外观'),
       AppGroup(
         children: [
           ListTile(
-            leading: Icon(
-              Icons.brightness_6_outlined,
-              color: context.appAccent,
+            leading: const Icon(Icons.translate_rounded),
+            title: const LText('语言'),
+            trailing: AppMenu<String>(
+              key: const ValueKey('language-selector'),
+              name: context.tr('语言'),
+              value: app.settings.language,
+              options: const [('zh', '中文'), ('en', 'English')],
+              onChanged: (v) => app.updateSettings((s) => s.language = v),
             ),
-            title: const LText('主题'),
-            trailing: DropdownButton<AppAppearance>(
-              key: const ValueKey('appearance-selector'),
-              value: app.settings.appearance,
-              underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: AppAppearance.dark, child: LText('深色')),
-                DropdownMenuItem(
-                  value: AppAppearance.light,
-                  child: LText('浅色'),
-                ),
-                DropdownMenuItem(
-                  value: AppAppearance.system,
-                  child: LText('跟随系统'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  app.updateSettings((s) => s.appearance = value);
-                }
-              },
-            ).forPhone(context, context.tr('主题')),
           ),
-          const Divider(indent: 16, endIndent: 16),
+          const Divider(indent: 52, endIndent: 16),
+          _appearanceTile(context),
+          const Divider(indent: 52, endIndent: 16),
           ListTile(
             key: const ValueKey('theme-color-selector'),
-            leading: Icon(Icons.palette_outlined, color: context.appAccent),
+            leading: const Icon(Icons.palette_outlined),
             title: const LText('主题色'),
             subtitle: const LText('自由选择，自动适配深浅主题'),
             trailing: Icon(Icons.circle, color: context.appAccent),
@@ -187,6 +179,7 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
+          const Divider(indent: 52, endIndent: 16),
           ListTile(
             key: const ValueKey('data-management'),
             leading: const Icon(Icons.save_alt),
@@ -201,6 +194,7 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
+          const Divider(indent: 52, endIndent: 16),
           ListTile(
             key: const ValueKey('about-privacy'),
             leading: const Icon(Icons.privacy_tip_outlined),
@@ -325,9 +319,9 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                 children: [
                   const LText(
                     '连接游戏',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Flexible(
                     child: SingleChildScrollView(
                       child: Column(
@@ -336,9 +330,9 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                           LText(
                             '手机与游戏设备连接同一局域网。游戏中打开 Data Out，目标 IP 填手机的局域网地址，端口与下方一致。',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               color: context.appMuted,
-                              height: 1.9,
+                              height: 1.55,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -377,13 +371,20 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
                               ),
                             ),
                           const SizedBox(height: 12),
-                          LText(
-                            '${app.status}\n数据包 ${app.packets} · 无效 ${app.rejected}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.appMuted,
-                              height: 1.8,
-                            ),
+                          AppGroup(
+                            children: [
+                              ListTile(
+                                leading: Icon(
+                                  app.connected
+                                      ? Icons.wifi_rounded
+                                      : Icons.wifi_off_rounded,
+                                ),
+                                title: LText(app.status),
+                                subtitle: LText(
+                                  '数据包 ${app.packets} · 无效 ${app.rejected}',
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -424,7 +425,7 @@ class _ConnectionSheetState extends State<_ConnectionSheet> {
               );
               final scaler = MediaQuery.textScalerOf(context);
               final compactHeight =
-                  144 + scaler.scale(22) + 2 * scaler.scale(17);
+                  144 + scaler.scale(25) + 2 * scaler.scale(17);
               if (LiquidGlass.enabledOf(context) &&
                   constraints.maxHeight < compactHeight) {
                 return SingleChildScrollView(child: content);

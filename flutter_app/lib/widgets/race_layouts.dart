@@ -3,7 +3,7 @@ part of 'dash_canvas.dart';
 /// Original vector layouts; photographic references are documented in
 /// docs/DASHBOARD_LAYOUTS.md. Only existing telemetry channels are displayed.
 extension _RaceLayouts on DashboardPainter {
-  static const _panel = Color(0xff11171b);
+  static const _panel = Color(0xff182025);
   static const _green = Color(0xff77ffab);
   static const _orange = Color(0xffffa348);
   String get _gear => f.gear == 0 ? 'R' : '${f.gear}';
@@ -47,7 +47,7 @@ extension _RaceLayouts on DashboardPainter {
   void _gt() {
     _header('GT', raceYellow);
     _rpmBar(raceYellow);
-    box(18, 118, 326, 278, _panel);
+    box(18, 118, 326, 278, _panel, radius: 9);
     text('CURRENT LAP', 38, 147, 22, muted, left: true, spacing: 2);
     text(lapTime(f.currentLap), 181, 200, 66, white, maxWidth: 300);
     line(38, 246, 324, 246, const Color(0xff30383d));
@@ -56,9 +56,9 @@ extension _RaceLayouts on DashboardPainter {
     text('LAST', 38, 346, 21, muted, left: true, spacing: 2);
     text(lapTime(f.lastLap), 238, 346, 36, white, maxWidth: 190);
 
-    box(360, 118, 398, 278, raceYellow, radius: 4);
-    text('GEAR', 559, 146, 22, const Color(0xff40461d), spacing: 6);
-    text(_gear, 559, 273, 250, const Color(0xff080d02), maxWidth: 360);
+    box(360, 118, 398, 278, const Color(0xff262e20), radius: 9);
+    text('GEAR', 559, 146, 22, muted, spacing: 6);
+    text(_gear, 559, 273, 250, raceYellow, maxWidth: 360);
 
     text('SPEED / $_unit', 1020, 145, 22, muted, spacing: 3);
     text('${speed.round()}', 1020, 246, 166, white, maxWidth: 480);
@@ -76,13 +76,13 @@ extension _RaceLayouts on DashboardPainter {
     text(_position, 82, 157, 55, raceYellow);
     text('LAP $_lap', 82, 210, 24, muted);
 
-    box(768, 104, 494, 104, _panel);
+    box(768, 104, 494, 104, _panel, radius: 9);
     text('CURRENT LAP', 788, 128, 21, muted, left: true, spacing: 2);
     text(lapTime(f.currentLap), 1015, 170, 58, white, maxWidth: 440);
-    box(768, 220, 494, 82, const Color(0xff10271e));
+    box(768, 220, 494, 82, const Color(0xff10271e), radius: 9);
     text('BEST', 788, 260, 23, _green, left: true, spacing: 2);
     text(lapTime(f.bestLap), 1110, 260, 46, _green, maxWidth: 270);
-    box(768, 314, 494, 82, _panel);
+    box(768, 314, 494, 82, _panel, radius: 9);
     text('LAST', 788, 355, 23, muted, left: true, spacing: 2);
     text(lapTime(f.lastLap), 1110, 355, 46, white, maxWidth: 270);
   }
@@ -132,13 +132,13 @@ extension _RaceLayouts on DashboardPainter {
     text('RACE TIME  ${lapTime(f.raceTime)}', 24, 379, 28, muted, left: true);
     text('$_position  /  LAP $_lap', 660, 379, 30, white, maxWidth: 290);
 
-    box(856, 118, 406, 278, _orange, radius: 4);
-    text('GEAR', 1059, 145, 22, const Color(0xff573514), spacing: 6);
-    text(_gear, 1059, 273, 250, const Color(0xff180c02), maxWidth: 370);
+    box(856, 118, 406, 278, const Color(0xff30241c), radius: 9);
+    text('GEAR', 1059, 145, 22, muted, spacing: 6);
+    text(_gear, 1059, 273, 250, _orange, maxWidth: 370);
   }
 
   void _footer() {
-    box(18, 412, 390, 90, _panel);
+    box(18, 412, 390, 90, _panel, radius: 7);
     if (settings.tires) {
       for (var i = 0; i < 4; i++) {
         final x = 66 + i * 98.0;
@@ -156,7 +156,7 @@ extension _RaceLayouts on DashboardPainter {
       text('${f.torque.round()} N·m', 213, 473, 37, white, maxWidth: 350);
     }
 
-    box(424, 412, 404, 90, _panel);
+    box(424, 412, 404, 90, _panel, radius: 7);
     if (settings.inputs) {
       _pedal('THROTTLE', 438, 438, f.throttle, _green);
       _pedal('BRAKE', 438, 476, f.brake, raceRed);
@@ -172,7 +172,7 @@ extension _RaceLayouts on DashboardPainter {
       );
     }
 
-    box(844, 412, 418, 90, _panel);
+    box(844, 412, 418, 90, _panel, radius: 7);
     text('FUEL', 864, 434, 18, muted, left: true, spacing: 2);
     text('${(f.fuel * 100).round()} %', 936, 474, 37, white);
     line(1043, 428, 1043, 486, const Color(0xff30383d));

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/app_version_check.dart';
 import '../services/release_info.dart';
+import 'android_material_controls.dart';
 import 'app_theme.dart';
 
 class VersionCheckTile extends StatefulWidget {
@@ -64,7 +65,9 @@ class _VersionCheckTileState extends State<VersionCheckTile> {
         ),
       ),
     ),
-    trailing: const Icon(Icons.refresh_rounded),
+    trailing: _busy && usesAndroidMaterial
+        ? const AndroidMaterialProgress()
+        : const Icon(Icons.refresh_rounded),
     onTap: _busy ? null : _check,
   );
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -130,6 +131,12 @@ void main() {
           final inputs = tester.getRect(
             find.byKey(const ValueKey('replay-input-panel')),
           );
+          final wheel = tester.getRect(
+            find.byKey(const ValueKey('replay-wheel')),
+          );
+          expect(wheel.width, equals(wheel.height));
+          expect(wheel.width, greaterThanOrEqualTo(48));
+          expect(inputs.contains(wheel.center), isTrue);
           expect(map.right, lessThan(chart.left));
           expect(map.width, greaterThan(chart.width * 1.4));
           expect(chart.bottom, lessThan(inputs.top));
@@ -413,6 +420,14 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('replay-steer'))).data,
         '-20%',
       );
+      final wheel = tester.widget<Transform>(
+        find.byKey(const ValueKey('replay-wheel')),
+      );
+      final angle = math.atan2(
+        wheel.transform.entry(1, 0),
+        wheel.transform.entry(0, 0),
+      );
+      expect(angle, closeTo(-27 * math.pi / 180, 1e-6));
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('replay-speed'))).data,
         '43 km/h',
@@ -477,11 +492,10 @@ void main() {
   ) async {
     await tester.pumpWidget(host(ReplayPage(session: recording())));
     await tester.pumpAndSettle();
-    tester
-        .widget<DropdownButton<double>>(
-          find.byKey(const ValueKey('replay-rate')),
-        )
-        .onChanged!(2);
+    await tester.tap(find.byKey(const ValueKey('replay-rate')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2×').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('replay-play')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 550));

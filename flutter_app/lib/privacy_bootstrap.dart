@@ -107,7 +107,7 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
     if (app != null) return HorizonApp(key: ObjectKey(app), controller: app!);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(brightness: Brightness.light),
       home: Builder(
         builder: (context) => Scaffold(
           appBar: AppBar(

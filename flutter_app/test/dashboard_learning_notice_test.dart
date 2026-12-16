@@ -6,11 +6,12 @@ import 'package:horizon_link/core/road_graph.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
+import 'package:horizon_link/l10n.dart';
 import 'package:horizon_link/core/backup.dart';
 import 'package:horizon_link/core/horizon_game.dart';
 import 'package:horizon_link/pages/dashboard_screen.dart';
 
-const notice = '由于地平线不会发送红线数据，赛用转速灯（基础仪表没有）需要在学习到红线转速后才能生效';
+const notice = '地平线不会发送红线转速数据。赛用转速灯需要先学习红线转速才能亮起，基础仪表不支持转速灯。';
 
 void main() {
   for (final id in [...DashboardStyle.values.map((s) => s.name), 'custom']) {
@@ -47,6 +48,16 @@ void main() {
         await tester.tap(find.text('Drive'));
         await tester.pumpAndSettle();
         expect(find.text(notice), findsOneWidget);
+        expect(find.text('转速灯学习'), findsOneWidget);
+        expect(find.textContaining('车辆改装后需重新学习。'), findsOneWidget);
+        if (id == 'basic') {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(app.settings.dashboardLearningNoticeSeen, isFalse);
+          expect(find.byType(DashboardScreen), findsNothing);
+          await tester.tap(find.text('Drive'));
+          await tester.pumpAndSettle();
+        }
         expect(app.settings.toJson()['dashboardLearningNoticeSeen'], isNull);
         await tester.tap(find.text('知道了'));
         await tester.pumpAndSettle();
@@ -100,6 +111,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: nav,
+          locale: const Locale('en'),
+          localizationsDelegates: const [AppCopy.delegate],
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(3.2)),
@@ -119,9 +132,11 @@ void main() {
       await tester.tap(find.text('Drive'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Forza does not transmit redline'),
+        find.textContaining('Forza does not send redline'),
         findsOneWidget,
       );
+      expect(find.textContaining('after modifying the car.'), findsOneWidget);
+      expect(find.text('OK').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       nav.currentState!.pop();
       await tester.pumpAndSettle();

@@ -4,7 +4,7 @@
 
 ## 最小改动
 
-在现有 `weekly.json` **根对象**增加可选字段 `guideUrl`，与 `schemaVersion`、`revision`、`periods` 同级。继续使用 schemaVersion 1、同一份文件及同一内容入口；不用新增接口，也不需要手机登录网站后台。
+在每款游戏的周活动 JSON 根对象增加可选字段 `guideUrl`，与 `schemaVersion`、`revision`、`periods` 同级。FH6 沿用 `weekly/weekly.json`，FH5 使用 `weekly/fh5.json`，根字段同时写入 `"game": "fh5"`。两者都使用 schemaVersion 1 和小黑盒 HTTPS 分享地址。手机继续匿名读取公开对象，管理操作走网站的管理员后台。
 
 ```json
 {

@@ -348,19 +348,20 @@ class DashboardPainter extends CustomPainter {
       sweep,
       false,
       Paint()
-        ..color = const Color(0xff1a1e21)
-        ..strokeWidth = 3
+        ..color = const Color(0xff283037)
+        ..strokeWidth = 7
         ..style = PaintingStyle.stroke,
     );
     final fraction = (value / max).clamp(0.0, 1.0);
     c.drawArc(
-      Rect.fromCircle(center: Offset(x, y), radius: radius - 5),
+      Rect.fromCircle(center: Offset(x, y), radius: radius),
       start,
       sweep * fraction,
       false,
       Paint()
-        ..color = accent.withValues(alpha: .55)
-        ..strokeWidth = 4
+        ..color = accent
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke,
     );
     final ticks = rpm ? 45 : 64, major = rpm ? 5 : 8;
@@ -420,8 +421,7 @@ class DashboardPainter extends CustomPainter {
   });
 
   void basic() {
-    text('HORIZON', 42, 29, 20, muted, left: true, spacing: 4);
-    text('STREET / 01', 1238, 29, 19, muted);
+    text('HORIZON LINK', 42, 29, 20, white, left: true, spacing: 3);
     dial(
       282,
       258,
@@ -445,7 +445,7 @@ class DashboardPainter extends CustomPainter {
       settings.mph ? 'MPH' : 'KM/H',
       raceCyan,
     );
-    text('GEAR', 640, 141, 23, muted, spacing: 5);
+    text('GEAR', 640, 145, 23, muted, spacing: 4);
     text(f.gear == 0 ? 'R' : '${f.gear}', 640, 265, 194, white);
     for (var i = 0; i < 12; i++) {
       final target = shiftTargetRpm ?? 0;
@@ -466,7 +466,7 @@ class DashboardPainter extends CustomPainter {
       text('FUEL', 640, 391, 18, muted, spacing: 2);
       text('${(f.fuel * 100).round()} %', 640, 426, 34, white);
     }
-    line(45, 477, 1235, 477, const Color(0xff303439));
+    box(45, 477, 1190, 55, const Color(0xff171c20), radius: 8);
     final entries = [
       ('POWER', '${f.power.round()}', 'kW'),
       ('TORQUE', '${f.torque.round()}', 'N·m'),
@@ -474,7 +474,9 @@ class DashboardPainter extends CustomPainter {
       ('FUEL', '${(f.fuel * 100).round()}', '%'),
     ];
     for (var i = 0; i < entries.length; i++) {
-      final x = 92 + i * 315.0;
+      final start = 45 + i * 297.5;
+      final x = start + 35;
+      if (i > 0) line(start, 489, start, 520, const Color(0xff41484e));
       text(entries[i].$1, x, 505, 17, muted, left: true, spacing: 2);
       text(entries[i].$2, x + 139, 505, 36, white);
       text(entries[i].$3, x + 195, 509, 17, muted);
@@ -561,7 +563,6 @@ class DashboardPainter extends CustomPainter {
     shiftLights();
     text('HORIZON  /  RACE', 24, 63, 24, white, left: true, spacing: 3);
     text('${f.rpm.round()} RPM', 650, 62, 33, raceYellow);
-    text('LIVE TELEMETRY', 1120, 63, 20, muted, spacing: 2);
     for (var i = 0; i < 80; i++) {
       box(
         18 + i * 15.6,
@@ -574,10 +575,10 @@ class DashboardPainter extends CustomPainter {
       );
     }
 
-    box(18, 114, 292, 235, white);
-    text('SPEED', 43, 144, 24, const Color(0xff444a4e), left: true, spacing: 3);
-    text(speed.round().toString(), 164, 244, 160, const Color(0xff070909));
-    text(settings.mph ? 'MPH' : 'KM/H', 267, 323, 21, const Color(0xff444a4e));
+    box(18, 114, 292, 235, const Color(0xff1c2428), radius: 11);
+    text('SPEED', 43, 144, 24, muted, left: true, spacing: 3);
+    text(speed.round().toString(), 164, 239, 174, white, maxWidth: 251);
+    text(settings.mph ? 'MPH' : 'KM/H', 164, 321, 23, raceCyan, spacing: 2);
     line(328, 114, 328, 493, const Color(0xff394047));
     text('GEAR', 584, 135, 23, muted, spacing: 6);
     text(f.gear == 0 ? 'R' : '${f.gear}', 582, 255, 246, white);
@@ -586,22 +587,16 @@ class DashboardPainter extends CustomPainter {
 
     text('CURRENT LAP', 863, 140, 22, muted, left: true, spacing: 3);
     text(lapTime(f.currentLap), 1058, 201, 72, white);
-    box(857, 256, 403, 66, const Color(0xff192e20));
+    box(857, 256, 403, 66, const Color(0xff192e20), radius: 7);
     text('BEST', 873, 290, 22, const Color(0xff8aa993), left: true, spacing: 2);
     text(lapTime(f.bestLap), 1124, 291, 41, const Color(0xff77ffab));
     text('LAST', 874, 349, 22, muted, left: true, spacing: 2);
     text(lapTime(f.lastLap), 1123, 351, 38, white);
 
-    box(18, 365, 139, 128, raceYellow);
-    text('POSITION', 87, 389, 20, const Color(0xff465019), spacing: 1);
-    text(
-      f.position > 0 ? 'P${f.position}' : '--',
-      87,
-      445,
-      72,
-      const Color(0xff0b1000),
-    );
-    box(172, 365, 138, 128, const Color(0xff20272a));
+    box(18, 365, 139, 128, const Color(0xff262e20), radius: 7);
+    text('POSITION', 87, 389, 20, muted, spacing: 1);
+    text(f.position > 0 ? 'P${f.position}' : '--', 87, 445, 72, raceYellow);
+    box(172, 365, 138, 128, const Color(0xff20272a), radius: 7);
     text('LAP', 241, 389, 20, muted, spacing: 2);
     text(
       f.position > 0 ? '${f.lap + 1}'.padLeft(2, '0') : '--',

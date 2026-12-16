@@ -1,4 +1,5 @@
 import 'horizon_game.dart';
+import 'shift_lights.dart';
 import 'telemetry.dart';
 
 /// Adapted from 23sigma/forza-wheel-leds (MIT), with interruption and
@@ -65,17 +66,24 @@ class LimiterSnapshot {
 }
 
 class RevLimiterLearner {
+  static const _dropRpm = 40;
+  static double _target(double rpm, int gear) => rpm - (gear <= 3 ? 750 : 500);
+
   String? _key;
   TelemetryFrame? _previous;
   double _peak = 0;
+  double _cyclePeak = 0;
+  double _firstPeak = 0;
   int _bounces = 0;
-  bool _needsRecovery = false;
+  double? _trough;
 
   void interrupt() {
     _previous = null;
     _peak = 0;
+    _cyclePeak = 0;
+    _firstPeak = 0;
     _bounces = 0;
-    _needsRecovery = false;
+    _trough = null;
   }
 
   /// Returns whether the persistent calibration map changed.
@@ -107,7 +115,7 @@ class RevLimiterLearner {
         !f.driving ||
         !validRpm(f.rpm) ||
         !f.throttle.isFinite ||
-        f.throttle < 250 / 255 ||
+        f.throttle < 0 ||
         f.throttle > 1 ||
         f.gear < 1 ||
         f.gear > 10) {
@@ -127,27 +135,59 @@ class RevLimiterLearner {
       interrupt();
       // Start fresh in the new gear; never compare across the transition.
     }
-    if (saved.containsKey(key)) return changed;
-    if (f.rpm > _peak) {
-      _peak = f.rpm;
-      _bounces = 0;
-      _needsRecovery = false;
-    }
-    final last = _previous;
-    if (_needsRecovery) {
-      if (last != null && f.rpm > last.rpm && f.rpm >= _peak * .98) {
-        _needsRecovery = false;
+    // Even partial throttle can disprove a low estimate. Compare against
+    // the learned peak, not the earlier, gear-dependent shift target.
+    if (calibration != null && !changed) {
+      if (f.rpm * 100 > calibration.rpm * 115) {
+        saved.remove(key);
+        interrupt();
+        changed = true;
+      } else if (f.rpm >=
+          _target(calibration.rpm, f.gear) - ShiftLights.leadRpm) {
+        // Only probe for a lower limiter while the old lights stay dark.
+        interrupt();
+        return false;
       }
-    } else if (last != null &&
-        last.rpm > _peak * .98 &&
-        last.rpm - f.rpm > 40) {
+    }
+    if (f.throttle < 250 / 255) {
+      interrupt();
+      return changed;
+    }
+    // Anchor tolerance to the first bounce so a steady climb cannot ratchet
+    // the accepted range upward by a few RPM on every packet.
+    if (_bounces > 0 && f.rpm > _firstPeak + _dropRpm) {
+      _bounces = 0;
+      _trough = null;
+    }
+    if (f.rpm > _peak) _peak = f.rpm;
+    final trough = _trough;
+    if (trough != null) {
+      if (f.rpm < trough) {
+        _trough = f.rpm;
+      } else if (f.rpm - trough > _dropRpm && f.rpm >= _peak * .98) {
+        _trough = null;
+        _cyclePeak = f.rpm;
+      }
+    } else if (f.rpm > _cyclePeak) {
+      _cyclePeak = f.rpm;
+    } else if (_cyclePeak - f.rpm > _dropRpm) {
+      // A cut may span several packets. Count once until RPM recovers.
+      if (_bounces == 0) _firstPeak = _cyclePeak;
+      if (calibration != null &&
+          !changed &&
+          (_cyclePeak - _firstPeak).abs() > _dropRpm) {
+        interrupt();
+        return false;
+      }
       _bounces++;
-      _needsRecovery = true;
+      _trough = f.rpm;
       if (_bounces >= 3) {
         // Bound the cache without evicting other cars implicitly.
-        if (saved.length < 2048 || saved.containsKey(key)) {
+        if (_target(_peak, f.gear) > 0 &&
+            (saved.length < 2048 || saved.containsKey(key))) {
           saved[key] = LimiterCalibration(_peak, f.maxRpm);
-          changed = true;
+          interrupt();
+          return true;
         }
       }
     }
@@ -171,7 +211,7 @@ class RevLimiterLearner {
         : null;
     final active = available && key != null && validRpm(f.maxRpm);
     final target = active && calibration != null && f.gear >= 1 && f.gear <= 10
-        ? calibration.rpm - (f.gear <= 3 ? 750 : 500)
+        ? _target(calibration.rpm, f.gear)
         : null;
     return LimiterSnapshot(
       available: active,

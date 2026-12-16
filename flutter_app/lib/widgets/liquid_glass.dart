@@ -21,7 +21,7 @@ class LiquidGlass extends StatefulWidget {
   // The shell's extended Scaffold supplies the height of the floating bar
   // here. Pad the page content, leaving its background visible under the bar.
   static double bottomClearanceOf(BuildContext context) =>
-      enabledOf(context) ? MediaQuery.paddingOf(context).bottom : 0;
+      MediaQuery.paddingOf(context).bottom;
 
   @override
   State<LiquidGlass> createState() => _LiquidGlassState();
@@ -186,14 +186,21 @@ class LiquidGlassAlertDialog extends StatelessWidget {
     required this.title,
     required this.content,
     required this.actions,
+    this.scrollable = false,
   });
 
   final Widget title;
   final Widget content;
   final List<Widget> actions;
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: scrollable,
+    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+    contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+    actionsPadding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
     title: title,
     content: content,
     actions: LiquidGlass.enabledOf(context)

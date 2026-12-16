@@ -65,16 +65,16 @@ Flutter/Dart 在手机本地执行 A*，搜索状态是有向路段，只走提�
 - 771 个坐标直接从公开网站的 35 个类别页面读取；车房 / 秘藏页面没有返回坐标，因此另外 24 个使用已有社区坐标来源。所有位置都保留 URL 并标为待实测。没有使用社区目录中的「道路代理位置」冒充收藏品位置。目标没有官方高度时，用邻近道路高度估计导航接近点；到达道路入口不代表已经拿到收藏品。
 - 游戏数据库 `Stripped/gamedbRC.slt` 无 SQLite 明文头，未能直接读取完整地点表。地点层因此来自公开地图，未伪称为从数据库提取。
 - 2026-10-28 从 `Stripped/StringTables/CHS.zip`、`EN.zip`、`CHT.zip` 只读解析内置名称，按同表 IDS/哈希配对。`Landmarks.str` 有 75 条地标名称；研究结果在 `artifacts/place-names/`。随后按用户要求接入独立的 `assets/map/place_names.json` 名称覆盖表：550 条现有地点记录匹配游戏中文名，200 条广告牌和 170 条赛道几何起点使用通用双语标签，45 条（含 24 个车房/秘藏车型原名）保留原名。没有把全部 861 条研究候选直接灌入 App。
-- 名称按类别限制来源表，歧义时不猜测；少量经过核对的拼写/简称别名在 `scripts/prepare_place_names.py` 明确列出。覆盖表保留原英文、表名/IDS、别名标记及源 ZIP 哈希；`places.json` 的 ID、坐标、分类、来源及质量标签不变。游戏名称匹配不代表已核实社区地点坐标或 Route ID 对应关系。
-- 默认中文，设置页可以切换 English 并本地保存；地图列表、重叠地点选择和导航卡片随语言显示名称，搜索同时接受中英文及地点 ID。尚未匹配的名称保留原拼写。重新生成覆盖表执行 `python scripts/prepare_place_names.py`，再运行字体脚本以包含新增汉字。
+- 名称按类别限制来源表，歧义时不猜测；少量经过核对的拼写/简称别名在 `scripts/maps/prepare_place_names.py` 明确列出。覆盖表保留原英文、表名/IDS、别名标记及源 ZIP 哈希；`places.json` 的 ID、坐标、分类、来源及质量标签不变。游戏名称匹配不代表已核实社区地点坐标或 Route ID 对应关系。
+- 默认中文，设置页可以切换 English 并本地保存；地图列表、重叠地点选择和导航卡片随语言显示名称，搜索同时接受中英文及地点 ID。尚未匹配的名称保留原拼写。重新生成覆盖表执行 `python scripts/maps/prepare_place_names.py`，再运行字体脚本以包含新增汉字。
 - 没有提取玩家已收集 / 已发现状态，没有接入云端服务。真实游戏 UDP 协议偏移仍需此前约定的实测校准。
 - 已完成逻辑、资源与窄屏交互测试，安卓已验证地图加载、地点选择及本地路线规划；尚未做 FH6 实车路线比对、真机游戏位置更新导航或安卓/iOS 性能验收。
 
 ## 重新提取
 
 ```powershell
-python scripts/extract_fh6_map.py --media 'D:\SteamLibrary\steamapps\common\ForzaHorizon6\media'
-python scripts/prepare_flutter_fonts.py
+python scripts/maps/extract_fh6_map.py --media 'D:\SteamLibrary\steamapps\common\ForzaHorizon6\media'
+python scripts/assets/prepare_flutter_fonts.py
 cd flutter_app
 ..\flutter.ps1 test --no-pub
 ..\flutter.ps1 build web --no-pub --no-web-resources-cdn --no-wasm-dry-run
@@ -82,7 +82,7 @@ cd flutter_app
 
 输出：`flutter_app/assets/map/`；审计报告：`artifacts/map-extraction.json`。提取器只接受当前已知的 WVAN / 纹理布局，遇到不支持格式会报错，不覆盖游戏文件。游戏更新后须重新检查源哈希、瓦片与定位。
 
-公开地点快照为 `artifacts/hub-coordinate-source.json`，缓存网页位于 `artifacts/map_sources/`。显式运行 `python scripts/fetch_fh6_places.py` 会读取缺少的页面并逐类保存结果；已有缓存不联网。要刷新特定类别，先把对应缓存 HTML 移到备份位置再运行。脚本核对每类预期数量，记录缺坐标或网络错误，不把部分数据宣称为完整数据。坐标由网站的 WebMercator 映射，经 Scenic Navigator 的两个遥测校准锚点转换到世界 X/Z；精度仍需实测。
+公开地点快照为 `artifacts/hub-coordinate-source.json`，缓存网页位于 `artifacts/map_sources/`。显式运行 `python scripts/maps/fetch_fh6_places.py` 会读取缺少的页面并逐类保存结果；已有缓存不联网。要刷新特定类别，先把对应缓存 HTML 移到备份位置再运行。脚本核对每类预期数量，记录缺坐标或网络错误，不把部分数据宣称为完整数据。坐标由网站的 WebMercator 映射，经 Scenic Navigator 的两个遥测校准锚点转换到世界 X/Z；精度仍需实测。
 
 ## 来源与署名
 

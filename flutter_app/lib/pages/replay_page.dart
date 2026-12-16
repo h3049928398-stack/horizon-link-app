@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../widgets/ios_options.dart';
+import '../widgets/app_menu.dart';
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -154,7 +155,10 @@ class _ReplayPageState extends State<ReplayPage>
                     widget.session.source == 'demo'
                         ? '历史测试记录 · 回放'
                         : '本地记录 · 回放',
-                    style: TextStyle(fontSize: 10, color: context.appAccentText),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: context.appAccentText,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -366,26 +370,20 @@ class _ReplayPageState extends State<ReplayPage>
               label: _clock(seconds),
             ),
           ),
-          DropdownButton<double>(
+          AppMenu<double>(
             key: const ValueKey('replay-rate'),
-            value: rate,
-            underline: const SizedBox.shrink(),
-            onChanged: (value) => setState(() => rate = value!),
-            items: [
-              for (final value in [.5, 1.0, 2.0, 4.0])
-                DropdownMenuItem(
-                  value: value,
-                  child: Text(
-                    '${value % 1 == 0 ? value.toInt() : value}×',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ),
-            ],
-          ).forPhone(
-            context,
-            Localizations.localeOf(context).languageCode == 'en'
+            name: Localizations.localeOf(context).languageCode == 'en'
                 ? 'Playback speed'
                 : '回放速度',
+            value: rate,
+            textStyle: const TextStyle(fontSize: 13),
+            options: const [
+              (.5, '0.5×'),
+              (1.0, '1×'),
+              (2.0, '2×'),
+              (4.0, '4×'),
+            ],
+            onChanged: (value) => setState(() => rate = value),
           ),
         ],
       ),
@@ -398,6 +396,7 @@ class _ReplayPageState extends State<ReplayPage>
     decoration: BoxDecoration(
       color: context.appSurface,
       borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: context.appLine),
     ),
     child: Column(
       children: [
@@ -437,18 +436,9 @@ class _ReplayPageState extends State<ReplayPage>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: context.isDark
-                                  ? channel.color
-                                  : Color.lerp(
-                                      channel.color,
-                                      Colors.black,
-                                      .5,
-                                    )!,
-                              shape: BoxShape.circle,
-                            ),
+                            width: 9,
+                            height: 2,
+                            color: channel.chartColor(context.isDark),
                           ),
                           const SizedBox(width: 4),
                           LText(
@@ -464,13 +454,7 @@ class _ReplayPageState extends State<ReplayPage>
                             key: ValueKey('replay-chart-value-${channel.name}'),
                             style: TextStyle(
                               fontSize: 11,
-                              color: context.isDark
-                                  ? channel.color
-                                  : Color.lerp(
-                                      channel.color,
-                                      Colors.black,
-                                      .5,
-                                    )!,
+                              color: channel.chartColor(context.isDark),
                               fontFamily: 'Dashboard',
                             ),
                           ),
@@ -504,6 +488,10 @@ class _ReplayPageState extends State<ReplayPage>
                           chart,
                           Set.of(channels),
                           index,
+                          dark: context.isDark,
+                          surface: context.appSurface,
+                          ink: context.appMuted,
+                          grid: context.appLine,
                         ),
                       ),
                     ),
@@ -625,6 +613,9 @@ class _ReplayPageState extends State<ReplayPage>
     );
   }
 
+  Color get _steeringColor =>
+      context.isDark ? raceCyan : const Color(0xff006d7b);
+
   Widget _inputs(TelemetryFrame frame) => Container(
     key: const ValueKey('replay-input-panel'),
     padding: const EdgeInsets.all(8),
@@ -639,11 +630,16 @@ class _ReplayPageState extends State<ReplayPage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Transform.rotate(
-                angle: frame.steer.clamp(-1, 1) * math.pi * .75,
-                child: const CustomPaint(
-                  size: Size(32, 32),
-                  painter: _SteeringWheelPainter(),
+              Flexible(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Transform.rotate(
+                    key: const ValueKey('replay-wheel'),
+                    angle: frame.steer.clamp(-1, 1) * math.pi * .75,
+                    child: const RepaintBoundary(
+                      child: CustomPaint(painter: _SteeringWheelPainter()),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
@@ -660,7 +656,11 @@ class _ReplayPageState extends State<ReplayPage>
                     Text(
                       '${(frame.steer * 100).round()}%',
                       key: const ValueKey('replay-steer'),
-                      style: const TextStyle(fontSize: 11, color: raceCyan),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _steeringColor,
+                      ),
                     ),
                   ],
                 ),
@@ -684,7 +684,7 @@ class _ReplayPageState extends State<ReplayPage>
                           width: constraints.maxWidth * value.abs() / 2,
                           top: 0,
                           bottom: 0,
-                          child: const ColoredBox(color: raceCyan),
+                          child: ColoredBox(color: _steeringColor),
                         ),
                         Align(
                           alignment: Alignment.center,
@@ -952,31 +952,118 @@ class ReplayTrackPainter extends CustomPainter {
       old.track != track || old.index != index || old.map != map;
 }
 
+/// Draw once in a centred 100-unit square. Only the parent transform moves.
 class _SteeringWheelPainter extends CustomPainter {
   const _SteeringWheelPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final paint = Paint()
-      ..color = raceCyan
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
-    canvas.drawCircle(center, 15, paint);
-    canvas.drawCircle(center, 4, paint);
-    for (final end in [
-      const Offset(3, 15),
-      const Offset(33, 15),
-      const Offset(18, 33),
-    ]) {
-      canvas.drawLine(center, end, paint);
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.shortestSide / 100);
+
+    const black = Color(0xff11161c);
+    const silver = Color(0xffbbc7d0);
+    final metal = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xfff2f6fa), silver, Color(0xff667787), silver],
+        stops: [0, .24, .68, 1],
+      ).createShader(const Rect.fromLTRB(-42, -12, 42, 41));
+    final ink = Paint()..color = black;
+
+    // Three swept spokes, with a cutout in the lower fork.
+    final spokes = Path()
+      ..fillType = PathFillType.evenOdd
+      ..moveTo(-41, -11)
+      ..quadraticBezierTo(0, -5, 41, -11)
+      ..lineTo(39, 5)
+      ..cubicTo(15, 6, 9, 13, 9, 40)
+      ..lineTo(-9, 40)
+      ..cubicTo(-9, 13, -15, 6, -39, 5)
+      ..close()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTRB(-4, 19, 4, 31),
+          const Radius.circular(3),
+        ),
+      );
+    canvas.drawPath(spokes, metal);
+    for (final side in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.scale(side, 1);
+      canvas.drawPath(
+        Path()
+          ..moveTo(16, -5)
+          ..lineTo(37, -7)
+          ..lineTo(37, 1)
+          ..lineTo(17, 4)
+          ..close(),
+        ink,
+      );
+      canvas.restore();
     }
-    canvas.drawLine(
-      const Offset(18, 1),
-      const Offset(18, 7),
-      Paint()
-        ..color = Colors.white
-        ..strokeWidth = 3,
+
+    // A flattened rim and thumb rests stay inside the rotation envelope.
+    final rim = Path()
+      ..moveTo(-16, 40)
+      ..cubicTo(-30, 40, -43, 21, -43, 0)
+      ..cubicTo(-43, -24, -24, -43, 0, -43)
+      ..cubicTo(24, -43, 43, -24, 43, 0)
+      ..cubicTo(43, 21, 30, 40, 16, 40)
+      ..close();
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 13
+      ..color = silver;
+    canvas.drawPath(rim, edge);
+    canvas.drawPath(
+      rim,
+      edge
+        ..strokeWidth = 10
+        ..color = black,
     );
+    canvas.drawPath(
+      rim,
+      edge
+        ..strokeWidth = 6
+        ..color = const Color(0xff39434d),
+    );
+    for (final side in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.scale(side, 1);
+      canvas.drawPath(
+        Path()
+          ..moveTo(37, -25)
+          ..quadraticBezierTo(30, -20, 34, -12)
+          ..quadraticBezierTo(38, 0, 32, 18)
+          ..lineTo(43, 24)
+          ..quadraticBezierTo(54, 0, 42, -25)
+          ..close(),
+        ink,
+      );
+      canvas.drawLine(
+        const Offset(39, -20),
+        const Offset(44, -12),
+        edge
+          ..strokeWidth = 3
+          ..color = const Color(0xff667787),
+      );
+      canvas.restore();
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-5, -50, 5, -36),
+        const Radius.circular(1.5),
+      ),
+      Paint()..color = raceCyan,
+    );
+    canvas.drawCircle(Offset.zero, 17, ink);
+    canvas.drawCircle(Offset.zero, 14, metal);
+    canvas.drawCircle(Offset.zero, 11, ink);
+    canvas.drawCircle(Offset.zero, 6, Paint()..color = const Color(0xff46515d));
+    canvas.restore();
   }
 
   @override

@@ -1,15 +1,11 @@
-# Android多厂商通知接入准备
+# Android 多厂商通知
 
-## 2026-12-09 0.6.8首次通知授权更新
+## 当前权限行为与接入边界
 
-0.6.8+23取代下文0.6.7的“仅手动申请”行为：首次同意隐私自动申请一次Android13+通知权限，拒绝后应用消息通知false并持久，系统关闭时恢复前台同步关。既有明确关闭不自动申请；手动开启可再申请，永久拒绝去系统设置；旧安卓仅同步真实状态。backendTouched区分从未启用与跨进程待清理SDK，首次拒绝不触SDK。其他厂商依然默认禁用/未编译，本轮没有新平台开通或下载重试。9场景原生测试是平台/SDK替身，真实系统弹窗拒绝尚未验，见交接145。
+首次隐私同意后，在 SDK 启用前自动尝试一次 Android13+ 通知权限；拒绝/未授权同步关闭应用消息通知偏好并持久化，重启不重复自动申请。既有明确关闭不自动申请；手动开启可再申请，系统阻断/永久拒绝可进入系统设置。恢复前台发现系统关闭时同步关应用开关，不因系统恢复允许自动替用户开启。Android12及以下读取真实系统状态，不伪造弹窗。
 
+设置独立“通知→消息通知”：行打开本 App 系统通知设置，右侧开关控制应用偏好；系统阻断仍可关闭应用偏好。iOS 不显示该 Android 分组，未增加 APNs。backendTouched 持久标记区分首次拒绝未接触 SDK 与跨进程待清理注册；撤回须兼容仅有 vivo_push.enabled 的旧偏好。
 
-## 本轮边界（0.6.7+22）
-
-用户确认小米、华为、OPPO、荣耀平台尚未创建/开通，先实现接入代码和现有功能；小米需登录下载SDK、OPPO下载超时后用户明确暂不重试。当前实际构建和可用通道只有vivo4.1.7.0。新增厂商适配器仅源码准备，**没有编译、注册、收信或点击验收**，不能称为已接通全部厂商。
-
-统一“通知→消息通知”在Android24+读取真实系统通知开关；行点击跳转本App系统通知设置，右侧开关控制应用偏好。应用关闭不替用户修改系统开关，系统阻断不会使应用开关失去关闭能力。Android13+点击开启时才申请POST_NOTIFICATIONS；拒绝后保留选择，可主动点击行进入系统设置。返回前台刷新。iOS不显示此Android分组，未新增APNs。
 
 ## 条件源码与SDK
 
@@ -27,7 +23,7 @@ SDK按Build.MANUFACTURER匹配一个通道，不从网上动态下载SDK。没�
 
 ## 本地配置与激活检查
 
-复制push-channels.template.json到被忽略的 `.tools/release/push-channels.json` 后填写真实配置；enabled默认false。不把凭据/厂商配置文件、AAR或SDK下载产物提交。`scripts/push_channels_env.ps1`由android-env.ps1加载，环境变量优先；相对SDK/配置路径以该私有JSON所在目录解析。
+复制push-channels.template.json到被忽略的 `.tools/release/push-channels.json` 后填写真实配置；enabled默认false。不把凭据/厂商配置文件、AAR或SDK下载产物提交。`scripts/android/push_channels_env.ps1`由android-env.ps1加载，环境变量优先；相对SDK/配置路径以该私有JSON所在目录解析。
 
 - HL_PUSH_XIAOMI/HUAWEI/HONOR/OPPO=1才加入对应源码与依赖。
 - 小米：HL_XIAOMI_PUSH_APP_ID / PUSH_APP_KEY（均带HL_XIAOMI_前缀）、SDK_PATH、SDK_VERSION、SDK_SHA256。无可核最新版时不填假版本或第三方Maven。
@@ -38,6 +34,5 @@ SDK按Build.MANUFACTURER匹配一个通道，不从网上动态下载SDK。没�
 - 首次启用其他SDK前补齐包内和线上隐私清单、SDK主体/数据/用途/隐私链接，并提高policyVersion。当前政策2026-12-09.1仅披露实际打包的vivo，**不得直接以该政策发布新增SDK版本**。
 - 基础接入不含开发者Token上传服务或运营发送后台；SDK token不写日志、不经Dart或开发者服务器上传。后续只能对明确的测试设备定向验收，不向真实用户发测试消息。
 
-## 本轮实际验收
+## 验证边界
 
-376 Flutter、Dart分析、1161中文字形/许可、脚本解析、英文镜像arm64 Profile与SDK排除审计通过。小米真机同开发签名从0.6.6→0.6.7，独立分组及MIUI系统通知页/返回状态通过；未改系统权限。X90云真机精简首启、完整政策、分组和应用开关/撤回UI通过；其系统设置跳转未观察通过。四个新增通道未编译/联调，真实推送收信与点击均待。详见交接144和artifacts/notifications-067/verified.json。

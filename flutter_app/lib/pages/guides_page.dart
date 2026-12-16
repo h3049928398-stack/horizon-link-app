@@ -16,16 +16,19 @@ class GuidesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: EdgeInsets.fromLTRB(
-      20,
+      appGutter,
       5,
-      20,
+      appGutter,
       25 + LiquidGlass.bottomClearanceOf(context),
     ),
     children: [
       Container(
         padding: const EdgeInsets.all(23),
         decoration: ShapeDecoration(
-          color: Theme.of(context).colorScheme.primaryContainer,
+          color: ColorScheme.fromSeed(
+            seedColor: context.appAccent,
+            brightness: Theme.of(context).brightness,
+          ).primaryContainer,
           shape: context.panelShape(22),
         ),
         child: Column(
@@ -37,9 +40,12 @@ class GuidesPage extends StatelessWidget {
               color: context.appAccent,
             ),
             const SizedBox(height: 21),
-            const LText(
-              '本周，开出新成绩',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+            Semantics(
+              header: true,
+              child: const LText(
+                '本周，开出新成绩',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(height: 10),
             LText(
@@ -53,6 +59,11 @@ class GuidesPage extends StatelessWidget {
             const SizedBox(height: 21),
             FilledButton.icon(
               onPressed: () => _open(context, app.guideUrl),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
               icon: const Icon(Icons.open_in_new_rounded, size: 17),
               label: const LText('打开攻略网页'),
             ),
@@ -65,10 +76,7 @@ class GuidesPage extends StatelessWidget {
         children: [
           ListTile(
             key: const ValueKey('my-forza-photos'),
-            leading: Icon(
-              Icons.photo_library_outlined,
-              color: context.appAccent,
-            ),
+            leading: const Icon(Icons.photo_library_outlined),
             title: const LText('My Forza 摄影作品', style: TextStyle(fontSize: 15)),
             subtitle: LText(
               '在浏览器中查看你在游戏中拍摄的照片',
@@ -83,8 +91,8 @@ class GuidesPage extends StatelessWidget {
       AppGroup(
         children: [
           ListTile(
-            leading: Icon(Icons.language_rounded, color: context.appAccent),
-            title: const LText('网页攻略', style: TextStyle(fontSize: 15)),
+            leading: const Icon(Icons.language_rounded),
+            title: LText(app.game.label, style: const TextStyle(fontSize: 15)),
             subtitle: LText(
               app.guideUrl,
               style: TextStyle(fontSize: 10, color: context.appMuted),

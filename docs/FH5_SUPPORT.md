@@ -6,7 +6,6 @@
 
 FH5 与 FH6 共用本周活动卡片、分类、手动刷新、缓存和地图定位操作。两款游戏的来源、缓存、修订与地图投影各自独立。FH5 当前活动的对应地点显示于墨西哥「本周活动」图层，过期内容可在攻略中作为上期参考阅读。
 
-正式 Android `0.5.1+9` 中 FH5 读取独立 COS 对象 `weekly/fh5.json`，内置带小黑盒地址的 r2 作为离线参考。已核对新对象与网站只读地址都公开返回 r2，且与包内快照一致。旧版 `0.5.0+8` 继续按其包内配置读取原 GitHub 地址。安卓覆盖与公开发行见交接第 106–107 节，实车校准仍待核对。[活动内容维护](WEEKLY_CONTENT.md)
 
 随包首批资料为 FH5 第 66 系列「赛道日」春季，从 `2026-11-26 14:30 UTC` 到 `2026-12-03 14:30 UTC`。包含 7 项活动，4 个参考点，其中两项劲敌的点位对应常设赛道，实际从游戏内节日播放列表进入。资料依据官方当期公告与社区周表，地点仍待实测。官方已预告随后轮换至节日主题，第 67 系列的 2026 年当周细目另行核对后写入公开数据。[Forza 第 66 系列公告](https://forza.net/news/forza-horizon-5-horizon-track-day-2026) · [第 66 系列春季周表](https://forzahorizonwiki.com/wiki/forza-horizon-5/series-66/spring-season/) · [更新内容说明](WEEKLY_CONTENT.md)
 
@@ -31,7 +30,7 @@ FH5 当前接受 324 字节小端 Dash。偏移 `232–243` 跳过，`PositionX/
 重建命令使用本机已有 Python 与 Pillow，输出游戏资产来源指纹和拼接检查至 `artifacts/fh5-map-extraction.json`。底图及地图数据的权利归原权利人，解析器的 MIT 声明适用于解析器源码。2026-12-03，开发者确认 FH5 墨西哥底图、道路和赛道数据及社区地点的公开分发授权，随 Android `v0.4.0` 发行。[GitHub 发行记录](GITHUB_RELEASE.md)
 
 ```powershell
-python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
+python scripts/maps/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
 ```
 
 ## 地点与分类
@@ -60,7 +59,7 @@ python scripts/extract_fh5_map.py --media 'E:\SteamLibrary\steamapps\common\Forz
 
 ```powershell
 Invoke-WebRequest -Uri 'https://guides4gamers.com/json/map.2.0.php?id=119' -OutFile 'artifacts/fh5-g4g-mexico.json'
-python scripts/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
+python scripts/maps/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --media 'E:\SteamLibrary\steamapps\common\ForzaHorizon5\media'
 ```
 
 ## 验证
@@ -68,4 +67,7 @@ python scripts/import_fh5_places.py --map-json artifacts/fh5-g4g-mexico.json --m
 Flutter 全量 300 项、Dart 静态分析和 984 字形审计通过。回归涵盖 FH5 固定字节偏移、本机 UDP 回环、地图包加载和道路寻路、三页同步、iOS 控件回调模拟、旧备份及回放。ARM64 调试 APK 已构建，包内 15 个地图文件与源码逐字节一致。ADB 未发现安卓设备。本机未运行 iPhone 构建或从 FH5 游戏采集 UDP。赛时切换、实际驾驶定位和设备横竖屏待真机验收。
 
 地点分类加入后复跑 301 项 Flutter 全量回归、Dart 分析和 1139 字形审计。检查了默认总览数量、地点类别、多选后跨中英文搜索及选点卡片。ARM64 调试 APK 已重建并核对 16 个地图文件及中文字库，包内包含全部 577 个社区地点。
+
+
+## 0.6.1 攻略页说明
 

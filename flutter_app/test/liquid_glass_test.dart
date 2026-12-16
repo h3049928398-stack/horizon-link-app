@@ -6,6 +6,7 @@ import 'package:horizon_link/core/horizon_game.dart';
 import 'package:horizon_link/core/navigation.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/services/weekly_content_service.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/widgets/ios_glass_controls.dart';
 import 'package:horizon_link/widgets/liquid_glass.dart';
 
@@ -116,7 +117,7 @@ _mountApp(
 }
 
 void main() {
-  testWidgets('Android never opens the iOS channel and keeps Material', (
+  testWidgets('Android uses the floating bar without opening the iOS channel', (
     tester,
   ) async {
     final app = AppController(persist: false, tick: false);
@@ -125,7 +126,46 @@ void main() {
     expect(listens, 0);
     expect(_material, findsNothing);
     expect(find.byKey(_glassNavigation), findsNothing);
-    expect(tester.widget<NavigationBar>(_bar).height, 74);
+    expect(tester.widget<NavigationBar>(_bar).height, 65);
+    final floating = find.byType(FloatingTabBar);
+    final blur = find.descendant(
+      of: floating,
+      matching: find.byType(BackdropFilter),
+    );
+    expect(tester.widget<BackdropFilter>(blur).enabled, isTrue);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+
+    final dataLabel = find.descendant(of: _bar, matching: find.text('数据'));
+    expect(
+      Theme.of(tester.element(dataLabel)).splashFactory,
+      NoSplash.splashFactory,
+    );
+    final ink = tester.widget<InkResponse>(
+      find.ancestor(
+        of: dataLabel,
+        matching: find.byWidgetPredicate((widget) => widget is InkResponse),
+      ),
+    );
+    expect(ink.customBorder, isA<StadiumBorder>());
+    expect(
+      ink.overlayColor?.resolve({WidgetState.pressed}),
+      Colors.transparent,
+    );
+    expect(
+      ink.overlayColor?.resolve({WidgetState.hovered}),
+      Colors.transparent,
+    );
+    expect(ink.overlayColor?.resolve({WidgetState.focused})?.a, greaterThan(0));
+    await tester.tap(dataLabel);
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 2);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    expect(floating, findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(floating, findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('iOS capability changes keep the selected tab and app theme', (
@@ -142,18 +182,18 @@ void main() {
     await tester.pumpAndSettle();
     reportSupport(true);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
     expect(find.byKey(_glassNavigation), findsOneWidget);
     expect(tester.getSize(_iosBar).height, 68 + 34);
-    expect(_updates['tabs']!.arguments['dark'], true);
-    app.updateSettings((s) => s.appearance = AppAppearance.light);
-    await tester.pumpAndSettle();
     expect(_updates['tabs']!.arguments['dark'], false);
+    app.updateSettings((s) => s.appearance = AppAppearance.dark);
+    await tester.pumpAndSettle();
+    expect(_updates['tabs']!.arguments['dark'], true);
     reportSupport(false);
     await tester.pumpAndSettle();
     expect(_material, findsNothing);
     expect(find.byKey(_glassNavigation), findsNothing);
-    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 3);
+    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 4);
   }, variant: _ios);
 
   testWidgets(
@@ -161,7 +201,7 @@ void main() {
     (tester) async {
       final app = AppController(persist: false, tick: false);
       final mounted = await _mountApp(tester, app);
-      await _activate('tabs', 3);
+      await _activate('tabs', 4);
       await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('auto-race-recording')),
@@ -187,9 +227,9 @@ void main() {
         const Offset(0, 220),
       );
       await tester.pumpAndSettle();
-      await _activate('menu/主题', 1);
+      await _activate('menu/主题', 0);
       await tester.pumpAndSettle();
-      expect(app.settings.appearance, AppAppearance.light);
+      expect(app.settings.appearance, AppAppearance.dark);
       await _activate('menu/语言', 1);
       await tester.pumpAndSettle();
       expect(app.settings.language, 'en');
@@ -213,13 +253,13 @@ void main() {
   ) async {
     await _mountApp(tester, AppController(persist: false, tick: false));
     final id = _ids['tabs'];
-    await _activate('tabs', 3);
+    await _activate('tabs', 4);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
     expect(_ids['tabs'], id);
     await _activate('tabs', -1);
     await tester.pumpAndSettle();
-    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 3);
+    expect(tester.widget<IosGlassControls>(_iosBar).selectedIndex, 4);
   }, variant: _ios);
 
   testWidgets('UIKit game selection is shared by the dashboard and guides', (
@@ -238,7 +278,11 @@ void main() {
     await _activate('tabs', 2);
     await tester.pumpAndSettle();
     expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
-    expect(find.text('本周，开出新成绩'), findsOneWidget);
+    expect(find.text('驾驶统计'), findsOneWidget);
+    await _activate('tabs', 3);
+    await tester.pumpAndSettle();
+    expect(_updates['segments/选择游戏']!.arguments['selected'], 1);
+    expect(find.text('打开攻略网页'), findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-refresh')), findsOneWidget);
   }, variant: _ios);
 
@@ -251,13 +295,14 @@ void main() {
       final accent = _updates['tabs']!.arguments['accent'];
       app.updateSettings((s) {
         s.language = 'en';
-        s.appearance = AppAppearance.light;
+        s.appearance = AppAppearance.dark;
       });
       await tester.pumpAndSettle();
       expect(_ids['tabs'], id);
       expect(_updates['tabs']!.arguments['labels'], [
         'Dashboard',
         'Map',
+        'Data',
         'Guides',
         'Settings',
       ]);
@@ -370,10 +415,11 @@ void main() {
     expect(tester.widget<IosGlassControls>(_iosBar).labels, [
       'Dashboard',
       'Map',
+      'Data',
       'Guides',
       'Settings',
     ]);
-    await _activate('tabs', 2);
+    await _activate('tabs', 3);
     await tester.pumpAndSettle();
     final locate = find.byKey(const ValueKey('weekly-locate-location'));
     await tester.ensureVisible(locate);

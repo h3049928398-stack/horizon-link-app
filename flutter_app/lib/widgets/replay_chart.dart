@@ -29,6 +29,9 @@ enum ReplayChannel {
   final Color color;
   const ReplayChannel(this.label, this.color);
 
+  Color chartColor(bool dark) =>
+      dark ? color : Color.lerp(color, Colors.black, .58)!;
+
   String unit(bool mph) => switch (this) {
     speed => mph ? 'mph' : 'km/h',
     throttle || brake || steer || fuel => '%',
@@ -135,7 +138,17 @@ class ReplayChartPainter extends CustomPainter {
   final ReplayChartData data;
   final Set<ReplayChannel> channels;
   final int index;
-  ReplayChartPainter(this.data, this.channels, this.index);
+  final bool dark;
+  final Color surface, ink, grid;
+  ReplayChartPainter(
+    this.data,
+    this.channels,
+    this.index, {
+    this.dark = true,
+    this.surface = appSurface,
+    this.ink = appMuted,
+    this.grid = const Color(0xff343b42),
+  });
 
   static Rect plotRect(Size size) => Rect.fromLTRB(
     30,
@@ -158,14 +171,14 @@ class ReplayChartPainter extends CustomPainter {
   }
 
   void _paintChart(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = appSurface);
+    canvas.drawRect(Offset.zero & size, Paint()..color = surface);
     final rect = plotRect(size);
-    final grid = Paint()
-      ..color = const Color(0xff343944)
+    final rule = Paint()
+      ..color = grid
       ..strokeWidth = .7;
     for (final percent in [0, 50, 100]) {
       final y = rect.bottom - rect.height * percent / 100;
-      canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), grid);
+      canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), rule);
       _label(canvas, '$percent%', Offset(0, y - 5));
     }
     _label(canvas, '0s', Offset(rect.left, rect.bottom + 4));
@@ -197,7 +210,7 @@ class ReplayChartPainter extends CustomPainter {
       canvas.drawPath(
         data.path(channel, rect.size),
         Paint()
-          ..color = channel.color
+          ..color = channel.chartColor(dark)
           ..strokeWidth = 1.6
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round,
@@ -208,13 +221,18 @@ class ReplayChartPainter extends CustomPainter {
       Offset(x, rect.top),
       Offset(x, rect.bottom),
       Paint()
-        ..color = Colors.white54
+        ..color = ink
         ..strokeWidth = 1,
     );
     for (final channel in channels) {
       if (!channel.value(frame, data.mph).isFinite) continue;
       final y = rect.bottom - data.normalized(channel, frame) * rect.height;
-      canvas.drawCircle(Offset(x, y), 2.5, Paint()..color = channel.color);
+      canvas.drawCircle(Offset(x, y), 3.5, Paint()..color = surface);
+      canvas.drawCircle(
+        Offset(x, y),
+        2.5,
+        Paint()..color = channel.chartColor(dark),
+      );
     }
   }
 
@@ -227,11 +245,7 @@ class ReplayChartPainter extends CustomPainter {
     final label = TextPainter(
       text: TextSpan(
         text: text,
-        style: const TextStyle(
-          fontSize: 9,
-          color: appMuted,
-          fontFamily: 'Dashboard',
-        ),
+        style: TextStyle(fontSize: 10, color: ink, fontFamily: 'Dashboard'),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -242,5 +256,9 @@ class ReplayChartPainter extends CustomPainter {
   bool shouldRepaint(covariant ReplayChartPainter old) =>
       old.data != data ||
       old.index != index ||
+      old.dark != dark ||
+      old.surface != surface ||
+      old.ink != ink ||
+      old.grid != grid ||
       !setEquals(old.channels, channels);
 }

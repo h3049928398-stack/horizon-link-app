@@ -5,12 +5,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../widgets/ios_options.dart';
+import '../widgets/app_menu.dart';
 
 import '../app_controller.dart';
 import '../core/horizon_game.dart';
 import '../core/map_projection.dart';
 import '../core/road_graph.dart';
 import '../widgets/app_theme.dart';
+import '../widgets/app_notice.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/map_marker_geometry.dart';
 import '../widgets/map_viewport_geometry.dart';
@@ -878,7 +880,15 @@ class _MapPageState extends State<MapPage>
             backgroundColor: Colors.transparent,
             minimumSize: const Size(44, 44),
           )
-        : null;
+        : IconButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            backgroundColor: context.appSurface,
+            minimumSize: const Size(44, 44),
+            side: BorderSide(color: context.appLine),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(9),
+            ),
+          );
     return Column(
       children: [
         TapRegion(
@@ -887,7 +897,7 @@ class _MapPageState extends State<MapPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 9),
                 child: Row(
                   children: [
                     Expanded(
@@ -1163,16 +1173,16 @@ class _MapPageState extends State<MapPage>
                     horizontal: 10,
                     vertical: 7,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: context.appSurface.withValues(alpha: .96),
-                    borderRadius: BorderRadius.circular(20),
+                    shape: context.panelShape(
+                      8,
+                      side: BorderSide(color: context.appLine),
+                    ),
                   ),
                   child: LText(
                     _mexico ? '墨西哥 · UDP 定位' : '游戏原图 · UDP 定位',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: context.appAccentText,
-                    ),
+                    style: TextStyle(fontSize: 11, color: context.appMuted),
                   ),
                 ),
               ),
@@ -1213,33 +1223,23 @@ class _MapPageState extends State<MapPage>
                           ).forChoice(context, _showWeekly, 'calendar'),
                           const SizedBox(height: 6),
                         ],
-                        PopupMenuButton<String>(
-                          tooltip: context.tr('切换季节'),
-                          initialValue: season,
-                          onSelected: (s) => setState(() => season = s),
+                        AppMenu<String>(
+                          name: context.tr('切换季节'),
+                          value: season,
+                          onChanged: (s) => setState(() => season = s),
                           icon: const Icon(Icons.layers_outlined),
-                          style:
-                              mapButtonStyle ??
-                              IconButton.styleFrom(
-                                backgroundColor: context.appSurface.withValues(
-                                  alpha: .96,
-                                ),
-                              ),
-                          itemBuilder: (_) =>
-                              [
-                                    ('summer', '夏季'),
-                                    ('autumn', '秋季'),
-                                    ('winter', '冬季'),
-                                    ('spring', '春季'),
-                                  ]
-                                  .map(
-                                    (s) => PopupMenuItem(
-                                      value: s.$1,
-                                      child: LText(s.$2),
-                                    ),
-                                  )
-                                  .toList(),
-                        ).forPhone(context, symbol: 'square.3.layers.3d'),
+                          iconStyle: mapButtonStyle,
+                          symbol: 'square.3.layers.3d',
+                          options: [
+                            for (final (id, label) in const [
+                              ('summer', '夏季'),
+                              ('autumn', '秋季'),
+                              ('winter', '冬季'),
+                              ('spring', '春季'),
+                            ])
+                              (id, context.tr(label)),
+                          ],
+                        ),
                         const SizedBox(height: 6),
                         IconButton.filledTonal(
                           style: mapButtonStyle,
@@ -1470,17 +1470,22 @@ class _MapPageState extends State<MapPage>
                                   onPressed: () {
                                     final error = app.navigateTo(selected!);
                                     if (error == null) return;
+                                    final offline = error == '未连接游戏';
                                     showDialog<void>(
                                       context: context,
-                                      builder: (context) => AlertDialog(
-                                        content: LText(error),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(context),
-                                            child: const LText('确定'),
-                                          ),
-                                        ],
+                                      builder: (dialog) => AppNotice(
+                                        icon: offline
+                                            ? Icons.wifi_off_rounded
+                                            : Icons.navigation_outlined,
+                                        title: dialog.tr(
+                                          offline ? error : '暂时无法导航',
+                                        ),
+                                        message: dialog.tr(
+                                          offline
+                                              ? '请在设置的“游戏连接”中连接游戏，再返回地图开始导航。'
+                                              : error,
+                                        ),
+                                        onAccept: () => Navigator.pop(dialog),
                                       ),
                                     );
                                   },

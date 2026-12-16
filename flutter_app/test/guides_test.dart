@@ -46,8 +46,15 @@ void main() {
       app.updateSettings((s) => s.language = language);
       await tester.pumpWidget(HorizonApp(controller: app));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(NavigationDestination).at(2));
+      await tester.tap(find.byType(NavigationDestination).at(3));
       await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.sports_score_rounded), findsOneWidget);
+      expect(
+        find.text(
+          language == 'zh' ? '本周，开出新成绩' : "Make this week's drive count",
+        ),
+        findsOneWidget,
+      );
       final address = find.text(app.settings.guideUrl);
       await tester.scrollUntilVisible(address, 150);
       await tester.pumpAndSettle();
@@ -107,7 +114,7 @@ void main() {
         final guideUrl = app.settings.guideUrl;
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(NavigationDestination).at(2));
+        await tester.tap(find.byType(NavigationDestination).at(3));
         await tester.pumpAndSettle();
         final entry = find.byKey(const ValueKey('my-forza-photos'));
         await tester.scrollUntilVisible(entry, 150);

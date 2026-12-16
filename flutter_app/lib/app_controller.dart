@@ -9,6 +9,8 @@ import 'core/rev_limiter.dart';
 import 'core/custom_dashboard.dart';
 export 'core/custom_dashboard.dart' show DashboardRef, CustomDashboard;
 import 'core/backup.dart';
+import 'core/driving_stats.dart';
+import 'core/vehicle_details.dart';
 import 'core/horizon_game.dart';
 import 'l10n.dart';
 import 'core/racing.dart';
@@ -39,15 +41,37 @@ extension DashboardStyleInfo on DashboardStyle {
 
 enum AppAppearance { dark, light, system }
 
-(AppSettings, List<DrivingSession>) _decodeSavedState(String text) {
+(AppSettings, List<DrivingSession>, DrivingStatistics) _decodeSavedState(
+  String text,
+) {
   final data = parseUserBackup(text);
-  return (
-    AppSettings.fromJson(data['settings']),
-    (data['sessions'] as List)
-        .map((s) => DrivingSession.fromJson(Map<String, dynamic>.from(s)))
-        .toList(),
-  );
+  final recordings = (data['sessions'] as List)
+      .map((s) => DrivingSession.fromJson(Map<String, dynamic>.from(s)))
+      .toList();
+  final statistics = data.containsKey('drivingStats')
+      ? DrivingStatistics.fromJson(
+          data['drivingStats'],
+          details: data['drivingDetails'],
+        )
+      : DrivingStatistics.fromRecordings(recordings);
+  if (data.containsKey('drivingStats') && !data.containsKey('drivingDetails')) {
+    statistics.backfillDetails(recordings);
+  }
+  return (AppSettings.fromJson(data['settings']), recordings, statistics);
 }
+
+String _encodeSavedState(
+  AppSettings settings,
+  Iterable<DrivingSession> sessions,
+  DrivingStatistics statistics,
+) => jsonEncode({
+  'version': 2,
+  'settings': settings.toJson(),
+  'sessions': sessions.take(8).map((session) => session.toJson()).toList(),
+  // Even an empty total records that legacy backfill has already happened.
+  'drivingStats': statistics.toJson(),
+  'drivingDetails': statistics.detailsToJson(),
+});
 
 class AppSettings {
   final limiterCalibrations = <String, LimiterCalibration>{};
@@ -67,7 +91,7 @@ class AppSettings {
 
   bool dashboardLearningNoticeSeen = false;
   int? themeColor;
-  AppAppearance appearance = AppAppearance.dark;
+  AppAppearance appearance = AppAppearance.light;
   bool autoSwitch = true,
       autoRecord = true,
       effects = true,
@@ -75,7 +99,8 @@ class AppSettings {
       expandedNav = false,
       tires = true,
       inputs = true,
-      mph = false;
+      mph = false,
+      drivingGrid = true;
   // Retain shiftRpm only for version 2 backup compatibility.
   int port = 8000, shiftRpm = 7500;
   HorizonGame game = HorizonGame.fh6;
@@ -102,6 +127,7 @@ class AppSettings {
     'tires': tires,
     'inputs': inputs,
     'mph': mph,
+    if (!drivingGrid) 'drivingGrid': false,
     'port': port,
     'shiftRpm': shiftRpm,
     'limiterCalibrations': limiterCalibrations.map(
@@ -130,8 +156,7 @@ class AppSettings {
       'light' => AppAppearance.light,
       'system' => AppAppearance.system,
       'dark' => AppAppearance.dark,
-      null => j['darkMode'] == false ? AppAppearance.light : AppAppearance.dark,
-      _ => AppAppearance.dark,
+      _ => j['darkMode'] == true ? AppAppearance.dark : AppAppearance.light,
     };
     s.language = j['language'] == 'en' ? 'en' : 'zh';
     s.game = HorizonGame.fromJson(j['game']);
@@ -153,6 +178,7 @@ class AppSettings {
     s.tires = j['tires'] != false;
     s.inputs = j['inputs'] != false;
     s.mph = j['mph'] == true;
+    s.drivingGrid = j['drivingGrid'] != false;
     s.port = (j['port'] as num?)?.toInt() ?? 8000;
     s.shiftRpm = (j['shiftRpm'] as num?)?.toInt() ?? 7500;
     // The guide source is fixed; ignore URLs saved by earlier versions.
@@ -163,6 +189,15 @@ class AppSettings {
 
 class AppController extends ChangeNotifier {
   final _limiter = RevLimiterLearner();
+  DrivingStatistics _drivingStats = DrivingStatistics();
+  int _drivingStatsRevision = 0;
+  int get drivingStatsRevision => _drivingStatsRevision;
+  Map<int, Duration> get drivingTimes => _drivingStats.timesFor(game);
+  Duration drivingTimeFor(HorizonGame game, int car) =>
+      _drivingStats.timesFor(game)[car] ?? Duration.zero;
+  DrivingCarDetails? drivingDetailsFor(HorizonGame game, int car) =>
+      _drivingStats.detailsFor(game, car);
+  Timer? _drivingSaveTimer;
   bool _limiterForeground = true, _limiterUsable = false;
   LimiterSnapshot get limiter => _limiter.snapshot(
     frame,
@@ -176,6 +211,7 @@ class AppController extends ChangeNotifier {
     if (!value) {
       _limiter.interrupt();
       _limiterUsable = false;
+      _drivingStats.interrupt();
     }
     notifyListeners();
   }
@@ -195,7 +231,7 @@ class AppController extends ChangeNotifier {
   bool get canSelectGame => !_dataMutation && (ready || !persist);
   final language = ValueNotifier<String>('zh');
   final themeColor = ValueNotifier<int?>(null);
-  final appearance = ValueNotifier<AppAppearance>(AppAppearance.dark);
+  final appearance = ValueNotifier<AppAppearance>(AppAppearance.light);
   TelemetryFrame frame = TelemetryFrame();
   DashboardStyle style = DashboardStyle.basic;
   String? _customId;
@@ -303,6 +339,8 @@ class AppController extends ChangeNotifier {
           if (_disposed) return;
           settings = saved.$1;
           sessions.addAll(saved.$2);
+          _drivingStats = saved.$3;
+          _drivingStatsRevision++;
         }
       } catch (_) {
         if (_disposed) return;
@@ -428,9 +466,11 @@ class AppController extends ChangeNotifier {
     _dataMutation = true;
     _layoutMutation = true;
     try {
-      final data = jsonDecode(exportBackup()) as Map<String, dynamic>;
-      data['settings'] = next.toJson();
-      if (persist) await _write(jsonEncode(data));
+      if (persist) {
+        await _write(
+          _encodeSavedState(next, [?recording, ...sessions], _drivingStats),
+        );
+      }
       if (_disposed) return;
       // Live learning may complete while the layout snapshot is being written.
       next.limiterCalibrations
@@ -524,14 +564,8 @@ class AppController extends ChangeNotifier {
     });
   }
 
-  String exportBackup() => jsonEncode({
-    'version': 2,
-    'settings': settings.toJson(),
-    'sessions': [
-      ?recording,
-      ...sessions,
-    ].take(8).map((s) => s.toJson()).toList(),
-  });
+  String exportBackup() =>
+      _encodeSavedState(settings, [?recording, ...sessions], _drivingStats);
 
   Future<void> _write(String text) {
     final next = _writeQueue.then((_) => writeData(text));
@@ -547,6 +581,8 @@ class AppController extends ChangeNotifier {
       return;
     }
     if (!persist || !ready || storageReadFailed) return;
+    _drivingSaveTimer?.cancel();
+    _drivingSaveTimer = null;
     await _write(exportBackup());
   }
 
@@ -554,26 +590,22 @@ class AppController extends ChangeNotifier {
     if (!ready || recording != null || _dataMutation) {
       throw StateError('Data is not ready for restoring');
     }
-    final data = parseUserBackup(text);
-    final restoredSettings = AppSettings.fromJson(data['settings']);
-    final restoredSessions = (data['sessions'] as List)
-        .map((s) => DrivingSession.fromJson(Map<String, dynamic>.from(s)))
-        .toList();
+    final (restoredSettings, restoredSessions, restoredStats) =
+        _decodeSavedState(text);
     _saveTimer?.cancel();
     _dataMutation = true;
+    _drivingStats.interrupt();
     try {
       if (persist) {
         await _write(
-          jsonEncode({
-            'version': 2,
-            'settings': restoredSettings.toJson(),
-            'sessions': restoredSessions.map((s) => s.toJson()).toList(),
-          }),
+          _encodeSavedState(restoredSettings, restoredSessions, restoredStats),
         );
       }
       if (_disposed) return;
       final previousGame = game;
       settings = restoredSettings;
+      _drivingStats = restoredStats;
+      _drivingStatsRevision++;
       if (game != previousGame) _resetGameState();
       _limiter.interrupt();
       _limiterUsable = false;
@@ -603,15 +635,10 @@ class AppController extends ChangeNotifier {
     final remaining = sessions.where((s) => s.id != id).toList();
     _saveTimer?.cancel();
     _dataMutation = true;
+    _drivingStats.interrupt();
     try {
       if (persist) {
-        await _write(
-          jsonEncode({
-            'version': 2,
-            'settings': settings.toJson(),
-            'sessions': remaining.map((s) => s.toJson()).toList(),
-          }),
-        );
+        await _write(_encodeSavedState(settings, remaining, _drivingStats));
       }
       if (_disposed) return;
       sessions
@@ -631,6 +658,7 @@ class AppController extends ChangeNotifier {
         _gap = true;
         _limiter.interrupt();
         _limiterUsable = false;
+        _drivingStats.interrupt();
         _detector.gap();
         recording?.interruptions++;
         notifyListeners();
@@ -640,6 +668,11 @@ class AppController extends ChangeNotifier {
 
   void ingest(TelemetryFrame incoming, {bool notify = true}) {
     if (_disposed || (_dataMutation && !_layoutMutation)) return;
+    // Pause can freeze TimestampMS. A clearly inactive packet must still end
+    // the driving run before stale-packet rejection, without accepting its data.
+    if (!incoming.driving || !incoming.speed.isFinite || incoming.speed < .5) {
+      _drivingStats.interrupt();
+    }
     if (_previous != null &&
         incoming.receivedAt.difference(_previous!.receivedAt).inSeconds < 3 &&
         !freshTimestamp(_previous!.timestamp, incoming.timestamp)) {
@@ -654,6 +687,22 @@ class AppController extends ChangeNotifier {
         incoming.driving &&
         !result.rewound &&
         !_detector.awaitingRecovery;
+    if (_limiterUsable) {
+      final updated = _drivingStats.record(game, incoming);
+      if (updated == DrivingUpdate.visible) _drivingStatsRevision++;
+      if (updated != DrivingUpdate.ignored &&
+          persist &&
+          ready &&
+          !storageReadFailed) {
+        // Anchor the save to the first unsaved interval, even if packets stop.
+        _drivingSaveTimer ??= Timer(const Duration(seconds: 5), () {
+          _drivingSaveTimer = null;
+          save();
+        });
+      }
+    } else {
+      _drivingStats.interrupt();
+    }
     if (_limiter.update(
       incoming,
       settings.limiterCalibrations,
@@ -756,6 +805,7 @@ class AppController extends ChangeNotifier {
       addresses = await _udp.start(settings.port, _receivePacket, (error) {
         _connected = false;
         _connectionTimer?.cancel();
+        _drivingStats.interrupt();
         status = error;
         notifyListeners();
       });
@@ -790,6 +840,7 @@ class AppController extends ChangeNotifier {
     _previous = null;
     _limiter.interrupt();
     _limiterUsable = false;
+    _drivingStats.interrupt();
     _lastReceive = null;
     _lastCheckpoint = null;
     _gap = false;
@@ -816,6 +867,7 @@ class AppController extends ChangeNotifier {
       ingest(decodePacket(bytes, game: game), notify: false);
     } catch (_) {
       rejected++;
+      _drivingStats.interrupt();
       status = '数据格式待校准';
     }
     // Publish once, including connection changes for stale packets.
@@ -832,6 +884,7 @@ class AppController extends ChangeNotifier {
     announcements.dispose();
     _ticker?.cancel();
     _saveTimer?.cancel();
+    _drivingSaveTimer?.cancel();
     _gainTimer?.cancel();
     _connectionTimer?.cancel();
     _messageTimer?.cancel();

@@ -265,7 +265,7 @@ void main() {
       expect(service.current, isNull);
       expect(service.mapPlaces, isEmpty);
       expect(find.text('新版位置'), findsNothing);
-      await tester.tap(find.byType(NavigationDestination).at(2));
+      await tester.tap(find.byType(NavigationDestination).at(3));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('上期内容'), 150);
       await tester.pumpAndSettle();
@@ -519,16 +519,38 @@ void main() {
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'no-match');
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(NavigationDestination).at(2));
+          await tester.tap(find.byType(NavigationDestination).at(3));
           await tester.pumpAndSettle();
           final pending = find.byKey(const ValueKey('weekly-locate-pending'));
           await tester.scrollUntilVisible(pending, 150);
           await tester.ensureVisible(pending);
           await tester.pumpAndSettle();
-          expect(tester.widget<OutlinedButton>(pending).onPressed, isNull);
+          expect(tester.widget<IconButton>(pending).onPressed, isNull);
           final locate = find.byKey(const ValueKey('weekly-locate-location'));
           await tester.ensureVisible(locate);
           await tester.pumpAndSettle();
+          final locationName = find.text(
+            lang == 'zh' ? '测试位置' : 'Test location',
+          );
+          final button = tester.widget<IconButton>(locate);
+          expect(
+            button.tooltip,
+            lang == 'zh' ? '测试位置 · 地图定位' : 'Test location · Show on map',
+          );
+          expect(
+            find.descendant(of: locate, matching: find.byType(Text)),
+            findsNothing,
+          );
+          expect(tester.getSize(locate).width, greaterThanOrEqualTo(48));
+          expect(tester.getSize(locate).height, greaterThanOrEqualTo(48));
+          expect(
+            tester.getTopLeft(locate).dx,
+            greaterThan(tester.getTopRight(locationName).dx),
+          );
+          expect(
+            tester.getCenter(locate).dy,
+            closeTo(tester.getCenter(locationName).dy, 1),
+          );
           await tester.tap(locate);
           await tester.pumpAndSettle();
           expect(

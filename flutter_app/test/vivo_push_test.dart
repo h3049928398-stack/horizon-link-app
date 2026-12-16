@@ -23,8 +23,9 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call.method);
-            if (call.method == 'setEnabled')
+            if (call.method == 'setEnabled') {
               appEnabled = call.arguments as bool;
+            }
             return {
               'status': 'enabled',
               'enabled': appEnabled,

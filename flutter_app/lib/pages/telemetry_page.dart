@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 
@@ -51,7 +52,7 @@ class _TelemetryPageState extends State<TelemetryPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
               children: [
-                FilledButton.tonalIcon(
+                OutlinedButton.icon(
                   key: const ValueKey('open-replay'),
                   onPressed: session == null || session.effective.isEmpty
                       ? null
@@ -75,22 +76,27 @@ class _TelemetryPageState extends State<TelemetryPage> {
                     ),
                   ),
                 const SizedBox(height: 16),
-                Row(
+                AppGroup(
                   children: [
-                    Expanded(
-                      child: _metric(
-                        '最高车速',
-                        session?.topSpeed.round().toString() ?? '--',
-                        'km/h',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _metric(
-                        '平均车速',
-                        session?.averageSpeed.round().toString() ?? '--',
-                        'km/h',
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _metric(
+                            '最高车速',
+                            session?.topSpeed.round().toString() ?? '--',
+                            'km/h',
+                            featured: true,
+                          ),
+                        ),
+                        Expanded(
+                          child: _metric(
+                            '平均车速',
+                            session?.averageSpeed.round().toString() ?? '--',
+                            'km/h',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -101,7 +107,7 @@ class _TelemetryPageState extends State<TelemetryPage> {
                       child: LText(
                         '驾驶曲线',
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 21,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -141,13 +147,24 @@ class _TelemetryPageState extends State<TelemetryPage> {
                 Container(
                   height: 235,
                   padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: context.appSurface,
-                    borderRadius: BorderRadius.circular(18),
+                    shape: context.panelShape(
+                      13,
+                      side: BorderSide(color: context.appLine),
+                    ),
                   ),
                   child: (session?.effective.length ?? 0) > 1
                       ? CustomPaint(
-                          painter: TelemetryPainter(session!, channel),
+                          painter: TelemetryPainter(
+                            session!,
+                            channel,
+                            surface: context.appSurface,
+                            ink: context.appMuted,
+                            grid: context.appLine,
+                            primary: context.appAccentText,
+                            brake: Theme.of(context).colorScheme.error,
+                          ),
                         )
                       : Center(
                           child: Column(
@@ -170,6 +187,22 @@ class _TelemetryPageState extends State<TelemetryPage> {
                           ),
                         ),
                 ),
+                if (channel == 2 && (session?.effective.length ?? 0) > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 9),
+                    child: Wrap(
+                      spacing: 18,
+                      runSpacing: 6,
+                      children: [
+                        _seriesLabel('油门', context.appAccentText),
+                        _seriesLabel(
+                          '刹车',
+                          Theme.of(context).colorScheme.error,
+                          dotted: true,
+                        ),
+                      ],
+                    ),
+                  ),
                 if (session != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -256,17 +289,34 @@ class _TelemetryPageState extends State<TelemetryPage> {
       );
     },
   );
-  Widget _metric(String label, String value, String unit) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: context.appSurface,
-      borderRadius: BorderRadius.circular(17),
-    ),
+  Widget _seriesLabel(String label, Color color, {bool dotted = false}) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 0; i < (dotted ? 3 : 1); i++) ...[
+        SizedBox(
+          width: dotted ? 2 : 13,
+          height: 2,
+          child: ColoredBox(color: color),
+        ),
+        if (dotted && i < 2) const SizedBox(width: 3),
+      ],
+      const SizedBox(width: 7),
+      LText(label, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
+
+  Widget _metric(
+    String label,
+    String value,
+    String unit, {
+    bool featured = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LText(label, style: TextStyle(fontSize: 11, color: context.appMuted)),
-        const SizedBox(height: 7),
+        LText(label, style: TextStyle(fontSize: 13, color: context.appMuted)),
+        const SizedBox(height: 5),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -277,9 +327,10 @@ class _TelemetryPageState extends State<TelemetryPage> {
             children: [
               LText(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Dashboard',
-                  fontSize: 44,
+                  color: featured ? context.appAccentText : null,
+                  fontSize: featured ? 48 : 37,
                   height: 1.1,
                 ),
               ),
@@ -342,7 +393,16 @@ class _TelemetryPageState extends State<TelemetryPage> {
 class TelemetryPainter extends CustomPainter {
   final DrivingSession session;
   final int channel;
-  TelemetryPainter(this.session, this.channel);
+  final Color surface, ink, grid, primary, brake;
+  TelemetryPainter(
+    this.session,
+    this.channel, {
+    this.surface = appSurface,
+    this.ink = appMuted,
+    this.grid = const Color(0xff343b42),
+    this.primary = appAccent,
+    this.brake = raceRed,
+  });
   @override
   void paint(Canvas c, Size size) {
     // CustomPaint shares its ancestor canvas. Clip every chart operation so
@@ -357,10 +417,11 @@ class TelemetryPainter extends CustomPainter {
   }
 
   void _paintChart(Canvas c, Size size) {
-    c.drawRect(Offset.zero & size, Paint()..color = appSurface);
+    c.drawRect(Offset.zero & size, Paint()..color = surface);
     final samples = session.effective;
     if (samples.isEmpty) return;
-    final rect = Rect.fromLTRB(28, 14, size.width - 5, size.height - 25);
+    if (size.width <= 48 || size.height <= 34) return;
+    final rect = Rect.fromLTRB(34, 12, size.width - 5, size.height - 13);
     final maximum = channel == 0
         ? (session.topSpeed * 1.15).clamp(200.0, 1000.0)
         : channel == 1
@@ -372,24 +433,25 @@ class TelemetryPainter extends CustomPainter {
         Offset(rect.left, y),
         Offset(rect.right, y),
         Paint()
-          ..color = const Color(0xff30343c)
+          ..color = grid
           ..strokeWidth = 1,
       );
       final label = TextPainter(
         text: TextSpan(
           text: '${(maximum * (1 - i / 4)).round()}',
-          style: const TextStyle(
-            fontFamily: 'Dashboard',
-            fontSize: 11,
-            color: appMuted,
-          ),
+          style: TextStyle(fontFamily: 'Dashboard', fontSize: 11, color: ink),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
       label.paint(c, Offset(0, y - 6));
     }
-    void series(double Function(Sample) value, Color color) {
+    void series(
+      double Function(Sample) value,
+      Color color, {
+      bool dotted = false,
+    }) {
       final path = Path();
+      final points = <Offset>[];
       bool first = true;
       Sample? prior;
       final step = (samples.length / 500).floor().clamp(1, 1000);
@@ -401,6 +463,10 @@ class TelemetryPainter extends CustomPainter {
             y =
                 rect.bottom -
                 (value(sample) / maximum).clamp(0.0, 1.0) * rect.height;
+        if (dotted) {
+          points.add(Offset(x, y));
+          continue;
+        }
         if (first ||
             prior!.segment != sample.segment ||
             sample.frame.receivedAt
@@ -414,14 +480,20 @@ class TelemetryPainter extends CustomPainter {
         }
         prior = sample;
       }
-      c.drawPath(
-        path,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeJoin = StrokeJoin.round,
-      );
+      final pen = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round;
+      if (dotted) {
+        c.drawPoints(
+          PointMode.points,
+          points,
+          pen..strokeCap = StrokeCap.round,
+        );
+      } else {
+        c.drawPath(path, pen);
+      }
     }
 
     series(
@@ -430,9 +502,9 @@ class TelemetryPainter extends CustomPainter {
           : channel == 1
           ? s.frame.rpm
           : s.frame.throttle * 100,
-      appAccent,
+      primary,
     );
-    if (channel == 2) series((s) => s.frame.brake * 100, raceRed);
+    if (channel == 2) series((s) => s.frame.brake * 100, brake, dotted: true);
   }
 
   @override

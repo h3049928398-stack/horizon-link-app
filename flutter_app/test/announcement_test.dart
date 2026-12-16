@@ -85,7 +85,8 @@ void main() {
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('announcements'));
       await tester.scrollUntilVisible(row, 220);
-      await tester.ensureVisible(row);
+      await Scrollable.ensureVisible(tester.element(row), alignment: .5);
+      await tester.pumpAndSettle();
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.byType(AnnouncementsPage), findsOneWidget);

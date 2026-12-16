@@ -542,6 +542,12 @@ void main() {
     expect(a.settings.raceDashboard, const DashboardRef.custom('one'));
     await tester.tap(find.byKey(const ValueKey('race-dashboard-selector')));
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tapAt(const Offset(10, 300));
+    await tester.pumpAndSettle();
+    expect(a.settings.raceDashboard, const DashboardRef.custom('one'));
+    await tester.tap(find.byKey(const ValueKey('race-dashboard-selector')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('不切换').last);
     await tester.pumpAndSettle();
     expect(a.settings.raceDashboard, isNull);

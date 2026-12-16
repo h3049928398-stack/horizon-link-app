@@ -155,7 +155,7 @@ void main() {
         await weekly.initialize(graph);
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(NavigationDestination).at(2));
+        await tester.tap(find.byType(NavigationDestination).at(3));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text(first), 150);
         expect(find.text(first), findsOneWidget);

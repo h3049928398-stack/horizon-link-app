@@ -1,19 +1,47 @@
 import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
+import 'android_material_controls.dart';
 import 'app_theme.dart';
 import 'ios_glass_controls.dart';
 import 'ios_options.dart';
 import 'liquid_glass.dart';
 
+const _presets = [
+  0xc0f35b,
+  0x2196f3,
+  0x9c27b0,
+  0xff4081,
+  0xff9800,
+  0x009688,
+  0xf44336,
+  0xe91e63,
+  0x673ab7,
+  0x3f51b5,
+  0x03a9f4,
+  0x00bcd4,
+  0x4caf50,
+  0x8bc34a,
+  0xffeb3b,
+  0xffc107,
+  0x795548,
+  0x607d8b,
+];
+
 Future<void> showThemeColorPicker(
   BuildContext context,
   AppController app,
 ) async {
-  final result = await showDialog<(int?,)>(
-    context: context,
-    builder: (_) => _ColorDialog(initial: app.settings.themeColor),
-  );
+  final result = usesAndroidMaterial
+      ? await showAndroidMaterialColorPicker(
+          context,
+          initial: app.settings.themeColor,
+          presets: _presets,
+        )
+      : await showDialog<(int?,)>(
+          context: context,
+          builder: (_) => _ColorDialog(initial: app.settings.themeColor),
+        );
   if (result != null && context.mounted) {
     app.updateSettings((s) => s.themeColor = result.$1);
   }
@@ -82,26 +110,7 @@ class _ColorDialogState extends State<_ColorDialog> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final color in [
-                  0xc0f35b,
-                  0x2196f3,
-                  0x9c27b0,
-                  0xff4081,
-                  0xff9800,
-                  0x009688,
-                  0xf44336,
-                  0xe91e63,
-                  0x673ab7,
-                  0x3f51b5,
-                  0x03a9f4,
-                  0x00bcd4,
-                  0x4caf50,
-                  0x8bc34a,
-                  0xffeb3b,
-                  0xffc107,
-                  0x795548,
-                  0x607d8b,
-                ])
+                for (final color in _presets)
                   SizedBox(
                     width: 44,
                     height: 44,

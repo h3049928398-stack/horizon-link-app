@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'custom_dashboard.dart';
+import 'driving_stats.dart';
 import 'rev_limiter.dart';
 
 /// Validate the entire file before touching live settings or persistent data.
@@ -30,6 +31,18 @@ Map<String, dynamic> parseUserBackup(String text) {
   validateCustomSettings(settings);
   validateThemeColor(settings);
   readLimiterCalibrations(settings['limiterCalibrations']);
+  if (value.containsKey('drivingStats')) {
+    if (value.containsKey('drivingDetails') &&
+        value['drivingDetails'] == null) {
+      throw const FormatException('Invalid driving details');
+    }
+    DrivingStatistics.fromJson(
+      value['drivingStats'],
+      details: value['drivingDetails'],
+    );
+  } else if (value.containsKey('drivingDetails')) {
+    throw const FormatException('Vehicle details require driving statistics');
+  }
   for (final key in [
     'dashboardLearningNoticeSeen',
     'autoSwitch',
@@ -41,6 +54,7 @@ Map<String, dynamic> parseUserBackup(String text) {
     'inputs',
     'mph',
     'darkMode',
+    'drivingGrid',
   ]) {
     if (settings.containsKey(key) && settings[key] is! bool) {
       throw FormatException('Invalid $key');
@@ -102,6 +116,17 @@ Map<String, dynamic> parseUserBackup(String text) {
         throw const FormatException('Invalid sample');
       }
       final frame = sample['frame'] as Map<String, dynamic>;
+      for (final (key, max) in [
+        ('carClass', 7),
+        ('drivetrainType', 2),
+        ('numCylinders', 32),
+      ]) {
+        if (!frame.containsKey(key)) continue;
+        final field = frame[key];
+        if (field is! int || field < 0 || field > max) {
+          throw FormatException('Invalid $key');
+        }
+      }
       date(frame['receivedAt']);
       if (frame['driving'] != null && frame['driving'] is! bool) {
         throw const FormatException('Invalid driving flag');

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_controller.dart';
 import '../core/road_graph.dart';
+import '../core/weekly_content.dart';
 import '../services/weekly_content_service.dart';
 import 'app_theme.dart';
 
@@ -73,74 +74,112 @@ class WeeklyActivities extends StatelessWidget {
               for (final event in period.events.where(
                 (e) => e.type == group.$1,
               ))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              event.name.display(language),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (event.locations.isEmpty) const LText('位置待补充'),
-                            for (final location in event.locations)
-                              Builder(
-                                builder: (context) {
-                                  final graph = app.roadGraph;
-                                  final place = graph == null
-                                      ? null
-                                      : location.resolve(graph, event.name);
-                                  return Padding(
-                                    padding: const EdgeInsets.only(top: 8),
-                                    child: OutlinedButton.icon(
-                                      key: ValueKey(
-                                        'weekly-locate-${location.id}',
-                                      ),
-                                      onPressed: place == null
-                                          ? null
-                                          : () {
-                                              final target = old
-                                                  ? MapPlace(
-                                                      place.id,
-                                                      place.name,
-                                                      '上期活动',
-                                                      place.point,
-                                                      nameZh: place.nameZh,
-                                                      nameEn: place.nameEn,
-                                                      quality: place.quality,
-                                                      note:
-                                                          '${context.tr('此内容已过期，仅供参考')} · ${place.note}',
-                                                    )
-                                                  : place;
-                                              app.focusWeeklyPlace(target);
-                                            },
-                                      icon: const Icon(
-                                        Icons.location_on_outlined,
-                                        size: 18,
-                                      ),
-                                      label: Text(
-                                        '${location.name.display(language)} · ${context.tr(place == null ? '位置待补充' : '地图定位')}',
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _eventCard(context, event, language: language, expired: old),
             ],
         ],
+      ],
+    );
+  }
+
+  Widget _eventCard(
+    BuildContext context,
+    WeeklyEvent event, {
+    required String language,
+    required bool expired,
+  }) {
+    final title = event.name.display(language);
+    final locations = event.locations;
+    final showHeading =
+        locations.length != 1 ||
+        locations.single.name.display(language) != title;
+    final titleStyle = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w600);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppGroup(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showHeading) Text(title, style: titleStyle),
+                if (locations.isEmpty)
+                  LText('位置待补充', style: TextStyle(color: context.appMuted)),
+                for (final location in locations) ...[
+                  if (showHeading) const SizedBox(height: 8),
+                  _locationRow(
+                    context,
+                    event,
+                    location,
+                    name: location.name.display(language),
+                    expired: expired,
+                    titleStyle: showHeading ? null : titleStyle,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _locationRow(
+    BuildContext context,
+    WeeklyEvent event,
+    WeeklyLocation location, {
+    required String name,
+    required bool expired,
+    required TextStyle? titleStyle,
+  }) {
+    final graph = app.roadGraph;
+    final place = graph == null ? null : location.resolve(graph, event.name);
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: titleStyle),
+              if (place == null)
+                LText('位置待补充', style: TextStyle(color: context.appMuted)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        IconButton.filledTonal(
+          key: ValueKey('weekly-locate-${location.id}'),
+          tooltip: '$name · ${context.tr('地图定位')}',
+          style: IconButton.styleFrom(
+            backgroundColor: scheme.primaryContainer,
+            foregroundColor: scheme.onSurface,
+            minimumSize: const Size.square(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          onPressed: place == null
+              ? null
+              : () {
+                  final target = expired
+                      ? MapPlace(
+                          place.id,
+                          place.name,
+                          '上期活动',
+                          place.point,
+                          nameZh: place.nameZh,
+                          nameEn: place.nameEn,
+                          quality: place.quality,
+                          note: '${context.tr('此内容已过期，仅供参考')} · ${place.note}',
+                        )
+                      : place;
+                  app.focusWeeklyPlace(target);
+                },
+          icon: const Icon(Icons.location_on_outlined, size: 22),
+        ),
       ],
     );
   }

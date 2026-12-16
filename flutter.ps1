@@ -1,7 +1,7 @@
 param([Parameter(ValueFromRemainingArguments=$true)][string[]]$FlutterArguments)
 . (Join-Path $PSScriptRoot 'android-env.ps1')
 if (($FlutterArguments -contains 'run') -or (($FlutterArguments -contains 'build') -and (($FlutterArguments -contains 'apk') -or ($FlutterArguments -contains 'appbundle')))) {
-    if ($env:ANDROID_HOME) { & (Join-Path $PSScriptRoot 'scripts\ensure_android_cache.ps1') }
+    if ($env:ANDROID_HOME) { & (Join-Path $PSScriptRoot 'scripts\android\ensure_android_cache.ps1') }
 }
 $env:FLUTTER_ROOT = 'C:\Users\30499\.codex\visualizations\2026\10\26\01a178ad-e9b5-7d92-9669-57e4fec3e57f\sdk\flutter'
 $env:PUB_CACHE = Join-Path $PSScriptRoot '.tools\pub-cache'

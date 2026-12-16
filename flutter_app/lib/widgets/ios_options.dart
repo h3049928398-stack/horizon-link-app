@@ -10,7 +10,7 @@ String _text(BuildContext context, Widget? label) => switch (label) {
   _ => '',
 };
 
-double _width(BuildContext context, String text) {
+double iosOptionWidth(BuildContext context, String text) {
   final painter = TextPainter(
     text: TextSpan(text: text, style: const TextStyle(fontSize: 17)),
     textScaler: MediaQuery.textScalerOf(context),
@@ -91,27 +91,6 @@ extension SystemCheckTile on CheckboxListTile {
       : this;
 }
 
-extension SystemDropdown<T> on DropdownButton<T> {
-  Widget forPhone(BuildContext context, String name) {
-    if (!LiquidGlass.enabledOf(context)) return this;
-    final options = items!;
-    final labels = options.map((item) => _text(context, item.child)).toList();
-    final selected = options.indexWhere((item) => item.value == value);
-    final title = selected < 0 ? '' : labels[selected];
-    return IosOptionControl(
-      key: key,
-      kind: 'menu',
-      labels: labels,
-      name: name,
-      selected: selected,
-      width: isExpanded
-          ? double.infinity
-          : (_width(context, title) + 42).clamp(50, 160),
-      onSelect: onChanged == null ? null : (i) => onChanged!(options[i].value),
-    );
-  }
-}
-
 extension SystemSegments<T> on SegmentedButton<T> {
   Widget forPhone(BuildContext context, String name, {bool trailing = false}) {
     if (!LiquidGlass.enabledOf(context)) return this;
@@ -119,7 +98,7 @@ extension SystemSegments<T> on SegmentedButton<T> {
     final current = segments.indexWhere((s) => selected.contains(s.value));
     final width =
         labels
-            .map((s) => _width(context, s) + 22)
+            .map((s) => iosOptionWidth(context, s) + 22)
             .reduce((a, b) => a > b ? a : b) *
         labels.length;
     return LayoutBuilder(
@@ -136,40 +115,13 @@ extension SystemSegments<T> on SegmentedButton<T> {
           name: name,
           selected: current,
           width: menu && current >= 0
-              ? (_width(context, labels[current]) + 42).clamp(0, limit)
+              ? (iosOptionWidth(context, labels[current]) + 42).clamp(0, limit)
               : width.clamp(0, limit),
           onSelect: onSelectionChanged == null
               ? null
               : (i) => onSelectionChanged!({segments[i].value}),
         );
       },
-    );
-  }
-}
-
-extension SystemPopup<T> on PopupMenuButton<T> {
-  Widget forPhone(
-    BuildContext context, {
-    required String symbol,
-    int destructive = -1,
-    String? name,
-  }) {
-    if (!LiquidGlass.enabledOf(context)) return this;
-    final entries = itemBuilder(context).whereType<PopupMenuItem<T>>().toList();
-    return IosOptionControl(
-      key: key,
-      kind: 'menu',
-      symbol: symbol,
-      name: name ?? tooltip ?? '',
-      selected: initialValue == null
-          ? -1
-          : entries.indexWhere((e) => e.value == initialValue),
-      width: 44,
-      destructive: destructive,
-      labels: entries.map((e) => _text(context, e.child)).toList(),
-      onSelect: !enabled
-          ? null
-          : (i) => onSelected?.call(entries[i].value as T),
     );
   }
 }
@@ -191,7 +143,9 @@ Widget phoneChoice(
     name: title,
     symbol: symbol,
     selected: selected ? 0 : -1,
-    width: symbol.isEmpty ? (_width(context, title) + 22).clamp(44, 200) : 44,
+    width: symbol.isEmpty
+        ? (iosOptionWidth(context, title) + 22).clamp(44, 200)
+        : 44,
     onSelect: onPressed == null ? null : (_) => onPressed(),
   );
 }

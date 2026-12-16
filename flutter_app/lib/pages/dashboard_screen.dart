@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/ios_options.dart';
+import '../widgets/app_menu.dart';
 
 import 'package:flutter/services.dart';
 
@@ -15,9 +16,11 @@ import '../widgets/race_dashboard_selector.dart';
 import '../widgets/dash_canvas.dart';
 import '../widgets/limiter_settings.dart';
 import '../widgets/app_theme.dart';
+import '../widgets/app_notice.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/overtake_glow.dart';
 import '../widgets/expanded_navigation.dart';
+import '../widgets/vehicle_change_overlay.dart';
 import 'telemetry_page.dart';
 
 Future<void> openDashboard(
@@ -36,40 +39,15 @@ Future<void> openDashboardSelection(
   if (app.persist) await app.initialize();
   if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
   if (!app.settings.dashboardLearningNoticeSeen) {
-    final english = app.settings.language == 'en';
-    final label = english ? 'OK' : '知道了';
     final acknowledged = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => AppNotice(
         key: const ValueKey('dashboard-learning-notice'),
-        scrollable: true,
-        title: Text(english ? 'Note' : '说明'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              english
-                  ? 'Forza does not transmit redline data. Racing shift lights (not available on the Basic dashboard) only work after the redline RPM has been learned.'
-                  : '由于地平线不会发送红线数据，赛用转速灯（基础仪表没有）需要在学习到红线转速后才能生效',
-            ),
-            const SizedBox(height: 12),
-            Text(
-              english
-                  ? 'Learning method: Stay in the same gear and hold full throttle until the shift lights appear.'
-                  : '学习方法：保持同一个档位踩满油门直到转速灯出现',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(label),
-              ).forChoice(dialog, true, label),
-            ),
-          ],
-        ),
+        icon: Icons.speed_rounded,
+        title: dialog.tr('转速灯学习'),
+        message: dialog.tr('地平线不会发送红线转速数据。赛用转速灯需要先学习红线转速才能亮起，基础仪表不支持转速灯。'),
+        instruction: dialog.tr('在游戏中保持同一挡位，踩满油门，直到转速灯亮起。\n车辆改装后需重新学习。'),
+        onAccept: () => Navigator.pop(dialog, true),
       ),
     );
     if (acknowledged != true || !context.mounted) return;
@@ -194,102 +172,107 @@ class _DashboardScreenState extends State<DashboardScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _exitFullscreen();
       },
-      child: Scaffold(
-        backgroundColor: fitViewport
-            ? DashCanvas.backdrop(app.customDashboard)
-            : Colors.black,
-        body: Stack(
-          children: [
-            SafeArea(
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      if (!_fullscreen) _toolbar(context),
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Expanded(child: _instrument(context, fitViewport)),
-                            if (!_fullscreen &&
-                                app.style == DashboardStyle.basic &&
-                                !app.settings.expandedNav)
-                              SizedBox(
-                                width: 48,
-                                child: Center(
-                                  child: _navigationButton(context),
-                                ),
+      child: VehicleChangeOverlay(
+        app: app,
+        child: Scaffold(
+          backgroundColor: fitViewport
+              ? DashCanvas.backdrop(app.customDashboard)
+              : Colors.black,
+          body: Stack(
+            children: [
+              SafeArea(
+                child: Stack(
+                  children: [
+                    Column(
+                      children: [
+                        if (!_fullscreen) _toolbar(context),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _instrument(context, fitViewport),
                               ),
-                          ],
-                        ),
-                      ),
-                      if (!_fullscreen &&
-                          kIsWeb &&
-                          MediaQuery.of(context).orientation ==
-                              Orientation.portrait)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 24),
-                          child: LText(
-                            '横屏查看仪表效果更佳 · 手机安装版将自动横屏',
-                            style: TextStyle(fontSize: 11, color: appMuted),
+                              if (!_fullscreen &&
+                                  app.style == DashboardStyle.basic &&
+                                  !app.settings.expandedNav)
+                                SizedBox(
+                                  width: 48,
+                                  child: Center(
+                                    child: _navigationButton(context),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                  if (!_fullscreen && app.message.isNotEmpty)
-                    Positioned(
-                      bottom: 8,
-                      left: 65,
-                      right: 65,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xe6202529),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: LText(
-                            app.message,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.white,
+                        if (!_fullscreen &&
+                            kIsWeb &&
+                            MediaQuery.of(context).orientation ==
+                                Orientation.portrait)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 24),
+                            child: LText(
+                              '横屏查看仪表效果更佳 · 手机安装版将自动横屏',
+                              style: TextStyle(fontSize: 11, color: appMuted),
                             ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-            if (!_fullscreen && app.style.isProfessional)
-              Positioned.fill(child: OvertakeGlow(active: app.gain)),
-            if (_fullscreen)
-              Positioned.fill(
-                child: Semantics(
-                  key: const ValueKey('dashboard-fullscreen-surface'),
-                  label: context.tr('长按屏幕两秒返回'),
-                  child: RawGestureDetector(
-                    key: ValueKey(_gestureRevision),
-                    behavior: HitTestBehavior.opaque,
-                    gestures: {
-                      LongPressGestureRecognizer:
-                          GestureRecognizerFactoryWithHandlers<
-                            LongPressGestureRecognizer
-                          >(
-                            () => LongPressGestureRecognizer(
-                              duration: const Duration(seconds: 2),
+                    if (!_fullscreen && app.message.isNotEmpty)
+                      Positioned(
+                        bottom: 8,
+                        left: 65,
+                        right: 65,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 7,
                             ),
-                            (recognizer) =>
-                                recognizer.onLongPress = _exitFullscreen,
+                            decoration: BoxDecoration(
+                              color: const Color(0xe6202529),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: LText(
+                              app.message,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                    },
-                    child: const SizedBox.expand(),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-          ],
+              if (!_fullscreen && app.style.isProfessional)
+                Positioned.fill(child: OvertakeGlow(active: app.gain)),
+              if (_fullscreen)
+                Positioned.fill(
+                  child: Semantics(
+                    key: const ValueKey('dashboard-fullscreen-surface'),
+                    label: context.tr('长按屏幕两秒返回'),
+                    child: RawGestureDetector(
+                      key: ValueKey(_gestureRevision),
+                      behavior: HitTestBehavior.opaque,
+                      gestures: {
+                        LongPressGestureRecognizer:
+                            GestureRecognizerFactoryWithHandlers<
+                              LongPressGestureRecognizer
+                            >(
+                              () => LongPressGestureRecognizer(
+                                duration: const Duration(seconds: 2),
+                              ),
+                              (recognizer) =>
+                                  recognizer.onLongPress = _exitFullscreen,
+                            ),
+                      },
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -368,28 +351,25 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             _modeButton('基础', DashboardStyle.basic),
             _modeButton('专业', DashboardStyle.professional),
-            PopupMenuButton<DashboardRef>(
+            AppMenu<DashboardRef>(
               key: const ValueKey('race-layout-menu'),
-              tooltip: context.tr('选择专业布局'),
-              initialValue: app.currentDashboard,
+              name: context.tr('选择专业布局'),
+              value: app.currentDashboard,
               icon: const Icon(Icons.expand_more_rounded, size: 20),
-              onSelected: app.chooseDashboard,
-              itemBuilder: (_) => [
+              symbol: 'chevron.down',
+              onChanged: app.chooseDashboard,
+              itemKey: (ref) => ref.kind == 'custom'
+                  ? null
+                  : ValueKey('race-layout-${ref.id}'),
+              options: [
                 for (final style in DashboardStyle.values.where(
                   (s) => s.isProfessional,
                 ))
-                  PopupMenuItem(
-                    key: ValueKey('race-layout-${style.name}'),
-                    value: DashboardRef.builtin(style.name),
-                    child: LText(style.title),
-                  ),
+                  (DashboardRef.builtin(style.name), context.tr(style.title)),
                 for (final entry in app.settings.customDashboards.entries)
-                  PopupMenuItem(
-                    value: DashboardRef.custom(entry.key),
-                    child: Text(entry.value.name),
-                  ),
+                  (DashboardRef.custom(entry.key), entry.value.name),
               ],
-            ).forPhone(context, symbol: 'chevron.down'),
+            ),
             if (app.customDashboard != null)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 100),

@@ -11,6 +11,18 @@ void registerBundledLicenses() {
     yield LicenseEntryWithLineBreaks([
       'forza-wheel-leds',
     ], await rootBundle.loadString('assets/licenses/forza-wheel-leds-MIT.txt'));
+    yield LicenseEntryWithLineBreaks(
+      ['liquid_glass_navigation'],
+      await rootBundle.loadString(
+        'assets/licenses/liquid-glass-navigation-MIT.txt',
+      ),
+    );
+    yield LicenseEntryWithLineBreaks(
+      ['Material Components for Android'],
+      await rootBundle.loadString(
+        'assets/licenses/material-components-android-Apache-2.0.txt',
+      ),
+    );
     for (final font in [
       ('Noto Sans SC', 'NotoSansSC-OFL.txt'),
       ('Barlow Condensed', 'BarlowCondensed-OFL.txt'),

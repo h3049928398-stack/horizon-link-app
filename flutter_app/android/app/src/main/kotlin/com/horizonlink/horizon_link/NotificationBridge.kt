@@ -13,9 +13,12 @@ import java.util.Locale
 
 class NotificationBridge(private val activity: Activity) {
     private val preferences = activity.getSharedPreferences("notifications", 0)
+    private val legacyPreferences = activity.getSharedPreferences("vivo_push", 0)
     // Older builds did not record SDK use. Existing notification preferences
     // require conservative cleanup on withdrawal, never on a first refusal.
-    private var backendMayHaveState = preferences.getBoolean("backendTouched", preferences.contains("enabled"))
+    private var backendMayHaveState = preferences.getBoolean(
+        "backendTouched", preferences.contains("enabled") || legacyPreferences.contains("enabled")
+    )
     private var status = "idle"
     private var permissionResult: MethodChannel.Result? = null
     private var consent = false
@@ -40,8 +43,7 @@ class NotificationBridge(private val activity: Activity) {
             preferences.edit().putBoolean("backendTouched", backendMayHaveState).apply()
         }
         if (!preferences.contains("enabled")) {
-            val old = activity.getSharedPreferences("vivo_push", 0)
-            preferences.edit().putBoolean("enabled", old.getBoolean("enabled", true)).apply()
+            preferences.edit().putBoolean("enabled", legacyPreferences.getBoolean("enabled", true)).apply()
         }
     }
     private fun snapshot(): Map<String, Any> = mapOf(

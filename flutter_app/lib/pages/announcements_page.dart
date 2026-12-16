@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/announcement_service.dart';
+import '../widgets/android_material_controls.dart';
 import '../widgets/announcement_dialog.dart';
 import '../widgets/ios_options.dart';
 
@@ -29,7 +30,14 @@ class AnnouncementsPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           if (service.checking)
-            const Center(child: CircularProgressIndicator())
+            Center(
+              child: usesAndroidMaterial
+                  ? Semantics(
+                      label: copy('正在加载', 'Loading'),
+                      child: const AndroidMaterialProgress(size: 36),
+                    )
+                  : const CircularProgressIndicator(),
+            )
           else if (service.failed)
             Text(
               copy(

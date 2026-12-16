@@ -65,7 +65,7 @@ fun validateReleaseInputs() {
     }
     check(file(signingValues.getValue("HL_KEYSTORE")).isFile) { "Release keystore is missing." }
     for (name in listOf("WEEKLY_CONTENT_URL", "ANNOUNCEMENT_URL", "DEVELOPER_NAME", "CONTACT_EMAIL", "PRIVACY_POLICY_URL", "PRIVACY_EFFECTIVE_DATE", "APP_FILING_NUMBER")) {
-        check(!releaseDefines[name].isNullOrBlank()) { "Missing release metadata: $name. Use scripts/build_android_release.ps1." }
+        check(!releaseDefines[name].isNullOrBlank()) { "Missing release metadata: $name. Use scripts/android/build_android_release.ps1." }
     }
     for (name in listOf("WEEKLY_CONTENT_URL", "ANNOUNCEMENT_URL", "PRIVACY_POLICY_URL")) {
         val uri = URI(releaseDefines.getValue(name))
@@ -152,6 +152,7 @@ flutter {
 }
 
 dependencies {
+    implementation("com.google.android.material:material:1.13.0")
     implementation("vivo:vpush:4.1.7.0")
     pushAars.values.forEach { implementation(files(it)) }
     if (additionalPush["HUAWEI"] == true) implementation("com.huawei.hms:push:6.13.0.301")

@@ -18,3 +18,6 @@ gradlew text eol=lf
 # Preserve upstream license text, including its original whitespace.
 flutter_app/assets/licenses/*.txt text eol=lf -whitespace
 *.jar binary
+
+# Immutable pre-maintenance snapshots: preserve original bytes and line endings.
+docs/archive/** -text -whitespace
