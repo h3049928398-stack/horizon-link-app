@@ -70,6 +70,14 @@ Flutter/Dart 在手机本地执行 A*，搜索状态是有向路段，只走提�
 - 没有提取玩家已收集 / 已发现状态，没有接入云端服务。真实游戏 UDP 协议偏移仍需此前约定的实测校准。
 - 已完成逻辑、资源与窄屏交互测试，安卓已验证地图加载、地点选择及本地路线规划；尚未做 FH6 实车路线比对、真机游戏位置更新导航或安卓/iOS 性能验收。
 
+## FH5 墨西哥回放路面
+
+用 `python scripts/maps/extract_fh5_road_surface.py --media E:\SteamLibrary\steamapps\common\ForzaHorizon5\media` 从 `Tracks/Hendrix/extras/hendrix_00.owbs`（1.3，SHA256 `0cc85304b02e93ad662f59c7113a8ba89d43fef389fb5adebc5b043f06ecdb49`）生成 `flutter_app/assets/map_fh5/hendrix_surface.bin`。按采样中心加减横向向量推算两侧路缘，简化时两侧采样点相对原推算几何的偏差均限制在 0.1 米以内。MXR1 后逐段保存单字节点数和两侧 X/Z 小端浮点数。路缘与碰撞边界仍待实车校准。
+
+## FH6 回放路面
+
+用 `python scripts/maps/extract_fh6_road_surface.py --media D:\SteamLibrary\steamapps\common\ForzaHorizon6\media` 独立生成 `flutter_app/assets/map/brio_surface.bin`。来源为 Brio_00.owbs 2.4，SHA256 `d136bf7a233b508de7afae6d2474d0f021416b1beb2c4e97c008b28ccebf2433`。RDS1 后每段保存四个曲线控制点和两端横向向量的 X/Z 小端浮点数。依据横向正交性与车道中心偏移，将向量解释为半幅，沿三次曲线线性插值并投影。路面宽度、弯道与交叉口边缘为几何推算，未校准可驾驶碰撞边界。独立于导航图节点版本及寻路。
+
 ## 重新提取
 
 ```powershell

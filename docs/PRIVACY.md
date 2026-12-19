@@ -1,7 +1,7 @@
 # Horizon Link 隐私政策与使用说明
 
 Horizon Link 隐私政策与使用说明
-政策版本：2026-12-12.1
+政策版本：2026-12-18.1
 生效日期：2026-12-12
 开发者：黄家欣
 隐私与支持联系邮箱：h3049928398@gmail.com
@@ -25,7 +25,7 @@ Horizon Link 隐私政策与使用说明
 点击「发送反馈」后，应用通过 HTTPS 向开发者网站 ninaaa.cloud 提交您填写的问题描述、平台、可取得的应用版本和随机反馈编号。网站处理请求时会收到网络 IP 地址。开发者使用反馈排查问题，仅授权网站管理员可查看，反馈最长保留 90 天。应用不会附带设置、驾驶记录、位置、设备标识或日志。请勿填写密码或个人信息。如需删除已提交的反馈，请通过上述邮箱联系并提供反馈编号。
 
 五、Android vivo 推送
-在支持的 vivo/iQOO 安卓设备上，同意后应用初始化维沃移动通信有限公司提供的 vivo推送SDK 4.1.7.0，用于消息通知和统计 SDK 接口调用成功率。SDK 处理应用基本信息（AppID、AppKey、包名、应用版本号、SDK 版本）、应用内设备标识符（RegID）、设备类型、系统类型及版本。提供方隐私政策：https://dev.vivo.com.cn/documentCenter/doc/878 。开发者不向自有服务器上传遥测、设置或 RegID。点击通知打开应用首页。同意后可申请系统通知权限；可拒绝权限、在设置关闭 vivo 消息通知，或撤回同意以关闭推送并请求注销注册。iOS 与不支持设备不初始化此 SDK。推送注册与开关不进入驾驶备份。
+在支持的 vivo/iQOO 安卓设备上，同意后应用初始化维沃移动通信有限公司提供的 vivo推送SDK 4.1.7.0，用于消息通知和统计 SDK 接口调用成功率。SDK 处理应用基本信息（AppID、AppKey、包名、应用版本号、SDK 版本）、应用内设备标识符（RegID）、设备类型、系统类型及版本。提供方隐私政策：https://dev.vivo.com.cn/documentCenter/doc/878 。设备注册成功后，应用通过 vivo SDK 统一订阅 all_users 主题，用于面向已注册设备发送通知。开发者不向自有服务器上传遥测、设置或 RegID。点击通知打开应用首页。同意后可申请系统通知权限；可拒绝权限、在设置关闭 vivo 消息通知，或撤回同意以关闭推送并请求注销注册。iOS 与不支持设备不初始化此 SDK。推送注册与开关不进入驾驶备份。
 
 六、权限、导出与保存
 Android 可能为消息通知申请系统通知权限。安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；不集成广告 SDK；vivo SDK 的处理范围见上节。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置、驾驶时长、车辆详情及驾驶记录，请妥善保管。备份不含内容缓存、公告已读选择、网页 Cookie 或隐私同意，导入不会代替同意。
@@ -39,7 +39,7 @@ Android 可能为消息通知申请系统通知权限。安卓网络权限用于
 ---
 
 Horizon Link Privacy Notice
-Policy version: 2026-12-12.1
+Policy version: 2026-12-18.1
 Effective date: 2026-12-12
 Developer: 黄家欣
 Privacy / support contact: h3049928398@gmail.com
@@ -63,7 +63,7 @@ WebView is created only when you choose to open a guide. Xiaoheihe, Forza and li
 When you tap Send feedback, the app sends your description, platform, app version if available, and a random reference number over HTTPS to the developer's website, ninaaa.cloud. The website receives your network IP address when handling the request. The developer uses reports to investigate problems, restricts access to authorized site administrators, and retains reports for up to 90 days. The app attaches no settings, driving records, location, device identifiers or logs. Please leave out passwords and personal information. Use the contact above and include your reference number to request deletion.
 
 5. Android vivo push
-On supported vivo/iQOO Android devices, after agreement the app initializes vivo Push SDK 4.1.7.0 by Vivo Mobile Communication Co., Ltd. to register for notifications and measure SDK API call success. The SDK processes app information (AppID, AppKey, package name, app version and SDK version), the app-specific device identifier (RegID), device type and system type/version. See https://dev.vivo.com.cn/documentCenter/doc/878 for the provider's policy. The developer does not upload telemetry, settings or RegID to a developer server. Notification taps open the app homepage. System notification permission is requested after agreement; you can deny it, disable vivo notifications in Settings, or withdraw consent to turn off push and request registration deletion. iOS and unsupported devices do not initialize this SDK. Push registration/settings are excluded from driving backups.
+On supported vivo/iQOO Android devices, after agreement the app initializes vivo Push SDK 4.1.7.0 by Vivo Mobile Communication Co., Ltd. to register for notifications and measure SDK API call success. The SDK processes app information (AppID, AppKey, package name, app version and SDK version), the app-specific device identifier (RegID), device type and system type/version. See https://dev.vivo.com.cn/documentCenter/doc/878 for the provider's policy. After registration, the app subscribes the device to the fixed all_users topic through the vivo SDK to deliver notifications to registered devices. The developer does not upload telemetry, settings or RegID to a developer server. Notification taps open the app homepage. System notification permission is requested after agreement; you can deny it, disable vivo notifications in Settings, or withdraw consent to turn off push and request registration deletion. iOS and unsupported devices do not initialize this SDK. Push registration/settings are excluded from driving backups.
 
 6. Permissions, export and retention
 Android may request notification permission for message notifications. Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. No advertising SDK is included; vivo SDK processing is described above. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the system document picker; the destination provider you choose may be a cloud drive. Backup files contain settings, driving times, vehicle details and recordings in plain text. Keep them private. Content caches, announcement read choices, web cookies and privacy consent are excluded. Imported backups never grant consent.

@@ -1,4 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data' show Endian;
+
+import 'package:path_provider/path_provider.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -11,18 +17,30 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../core/racing.dart';
+import '../core/car_catalog.dart';
 import '../core/map_projection.dart';
 import '../core/replay.dart';
+import '../core/road_graph.dart';
+import '../core/horizon_game.dart';
 import '../core/telemetry.dart';
 import '../widgets/app_theme.dart';
 import '../widgets/dash_canvas.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/replay_chart.dart';
 
+part 'replay_layout.dart';
+part 'replay_workspace.dart';
+
 class ReplayPage extends StatefulWidget {
   final DrivingSession session;
   final bool mph;
-  const ReplayPage({super.key, required this.session, this.mph = false});
+  final RoadGraph? roadGraph;
+  const ReplayPage({
+    super.key,
+    this.roadGraph,
+    required this.session,
+    this.mph = false,
+  });
 
   @override
   State<ReplayPage> createState() => _ReplayPageState();
@@ -30,12 +48,88 @@ class ReplayPage extends StatefulWidget {
 
 class _ReplayPageState extends State<ReplayPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final ReplayTimeline timeline;
+  void _change(VoidCallback action) => setState(action);
+  late final ReplayTimeline source;
+  late ReplayTimeline timeline;
+  final slices = <int, ReplayTimeline>{};
+  final routes = <int, ReplayTrack>{};
+  final graphs = <(_Panel, bool), ReplayChartData>{};
+  List<_Panel> panels = _defaults();
+  bool editing = false, distance = false, touched = false;
+  ReplayTimeline _line(int lap) =>
+      lap < 0 ? source : slices.putIfAbsent(lap, () => source.slice(lap));
+  ReplayTrack _route(int lap) =>
+      lap < 0 ? track : routes.putIfAbsent(lap, () => ReplayTrack(_line(lap)));
+  ReplayChartData _graph(_Panel panel, [bool dashed = false]) =>
+      graphs.putIfAbsent(
+        (panel, dashed),
+        () => ReplayChartData(
+          _line(dashed ? panel.compare : panel.lap),
+          mph: widget.mph,
+          reference: chart,
+          distance: distance,
+          extent: timeline.extent(distance),
+          dashed: dashed,
+        ),
+      );
+  double get progress => distance ? timeline.distanceAt(seconds) : seconds;
+  int _index(int lap) {
+    final line = _line(lap);
+    return line == timeline
+        ? line.indexAt(seconds)
+        : line.indexAt(progress, distance: distance);
+  }
+
+  double _fractionForLap(int lap, int index) {
+    final line = _line(lap);
+    return line == timeline
+        ? line.fraction(index, seconds)
+        : line.fraction(index, progress, distance: distance);
+  }
+
+  void _sync() {
+    _pause();
+    final selected = {
+      for (final p in panels)
+        if (p.kind != _Kind.inputs) ...[p.lap, p.compare],
+    }..remove(-1);
+    if (selected.isEmpty ||
+        selected.any((id) => _line(id).distances.last == 0)) {
+      distance = false;
+    }
+    timeline = selected.isEmpty
+        ? source
+        : selected
+              .map(_line)
+              .reduce(
+                (a, b) => a.extent(distance) >= b.extent(distance) ? a : b,
+              );
+    seconds = 0;
+    graphs.clear();
+    for (final p in panels) {
+      if (p.kind == _Kind.chart) p.reset();
+    }
+  }
+
+  Future<void> _save() async {
+    touched = true;
+    try {
+      await _LayoutStore.save(panels);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: LText('布局仅本次有效')));
+      }
+    }
+  }
+
   late final ReplayTrack track;
   late final ReplayChartData chart;
-  Set<ReplayChannel> channels = {ReplayChannel.speed, ReplayChannel.throttle};
+
   late final Ticker ticker;
   ui.Image? map;
+  ReplayRoads? roads;
+  _Panel? linkedMap;
   Duration lastTick = Duration.zero;
   double seconds = 0, rate = 1;
   bool playing = false;
@@ -43,7 +137,10 @@ class _ReplayPageState extends State<ReplayPage>
   @override
   void initState() {
     super.initState();
-    timeline = ReplayTimeline(widget.session);
+    source = timeline = ReplayTimeline(widget.session);
+    _LayoutStore.load().then((saved) {
+      if (mounted && !touched && saved != null) setState(() => panels = saved);
+    });
     track = ReplayTrack(timeline);
     chart = ReplayChartData(timeline, mph: widget.mph);
     unawaited(
@@ -60,11 +157,46 @@ class _ReplayPageState extends State<ReplayPage>
       lastTick = elapsed;
       setState(() {
         seconds = math.min(timeline.duration, seconds + delta * rate);
+        _followCharts();
         if (seconds >= timeline.duration) _pause();
       });
     });
     WidgetsBinding.instance.addObserver(this);
     _loadMap();
+    if (source.samples.isNotEmpty) {
+      unawaited(_loadRoads());
+    }
+  }
+
+  Future<void> _loadRoads() async {
+    final mexico = source.game == HorizonGame.fh5;
+    try {
+      final data = await rootBundle.load(
+        mexico
+            ? 'assets/map_fh5/hendrix_surface.bin'
+            : 'assets/map/brio_surface.bin',
+      );
+      if (!mounted) return;
+      final layer = mexico
+          ? ReplayRoads.mexico(data)
+          : ReplayRoads.surface(data);
+      setState(() => roads = layer);
+      return;
+    } catch (error) {
+      debugPrint('Replay surface unavailable: $error');
+    }
+    try {
+      final graph =
+          widget.roadGraph ??
+          await (source.game == HorizonGame.fh5
+              ? RoadGraph.loadFh5()
+              : RoadGraph.load());
+      if (!mounted) return;
+      final layer = ReplayRoads(graph, MapProjection.forGame(source.game));
+      setState(() => roads = layer);
+    } catch (error) {
+      debugPrint('Replay roads unavailable: $error');
+    }
   }
 
   Future<void> _loadMap() async {
@@ -85,6 +217,17 @@ class _ReplayPageState extends State<ReplayPage>
     }
   }
 
+  void _followCharts() {
+    final extent = timeline.extent(distance);
+    if (extent <= 0) return;
+    final cursor = progress / extent;
+    for (final panel in panels) {
+      if (panel.kind != _Kind.chart || panel.zoom <= 1) continue;
+      final span = 1 / panel.zoom;
+      panel.start = (cursor - .8 * span).clamp(0.0, 1 - span);
+    }
+  }
+
   void _pause() {
     ticker.stop();
     playing = false;
@@ -93,6 +236,7 @@ class _ReplayPageState extends State<ReplayPage>
   void _seek(double value) => setState(() {
     _pause();
     seconds = value.clamp(0, timeline.duration);
+    _followCharts();
   });
 
   void _toggle() => setState(() {
@@ -100,6 +244,7 @@ class _ReplayPageState extends State<ReplayPage>
       _pause();
     } else if (timeline.duration > 0) {
       if (seconds >= timeline.duration) seconds = 0;
+      _followCharts();
       lastTick = Duration.zero;
       playing = true;
       ticker.start();
@@ -143,31 +288,53 @@ class _ReplayPageState extends State<ReplayPage>
                     icon: const Icon(Icons.arrow_back_rounded, size: 20),
                   ),
                   const Expanded(
-                    child: LText(
-                      '比赛轨迹回放',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    child: FittedBox(
+                      alignment: Alignment.centerLeft,
+                      fit: BoxFit.scaleDown,
+                      child: LText(
+                        '比赛轨迹回放',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                  LText(
-                    widget.session.source == 'demo'
-                        ? '历史测试记录 · 回放'
-                        : '本地记录 · 回放',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: context.appAccentText,
+                  if (frame != null && timeline != source)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        _lap(
+                          slices.entries
+                              .firstWhere((e) => e.value == timeline)
+                              .key,
+                        ),
+                        style: TextStyle(
+                          color: context.appAccentText,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    index < 0
-                        ? '0 / 0'
-                        : '${index + 1} / ${timeline.samples.length}',
-                    key: const ValueKey('replay-sample'),
-                    style: TextStyle(fontSize: 10, color: context.appMuted),
-                  ),
+                  if (frame != null) ..._tools(),
+                  if (MediaQuery.sizeOf(context).width >= 760 && !editing)
+                    LText(
+                      widget.session.source == 'demo'
+                          ? '历史测试记录 · 回放'
+                          : '本地记录 · 回放',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: context.appAccentText,
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  if (!editing)
+                    Text(
+                      index < 0
+                          ? '0 / 0'
+                          : '${index + 1} / ${timeline.samples.length}',
+                      key: const ValueKey('replay-sample'),
+                      style: TextStyle(fontSize: 10, color: context.appMuted),
+                    ),
                   IconButton(
                     tooltip: context.tr('采样详情'),
                     onPressed: frame == null ? null : () => _showDetails(frame),
@@ -184,104 +351,11 @@ class _ReplayPageState extends State<ReplayPage>
                         if (constraints.maxWidth < constraints.maxHeight) {
                           return const Center(child: LText('请横屏查看回放'));
                         }
-                        final inputHeight = (constraints.maxHeight * .37).clamp(
-                          96.0,
-                          142.0,
-                        );
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                flex: 6,
-                                child: ClipRRect(
-                                  key: const ValueKey('replay-map-panel'),
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      RepaintBoundary(
-                                        child: CustomPaint(
-                                          key: const ValueKey('replay-track'),
-                                          painter: ReplayTrackPainter(
-                                            track,
-                                            index,
-                                            map,
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        left: 10,
-                                        top: 8,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: Colors.black54,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            child: Text(
-                                              '${(frame.speed * (widget.mph ? 2.236936 : 3.6)).round()} ${widget.mph ? 'mph' : 'km/h'}',
-                                              key: const ValueKey(
-                                                'replay-speed',
-                                              ),
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontFamily: 'Dashboard',
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (track.points[index] == null ||
-                                          !track.hasMovement)
-                                        Center(
-                                          child: Card(
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(10),
-                                              child: LText(
-                                                track.points[index] == null
-                                                    ? '此采样无有效驾驶位置'
-                                                    : '轨迹位置未变化',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                flex: 4,
-                                child: Column(
-                                  children: [
-                                    Expanded(child: _chartPanel(index, frame)),
-                                    const SizedBox(height: 8),
-                                    SizedBox(
-                                      height: inputHeight,
-                                      child: _inputs(frame),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
+                        return _workspace(constraints.biggest, frame);
                       },
                     ),
             ),
-            if (frame != null) _transport(index),
+            if (frame != null) editing ? _editBar() : _transport(index),
           ],
         ),
       ),
@@ -390,128 +464,198 @@ class _ReplayPageState extends State<ReplayPage>
     ),
   );
 
-  Widget _chartPanel(int index, TelemetryFrame frame) => Container(
-    key: const ValueKey('replay-chart-panel'),
-    padding: const EdgeInsets.fromLTRB(8, 2, 8, 5),
-    decoration: BoxDecoration(
-      color: context.appSurface,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: context.appLine),
-    ),
-    child: Column(
-      children: [
-        SizedBox(
-          height: 30,
-          child: Row(
-            children: [
-              const Expanded(
-                child: LText(
-                  '同步曲线',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('replay-select-channels'),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 30),
-                tooltip: context.tr('选择曲线数据'),
-                onPressed: _selectChannels,
-                icon: const Icon(Icons.tune_rounded, size: 17),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 22,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+  Widget _chartPanel(_Panel panel, int index, TelemetryFrame frame) {
+    final channels = panel.channels;
+    final other = panel.compare < 0
+        ? null
+        : _line(panel.compare).samples[_index(panel.compare)].frame;
+    return Container(
+      key: const ValueKey('replay-chart-panel'),
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 5),
+      decoration: BoxDecoration(
+        color: context.appSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.appLine),
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 40,
             child: Row(
               children: [
-                for (final channel in channels)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Tooltip(
-                      message: _rangeLabel(channel),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 9,
-                            height: 2,
-                            color: channel.chartColor(context.isDark),
-                          ),
-                          const SizedBox(width: 4),
-                          LText(
-                            channel.label,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: context.appMuted,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            channel.display(frame, widget.mph),
-                            key: ValueKey('replay-chart-value-${channel.name}'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: channel.chartColor(context.isDark),
-                              fontFamily: 'Dashboard',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                Expanded(child: _lapButton(panel)),
+                if (panel.zoom > 1)
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    tooltip: context.tr('恢复比例'),
+                    onPressed: () => setState(panel.reset),
+                    icon: const Icon(Icons.zoom_out_map, size: 17),
                   ),
+                IconButton(
+                  key: const ValueKey('replay-select-channels'),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 30,
+                  ),
+                  tooltip: context.tr('选择曲线数据'),
+                  onPressed: () => _selectChannels(panel),
+                  icon: const Icon(Icons.tune_rounded, size: 17),
+                ),
               ],
             ),
           ),
-        ),
-        Expanded(
-          child: channels.isEmpty
-              ? Center(
-                  child: LText(
-                    '请选择曲线数据',
-                    style: TextStyle(color: context.appMuted, fontSize: 11),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) => GestureDetector(
-                    onTapDown: (details) =>
-                        _seekChart(details.localPosition, constraints.biggest),
-                    onHorizontalDragUpdate: (details) =>
-                        _seekChart(details.localPosition, constraints.biggest),
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        key: const ValueKey('replay-chart'),
-                        size: Size.infinite,
-                        painter: ReplayChartPainter(
-                          chart,
-                          Set.of(channels),
-                          index,
-                          dark: context.isDark,
-                          surface: context.appSurface,
-                          ink: context.appMuted,
-                          grid: context.appLine,
+          SizedBox(
+            height: 22,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final channel in channels)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Tooltip(
+                        message: _rangeLabel(channel),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 2,
+                              color: channel.chartColor(context.isDark),
+                            ),
+                            const SizedBox(width: 4),
+                            LText(
+                              channel.label,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: context.appMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              channel.display(frame, widget.mph),
+                              key: ValueKey(
+                                'replay-chart-value-${channel.name}',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: channel.chartColor(context.isDark),
+                                fontFamily: 'Dashboard',
+                              ),
+                            ),
+                            if (other != null)
+                              Text(
+                                '  - - ${channel.display(other, widget.mph)}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: channel.chartColor(context.isDark),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: channels.isEmpty
+                ? Center(
+                    child: LText(
+                      '请选择曲线数据',
+                      style: TextStyle(color: context.appMuted, fontSize: 11),
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, constraints) => GestureDetector(
+                      onTapUp: (d) => _seekPlot(
+                        panel,
+                        d.localPosition,
+                        constraints.biggest,
+                      ),
+                      onScaleStart: (d) {
+                        if (playing) {
+                          setState(_pause);
+                        }
+                        panel.base = panel.zoom;
+                        panel.anchor =
+                            panel.start +
+                            _fraction(d.localFocalPoint, constraints.biggest) /
+                                panel.zoom;
+                        panel.pinching = d.pointerCount > 1;
+                      },
+                      onScaleUpdate: (d) {
+                        if (d.pointerCount > 1) panel.pinching = true;
+                        if (!panel.pinching && panel.zoom == 1) {
+                          _seekPlot(
+                            panel,
+                            d.localFocalPoint,
+                            constraints.biggest,
+                          );
+                          return;
+                        }
+                        setState(() {
+                          if (d.pointerCount > 1) {
+                            panel.zoom = (panel.base * d.scale).clamp(
+                              1.0,
+                              32.0,
+                            );
+                          }
+                          panel.start =
+                              (panel.anchor -
+                                      _fraction(
+                                            d.localFocalPoint,
+                                            constraints.biggest,
+                                          ) /
+                                          panel.zoom)
+                                  .clamp(0.0, 1 - 1 / panel.zoom);
+                        });
+                      },
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          key: const ValueKey('replay-chart'),
+                          size: Size.infinite,
+                          painter: ReplayChartPainter(
+                            _graph(panel),
+                            Set.of(channels),
+                            index,
+                            zoom: panel.zoom,
+                            start: panel.start,
+                            progress: progress,
+                            overlay: other == null ? null : _graph(panel, true),
+                            otherIndex: other == null
+                                ? -1
+                                : _index(panel.compare),
+                            dark: context.isDark,
+                            surface: context.appSurface,
+                            ink: context.appMuted,
+                            grid: context.appLine,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-        ),
-        LText(
-          '纵轴：各自量程百分比 · 横轴：回放秒',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 8, color: context.appMuted),
-        ),
-      ],
-    ),
-  );
+          ),
+        ],
+      ),
+    );
+  }
 
-  void _seekChart(Offset point, Size size) {
+  double _fraction(Offset point, Size size) {
     final rect = ReplayChartPainter.plotRect(size);
+    return ((point.dx - rect.left) / rect.width).clamp(0.0, 1.0);
+  }
+
+  void _seekPlot(_Panel panel, Offset point, Size size) {
+    final value =
+        (panel.start + _fraction(point, size) / panel.zoom) *
+        timeline.extent(distance);
     _seek(
-      ((point.dx - rect.left) / rect.width).clamp(0.0, 1.0) * timeline.duration,
+      distance
+          ? timeline.times[timeline.indexAt(value, distance: true)]
+          : value,
     );
   }
 
@@ -520,9 +664,9 @@ class _ReplayPageState extends State<ReplayPage>
     return '${context.tr(channel.label)} · ${low.toStringAsFixed(0)}–${high.toStringAsFixed(0)} ${channel.unit(widget.mph)}';
   }
 
-  Future<void> _selectChannels() async {
+  Future<void> _selectChannels(_Panel panel) async {
     setState(_pause);
-    final pending = Set<ReplayChannel>.of(channels);
+    final pending = Set<ReplayChannel>.of(panel.channels);
     final result = await showDialog<Set<ReplayChannel>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -574,7 +718,10 @@ class _ReplayPageState extends State<ReplayPage>
         ),
       ),
     );
-    if (mounted && result != null) setState(() => channels = result);
+    if (mounted && result != null) {
+      setState(() => panel.channels = result);
+      unawaited(_save());
+    }
   }
 
   void _showDetails(TelemetryFrame frame) {
@@ -594,7 +741,19 @@ class _ReplayPageState extends State<ReplayPage>
                   '采样详情',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
-                _details(frame),
+                FutureBuilder<CarCatalog>(
+                  future: CarCatalog.load(source.game),
+                  builder: (context, snapshot) {
+                    final car = snapshot.data?[frame.carId];
+                    final language = Localizations.localeOf(context)
+                        .languageCode;
+                    final name = car == null
+                        ? (frame.carId > 0 ? 'ID ${frame.carId}' : '--')
+                        : '${car.brandFor(language)} ${car.nameFor(language)}'
+                              .trim();
+                    return _details(frame, name);
+                  },
+                ),
                 const SizedBox(height: 12),
                 LText(
                   '轨迹来自记录坐标，底图对齐待实测；转向为归一化输入。',
@@ -745,12 +904,13 @@ class _ReplayPageState extends State<ReplayPage>
     ],
   );
 
-  Widget _details(TelemetryFrame f) {
+  Widget _details(TelemetryFrame f, String name) {
     final tires = [
       for (var i = 0; i < 4; i++)
         i < f.tires.length ? f.tires[i].toStringAsFixed(1) : '--',
     ];
     final fields = <(String, String, String)>[
+      ('车辆名称', name, 'car'),
       (
         '车速',
         '${(f.speed * (widget.mph ? 2.236936 : 3.6)).round()} ${widget.mph ? 'mph' : 'km/h'}',
@@ -819,8 +979,22 @@ String _clock(double seconds) {
 /// Geometry is built once, separate from the playback cursor.
 class ReplayTrack {
   final List<Offset?> points;
+  late final start = points.whereType<Offset>().firstOrNull;
   final Set<int> breaks;
   final path = Path();
+  final paths = List.generate(3, (_) => Path());
+  Offset? position(int index, double fraction) {
+    final point = points[index];
+    if (point == null ||
+        fraction <= 0 ||
+        index + 1 >= points.length ||
+        breaks.contains(index + 1)) {
+      return point;
+    }
+    final next = points[index + 1];
+    return next == null ? point : Offset.lerp(point, next, fraction);
+  }
+
   late final Rect bounds;
   late final bool hasMovement;
   ReplayTrack(ReplayTimeline timeline)
@@ -833,6 +1007,7 @@ class ReplayTrack {
       breaks = timeline.breaks {
     Rect? rect;
     Offset? previous;
+    Path? last;
     for (var i = 0; i < points.length; i++) {
       final p = points[i];
       if (p == null) {
@@ -842,10 +1017,23 @@ class ReplayTrack {
       rect = rect == null
           ? Rect.fromPoints(p, p)
           : rect.expandToInclude(Rect.fromPoints(p, p));
-      if (previous == null || breaks.contains(i)) {
-        path.moveTo(p.dx, p.dy);
-      } else {
+      if (previous != null && !breaks.contains(i)) {
         path.lineTo(p.dx, p.dy);
+        final change =
+            timeline.samples[i].frame.speed -
+            timeline.samples[i - 1].frame.speed;
+        final segment =
+            paths[change > 0
+                ? 1
+                : change < 0
+                ? 2
+                : 0];
+        if (segment != last) segment.moveTo(previous.dx, previous.dy);
+        segment.lineTo(p.dx, p.dy);
+        last = segment;
+      } else {
+        last = null;
+        path.moveTo(p.dx, p.dy);
       }
       previous = p;
     }
@@ -859,97 +1047,239 @@ class ReplayTrack {
   }
 }
 
+/// Project once and cull groups of road segments outside the camera.
+class ReplayRoads {
+  final _tiles = <(int, int), Path>{};
+  final bool hasSurface;
+  ReplayRoads.mexico(ByteData data) : hasSurface = true {
+    if (data.lengthInBytes <= 4 || data.getUint32(0) != 0x4d585231) {
+      throw const FormatException('Invalid Mexico surface');
+    }
+    Offset point(int offset) => MapProjection.fh5.toMap(
+      data.getFloat32(offset, Endian.little),
+      data.getFloat32(offset + 4, Endian.little),
+    );
+    var offset = 4;
+    while (offset < data.lengthInBytes) {
+      final count = data.getUint8(offset++);
+      final end = offset + count * 16;
+      if (count < 2 || end > data.lengthInBytes) {
+        throw const FormatException('Invalid Mexico road strip');
+      }
+      final first = point(offset);
+      final path = _tiles.putIfAbsent((
+        (first.dx / 64).floor(),
+        (first.dy / 64).floor(),
+      ), Path.new);
+      path.moveTo(first.dx, first.dy);
+      for (var i = offset + 16; i < end; i += 16) {
+        final edge = point(i);
+        path.lineTo(edge.dx, edge.dy);
+      }
+      for (var i = end - 8; i >= offset; i -= 16) {
+        final edge = point(i);
+        path.lineTo(edge.dx, edge.dy);
+      }
+      path.close();
+      offset = end;
+    }
+  }
+  ReplayRoads.surface(ByteData data) : hasSurface = true {
+    if (data.lengthInBytes <= 4 ||
+        data.getUint32(0) != 0x52445331 ||
+        (data.lengthInBytes - 4) % 48 != 0) {
+      throw const FormatException('Invalid replay surface');
+    }
+    const projection = MapProjection.fh6;
+    for (var offset = 4; offset < data.lengthInBytes; offset += 48) {
+      double value(int index) =>
+          data.getFloat32(offset + index * 4, Endian.little);
+      Offset point(int index) =>
+          projection.toMap(value(index), value(index + 1));
+      Offset lateral(int index) =>
+          Offset(value(index), -value(index + 1)) * projection.scale;
+      final a = point(0), b = point(2), c = point(4), d = point(6);
+      final left = lateral(8), right = lateral(10);
+      // A linearly varying transverse vector expressed in the cubic basis.
+      final u = (left * 2 + right) / 3, v = (left + right * 2) / 3;
+      final path = _tiles.putIfAbsent((
+        (a.dx / 64).floor(),
+        (a.dy / 64).floor(),
+      ), Path.new);
+      path.moveTo(a.dx + left.dx, a.dy + left.dy);
+      path.cubicTo(
+        b.dx + u.dx,
+        b.dy + u.dy,
+        c.dx + v.dx,
+        c.dy + v.dy,
+        d.dx + right.dx,
+        d.dy + right.dy,
+      );
+      path.lineTo(d.dx - right.dx, d.dy - right.dy);
+      path.cubicTo(
+        c.dx - v.dx,
+        c.dy - v.dy,
+        b.dx - u.dx,
+        b.dy - u.dy,
+        a.dx - left.dx,
+        a.dy - left.dy,
+      );
+      path.close();
+    }
+  }
+  ReplayRoads(RoadGraph graph, MapProjection projection) : hasSurface = false {
+    final points = [for (final p in graph.points) projection.toMap(p.x, p.z)];
+    final seen = <(int, int)>{};
+    for (final segment in graph.segments) {
+      final i = segment.from, j = segment.to;
+      if (!seen.add((math.min(i, j), math.max(i, j)))) continue;
+      final a = points[i], b = points[j];
+      final path = _tiles.putIfAbsent((
+        (a.dx / 64).floor(),
+        (a.dy / 64).floor(),
+      ), Path.new);
+      path.moveTo(a.dx, a.dy);
+      path.lineTo(b.dx, b.dy);
+    }
+  }
+  late final _paths = [
+    for (final path in _tiles.values) (path.getBounds().inflate(1), path),
+  ];
+  void paint(Canvas canvas, Rect viewport, double scale) {
+    final paint = Paint()
+      ..style = hasSurface ? PaintingStyle.fill : PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..color = hasSurface ? const Color(0xff707980) : const Color(0xff929ba3)
+      ..strokeWidth = (scale * .085).clamp(.8, 4.0) / scale;
+    for (final (bounds, path) in _paths) {
+      if (bounds.overlaps(viewport)) {
+        canvas.drawPath(path, paint);
+      }
+    }
+  }
+}
+
 class ReplayTrackPainter extends CustomPainter {
   final ReplayTrack track;
   final int index;
   final ui.Image? map;
-  ReplayTrackPainter(this.track, this.index, this.map);
+  final ReplayRoads? roads;
+  final ReplayTrack? overlay;
+  final int otherIndex;
+  final double fraction, otherFraction;
+  static const primary = Color(0xff42aeff), comparison = Color(0xffffd447);
+  double get lineWidth => 2.8 / math.pow(zoom, .28).clamp(1.0, 2.5);
+  Offset? get vehicle => track.position(index, fraction);
+  Offset? get otherVehicle => overlay?.position(otherIndex, otherFraction);
+  final bool follow;
+  final double zoom;
+  ReplayTrackPainter(
+    this.track,
+    this.index,
+    this.map, {
+    this.roads,
+    this.overlay,
+    this.otherIndex = -1,
+    this.fraction = 0,
+    this.otherFraction = 0,
+    this.follow = false,
+    this.zoom = 1,
+  });
+  static const colors = [
+    Color(0xffc2ccd4),
+    Color(0xff41f5b0),
+    Color(0xffff7456),
+  ];
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = appSurface);
-    final scale = math.min(
-      size.width / track.bounds.width,
-      size.height / track.bounds.height,
-    );
-    canvas.translate(size.width / 2, size.height / 2);
+    final bounds = overlay == null
+        ? track.bounds
+        : track.bounds.expandToInclude(overlay!.bounds);
+    final scale =
+        math.min(
+          math.max(1, size.width - 24) / bounds.width,
+          math.max(1, size.height - 94) / bounds.height,
+        ) *
+        zoom;
+    final center = follow ? vehicle ?? bounds.center : bounds.center;
+    canvas.translate(size.width / 2, size.height / 2 + 7);
     canvas.scale(scale);
-    canvas.translate(-track.bounds.center.dx, -track.bounds.center.dy);
+    canvas.translate(-center.dx, -center.dy);
     if (map != null) {
+      const area = Rect.fromLTWH(0, 0, 1024, 1024);
       canvas.drawImageRect(
         map!,
         Rect.fromLTWH(0, 0, map!.width.toDouble(), map!.height.toDouble()),
-        const Rect.fromLTWH(0, 0, 1024, 1024),
+        area,
         Paint()..filterQuality = FilterQuality.medium,
       );
-      canvas.drawRect(
-        track.bounds.inflate(track.bounds.longestSide),
-        Paint()..color = Colors.black38,
+      canvas.drawRect(area, Paint()..color = Colors.black54);
+    }
+    roads?.paint(
+      canvas,
+      Rect.fromCenter(
+        center: center.translate(0, -7 / scale),
+        width: size.width / scale,
+        height: size.height / scale,
+      ).inflate(4 / scale),
+      scale,
+    );
+    void stroke(Path path, Color color, double width) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = width / scale
+          ..color = color,
       );
     }
-    canvas.drawPath(
-      track.path,
-      Paint()
-        ..color = appAccent.withValues(alpha: .55)
-        ..strokeWidth = 3 / scale
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
-    final trail = Path();
-    Offset? previous;
-    for (
-      var i = math.max(0, index - 30);
-      i <= index && i < track.points.length;
-      i++
-    ) {
-      final point = track.points[i];
-      if (point == null) {
-        previous = null;
-        continue;
+
+    final second = overlay;
+    if (second == null) {
+      stroke(track.path, Colors.black87, lineWidth * 1.8);
+      for (var i = 0; i < track.paths.length; i++) {
+        stroke(track.paths[i], colors[i], lineWidth);
       }
-      if (previous == null || track.breaks.contains(i)) {
-        trail.moveTo(point.dx, point.dy);
-      } else {
-        trail.lineTo(point.dx, point.dy);
-      }
-      previous = point;
+    } else {
+      // Keep a blue edge visible where both lines coincide.
+      stroke(track.path, Colors.black87, lineWidth * 2.4);
+      stroke(second.path, Colors.black87, lineWidth * 1.65);
+      stroke(track.path, primary, lineWidth * 1.7);
+      stroke(second.path, comparison, lineWidth);
     }
-    canvas.drawPath(
-      trail,
-      Paint()
-        ..color = raceCyan
-        ..strokeWidth = 4 / scale
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round,
-    );
-    final start = track.points.whereType<Offset>().firstOrNull;
+    final start = track.start;
     if (start != null) {
-      canvas.drawCircle(start, 4 / scale, Paint()..color = Colors.white);
+      canvas.drawCircle(start, 3 / scale, Paint()..color = Colors.white);
     }
-    final p = index >= 0 && index < track.points.length
-        ? track.points[index]
-        : null;
-    if (p == null) return;
-    canvas.drawCircle(
-      p,
-      13 / scale,
-      Paint()..color = raceCyan.withValues(alpha: .25),
-    );
-    canvas.drawCircle(p, 6 / scale, Paint()..color = raceCyan);
-    canvas.drawCircle(
-      p,
-      6 / scale,
-      Paint()
-        ..color = Colors.white
-        ..strokeWidth = 2 / scale
-        ..style = PaintingStyle.stroke,
-    );
+    void marker(Offset? point, Color color) {
+      if (point == null) return;
+      canvas.drawCircle(point, 10 / scale, Paint()..color = Colors.black45);
+      canvas.drawCircle(point, 7 / scale, Paint()..color = Colors.white);
+      canvas.drawCircle(point, 5 / scale, Paint()..color = color);
+    }
+
+    marker(otherVehicle, comparison);
+    marker(vehicle, second == null ? raceCyan : primary);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant ReplayTrackPainter old) =>
-      old.track != track || old.index != index || old.map != map;
+      old.roads != roads ||
+      old.track != track ||
+      old.index != index ||
+      old.map != map ||
+      old.overlay != overlay ||
+      old.otherIndex != otherIndex ||
+      old.fraction != fraction ||
+      old.otherFraction != otherFraction ||
+      old.zoom != zoom ||
+      old.follow != follow;
 }
 
 /// Draw once in a centred 100-unit square. Only the parent transform moves.

@@ -1,0 +1,2 @@
+# Historical context is opt-in; use rg --no-ignore docs/archive/<target> when needed.
+docs/archive/

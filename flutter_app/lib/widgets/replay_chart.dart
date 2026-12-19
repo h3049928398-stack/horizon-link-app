@@ -76,9 +76,24 @@ class ReplayChartData {
   final Map<ReplayChannel, (double, double)> _ranges = {};
   final Map<ReplayChannel, Path> _paths = {};
   Size? _pathSize;
-  ReplayChartData(this.timeline, {this.mph = false});
+  final ReplayChartData? reference;
+  final bool distance;
+  final double? extent;
+  final bool dashed;
+  ReplayChartData(
+    this.timeline, {
+    this.mph = false,
+    this.reference,
+    this.distance = false,
+    this.extent,
+    this.dashed = false,
+  });
+  double get length => extent ?? timeline.extent(distance);
+  double at(int index) =>
+      (distance ? timeline.distances : timeline.times)[index];
 
   (double, double) range(ReplayChannel channel) =>
+      reference?.range(channel) ??
       _ranges.putIfAbsent(channel, () {
         if ([
           ReplayChannel.throttle,
@@ -119,8 +134,7 @@ class ReplayChartData {
           connected = false;
           continue;
         }
-        final x =
-            timeline.times[i] / math.max(timeline.duration, .001) * size.width;
+        final x = at(i) / math.max(length, .001) * size.width;
         final y = (1 - normalized(channel, frame)) * size.height;
         if (!connected || timeline.breaks.contains(i)) {
           result.moveTo(x, y);
@@ -129,9 +143,22 @@ class ReplayChartData {
         }
         connected = true;
       }
-      return result;
+      return dashed ? dashedPath(result) : result;
     });
   }
+}
+
+Path dashedPath(Path path, {double dash = 5}) {
+  final result = Path();
+  for (final metric in path.computeMetrics()) {
+    for (double i = 0; i < metric.length; i += dash * 1.8) {
+      result.addPath(
+        metric.extractPath(i, math.min(i + dash, metric.length)),
+        Offset.zero,
+      );
+    }
+  }
+  return result;
 }
 
 class ReplayChartPainter extends CustomPainter {
@@ -139,12 +166,21 @@ class ReplayChartPainter extends CustomPainter {
   final Set<ReplayChannel> channels;
   final int index;
   final bool dark;
+  final double zoom, start;
+  final double? progress;
+  final ReplayChartData? overlay;
+  final int otherIndex;
   final Color surface, ink, grid;
   ReplayChartPainter(
     this.data,
     this.channels,
     this.index, {
     this.dark = true,
+    this.zoom = 1,
+    this.start = 0,
+    this.progress,
+    this.overlay,
+    this.otherIndex = -1,
     this.surface = appSurface,
     this.ink = appMuted,
     this.grid = const Color(0xff343b42),
@@ -181,42 +217,77 @@ class ReplayChartPainter extends CustomPainter {
       canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), rule);
       _label(canvas, '$percent%', Offset(0, y - 5));
     }
-    _label(canvas, '0s', Offset(rect.left, rect.bottom + 4));
-    final durationLabel = '${data.timeline.duration.toStringAsFixed(1)}s';
+    String tick(double fraction) =>
+        '${(fraction * data.length).toStringAsFixed(data.distance ? 0 : 2)}${data.distance ? 'm' : 's'}';
+    _label(canvas, tick(start), Offset(rect.left, rect.bottom + 4));
     _label(
       canvas,
-      durationLabel,
+      tick(start + 1 / zoom),
       Offset(rect.right, rect.bottom + 4),
       right: true,
     );
     if (index < 0 || channels.isEmpty) return;
     final frame = data.timeline.samples[index].frame;
-    final x =
-        rect.left +
-        data.timeline.times[index] /
-            math.max(data.timeline.duration, .001) *
-            rect.width;
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTRB(
-        rect.left - 2,
-        rect.top - 2,
-        math.min(rect.right + 2, x + .01),
-        rect.bottom + 2,
-      ),
-    );
-    canvas.translate(rect.left, rect.top);
-    for (final channel in channels) {
-      canvas.drawPath(
-        data.path(channel, rect.size),
-        Paint()
-          ..color = channel.chartColor(dark)
-          ..strokeWidth = 1.6
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round,
+    final width = rect.width * zoom;
+    final origin = rect.left - start * width;
+    double cursor(ReplayChartData series, int i) =>
+        origin + series.at(i) / math.max(.001, series.length) * width;
+    final x = progress == null
+        ? cursor(data, index)
+        : origin + progress! / math.max(.001, data.length) * width;
+    for (final series in [data, ?overlay]) {
+      final end = progress == null
+          ? cursor(series, series == data ? index : otherIndex)
+          : math.min(x, cursor(series, series.timeline.samples.length - 1));
+      if (end < rect.left) continue;
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTRB(
+          rect.left,
+          rect.top - 1,
+          math.min(rect.right, end + .01),
+          rect.bottom + 1,
+        ),
       );
+      canvas.translate(origin, rect.top);
+      for (final channel in channels) {
+        final path = series.path(channel, Size(width, rect.height));
+        if (series.dashed) {
+          canvas.drawPath(
+            path,
+            Paint()
+              ..color = surface
+              ..strokeWidth = 4
+              ..style = PaintingStyle.stroke,
+          );
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = channel.chartColor(dark)
+            ..strokeWidth = series.dashed ? 2.4 : 1.6
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+      canvas.restore();
+      if (series.dashed && end <= rect.right) {
+        for (final channel in channels) {
+          final y =
+              rect.bottom -
+              series.normalized(
+                    channel,
+                    series.timeline.samples[otherIndex].frame,
+                  ) *
+                  rect.height;
+          canvas.drawRect(
+            Rect.fromCenter(center: Offset(end, y), width: 6, height: 6),
+            Paint()..color = channel.chartColor(dark),
+          );
+        }
+      }
     }
-    canvas.restore();
+    if (x < rect.left || x > rect.right) return;
     canvas.drawLine(
       Offset(x, rect.top),
       Offset(x, rect.bottom),
@@ -255,6 +326,11 @@ class ReplayChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant ReplayChartPainter old) =>
       old.data != data ||
+      old.overlay != overlay ||
+      old.otherIndex != otherIndex ||
+      old.zoom != zoom ||
+      old.start != start ||
+      old.progress != progress ||
       old.index != index ||
       old.dark != dark ||
       old.surface != surface ||

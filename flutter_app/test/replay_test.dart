@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/core/racing.dart';
 import 'package:horizon_link/core/replay.dart';
+import 'package:horizon_link/core/road_graph.dart';
 import 'package:horizon_link/core/telemetry.dart';
 import 'package:horizon_link/pages/replay_page.dart';
 import 'package:horizon_link/pages/telemetry_page.dart';
@@ -49,7 +50,260 @@ Widget host(Widget child, [String language = 'zh']) => MaterialApp(
   home: child,
 );
 
+DrivingSession twoLaps() {
+  final session = DrivingSession('udp');
+  for (var i = 0; i < 6; i++) {
+    session.add(
+      TelemetryFrame(
+        receivedAt: epoch.add(Duration(seconds: i)),
+        driving: true,
+        lap: i ~/ 3,
+        x: (i % 3) * (i < 3 ? 10.0 : 20.0),
+        speed: i % 3 == 2 ? 5 : 10 + i.toDouble(),
+      ),
+    );
+  }
+  return session;
+}
+
 void main() {
+  testWidgets('Mexico surface uses its own strip format', (tester) async {
+    final bytes = await tester.runAsync(
+      () => rootBundle.load('assets/map_fh5/hendrix_surface.bin'),
+    );
+    expect(ReplayRoads.mexico(bytes!).hasSurface, isTrue);
+    expect(() => ReplayRoads.surface(bytes), throwsFormatException);
+    expect(
+      () => ReplayRoads.mexico(ByteData.sublistView(bytes, 0, 8)),
+      throwsFormatException,
+    );
+  });
+
+  testWidgets('FH6 replay loads projected road surfaces', (tester) async {
+    final bytes = await tester.runAsync(
+      () => rootBundle.load('assets/map/brio_surface.bin'),
+    );
+    expect(ReplayRoads.surface(bytes!).hasSurface, isTrue);
+    expect(() => ReplayRoads.surface(ByteData(7)), throwsFormatException);
+  });
+
+  testWidgets('map selection updates chart and loads the road layer', (
+    tester,
+  ) async {
+    final graph = RoadGraph(
+      [const MapPoint(0, 0, 0), const MapPoint(20, 0, 20)],
+      [const RoadSegment(0, 0, 0, 1, 28, 'road')],
+      [
+        [0],
+        [],
+      ],
+    );
+    await tester.pumpWidget(
+      host(ReplayPage(session: twoLaps(), roadGraph: graph)),
+    );
+    await tester.pumpAndSettle();
+    for (final key in ['replay-laps', 'lap-1', 'compare-0', 'apply-laps']) {
+      final control = find.byKey(ValueKey(key)).first;
+      await tester.ensureVisible(control);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+    }
+    final route =
+        tester
+                .widget<CustomPaint>(find.byKey(const ValueKey('replay-track')))
+                .painter
+            as ReplayTrackPainter;
+    final chart =
+        tester
+                .widget<CustomPaint>(find.byKey(const ValueKey('replay-chart')))
+                .painter
+            as ReplayChartPainter;
+    expect(route.roads, isNotNull);
+    expect(chart.data.timeline.samples.first.frame.lap, 1);
+    expect(chart.overlay!.timeline.samples.first.frame.lap, 0);
+  });
+
+  test(
+    'offset lap samples move together in the follow camera and stop at gaps',
+    () {
+      ReplayTimeline line(List<int> times) {
+        final session = DrivingSession('udp');
+        for (final ms in times) {
+          session.add(frame(ms, value: ms / 1000));
+        }
+        return ReplayTimeline(session);
+      }
+
+      final a = line([0, 500, 1000]), b = line([0, 330, 660, 1000]);
+      final first = ReplayTrack(a), second = ReplayTrack(b);
+      for (final time in [.31, .34, .48, .51, .65, .68, .98]) {
+        final i = a.indexAt(time), j = b.indexAt(time);
+        final painter = ReplayTrackPainter(
+          first,
+          i,
+          null,
+          overlay: second,
+          otherIndex: j,
+          follow: true,
+          fraction: a.fraction(i, time),
+          otherFraction: b.fraction(j, time),
+        );
+        expect(
+          (painter.vehicle! - painter.otherVehicle!).distance,
+          lessThan(.0001),
+        );
+        expect(a.distanceAt(time), closeTo(b.distanceAt(time), .0001));
+      }
+      final gap = line([0, 3000]);
+      expect(gap.fraction(0, .05), 0);
+      expect(
+        ReplayTrackPainter(first, 0, null, zoom: 8).lineWidth,
+        lessThan(ReplayTrackPainter(first, 0, null).lineWidth),
+      );
+    },
+  );
+
+  testWidgets(
+    'split, overlay, follow, pinch and move independent replay panels',
+    (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(host(ReplayPage(session: twoLaps())));
+      await tester.pumpAndSettle();
+      Future<void> tap(String key) async {
+        await tester.tap(find.byKey(ValueKey(key)).first);
+        await tester.pumpAndSettle();
+      }
+
+      final chart = find.byKey(const ValueKey('replay-chart'));
+      final center = tester.getCenter(chart);
+      final left = await tester.startGesture(center - const Offset(16, 0));
+      final right = await tester.startGesture(center + const Offset(16, 0));
+      for (var i = 0; i < 4; i++) {
+        await left.moveBy(const Offset(-12, 0));
+        await right.moveBy(const Offset(12, 0));
+        await tester.pump();
+      }
+      await left.up();
+      await right.up();
+      await tester.pump();
+      expect(
+        (tester.widget<CustomPaint>(chart).painter as ReplayChartPainter).zoom,
+        greaterThan(1),
+      );
+      await tester.tap(find.byKey(const ValueKey('replay-play')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      final scrolled =
+          tester.widget<CustomPaint>(chart).painter as ReplayChartPainter;
+      expect(scrolled.start, greaterThan(0));
+      expect(scrolled.start + 1 / scrolled.zoom, greaterThanOrEqualTo(.8));
+      await tester.tap(find.byKey(const ValueKey('replay-play')));
+      await tester.pumpAndSettle();
+      await tap('replay-edit');
+      final resize = find.byKey(const ValueKey('resize-panel')).first;
+      final initialWidth = tester
+          .getSize(find.byKey(const ValueKey('replay-map-panel')))
+          .width;
+      await tester.drag(resize, const Offset(-60, -30));
+      await tester.pump();
+      expect(
+        tester.getSize(find.byKey(const ValueKey('replay-map-panel'))).width,
+        lessThan(initialWidth),
+      );
+      await tap('replay-split');
+      await tap('replay-edit');
+      expect(find.byKey(const ValueKey('replay-track')), findsNWidgets(2));
+      await tap('replay-follow');
+      await tap('replay-laps');
+      await tap('compare-1');
+      await tap('apply-laps');
+      ReplayTrackPainter first() =>
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('replay-track')).first,
+                  )
+                  .painter
+              as ReplayTrackPainter;
+      expect(first().overlay, isNotNull);
+      expect(first().follow, isTrue);
+      await tap('replay-edit');
+      final handle = find.byKey(const ValueKey('move-panel')).first;
+      final before = tester.getTopLeft(handle);
+      await tester.drag(handle, const Offset(50, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(handle).dx, greaterThan(before.dx));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'lap comparison uses common seconds or travelled metres without stretching',
+    () {
+      final source = ReplayTimeline(twoLaps());
+      expect(source.laps.length, 2);
+      final a = source.slice(0), b = source.slice(1);
+      expect(a.times, [0, 1, 2]);
+      expect(b.distances, [0, 20, 40]);
+      expect(b.indexAt(1), 1);
+      expect(b.indexAt(a.distances[1], distance: true), 0);
+      expect(b.indexAt(40, distance: true), 2);
+      expect(ReplayTimeline(recording()).laps, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'chart compares independent laps with a common scale and distance cursor',
+    (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(host(ReplayPage(session: twoLaps())));
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.byKey(const ValueKey('replay-laps')).last);
+      for (final key in ['lap-0', 'compare-1', 'apply-laps']) {
+        await tap(find.byKey(ValueKey(key)));
+      }
+      ReplayChartPainter graph() =>
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('replay-chart')),
+                  )
+                  .painter
+              as ReplayChartPainter;
+      final route =
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('replay-track')),
+                  )
+                  .painter
+              as ReplayTrackPainter;
+      expect(route.overlay, isNotNull);
+      expect(graph().overlay!.dashed, isTrue);
+      expect(graph().data.distance, isFalse);
+      expect(
+        graph().data.range(ReplayChannel.speed),
+        graph().overlay!.range(ReplayChannel.speed),
+      );
+      await tap(find.text('圈内时间'));
+      await tap(find.text('估算距离').last);
+      expect(graph().data.distance, isTrue);
+      expect(graph().data.length, 40);
+      await tap(find.byTooltip('下一采样'));
+      expect(graph().index, 2);
+      expect(graph().otherIndex, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
   test('telemetry chart background cannot cover the replay entry above it', () async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -338,6 +592,7 @@ void main() {
     expect(replay.duration, closeTo(2.2, .0001));
     final track = ReplayTrack(replay);
     expect(track.breaks, {3, 4});
+    expect(replay.distances[4], replay.distances[2]);
     expect(track.path.computeMetrics().length, 1);
   });
 

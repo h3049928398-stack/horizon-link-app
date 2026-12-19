@@ -5,16 +5,50 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.content.pm.PackageManager
+import android.util.Log
 import com.vivo.push.PushClient
 import com.vivo.push.PushConfig
+import com.vivo.push.listener.IPushQueryActionListener
 import io.flutter.plugin.common.MethodChannel
 
 class VivoPushBridge(private val activity: Activity) : PushBackend {
+    private companion object {
+        const val ALL_USERS_TOPIC = "all_users"
+        const val LOG_TAG = "HorizonVivoPush"
+    }
     private val preferences = activity.getSharedPreferences("vivo_push", 0)
     private var consent = false
     private var initialized = false
     private var generation = 0
     private val handler = Handler(Looper.getMainLooper())
+
+    private fun subscribeAfterRegistration(client: PushClient, operation: Int) {
+        try {
+            client.getRegId(object : IPushQueryActionListener {
+                override fun onSuccess(regId: String?) {
+                    handler.post {
+                        if (operation != generation || !consent ||
+                            !preferences.getBoolean("enabled", true) || regId.isNullOrBlank()
+                        ) return@post
+                        try {
+                            if (client.topics?.contains(ALL_USERS_TOPIC) == true) return@post
+                            client.setTopic(ALL_USERS_TOPIC) { code ->
+                                if (code != 0) Log.w(LOG_TAG, "Topic subscription failed (code $code)")
+                            }
+                        } catch (_: Exception) {
+                            Log.w(LOG_TAG, "Topic subscription could not be requested")
+                        }
+                    }
+                }
+
+                override fun onFail(code: Int?) {
+                    Log.w(LOG_TAG, "Registration check failed (code $code)")
+                }
+            })
+        } catch (_: Exception) {
+            Log.w(LOG_TAG, "Registration could not be checked for topic subscription")
+        }
+    }
 
     override fun handle(method: String, value: Boolean?, result: MethodChannel.Result) {
         if (method != "setConsent" && method != "setEnabled") { result.notImplemented(); return }
@@ -72,7 +106,10 @@ class VivoPushBridge(private val activity: Activity) : PushBackend {
                             // A registration that finished late must not undo opt-out.
                             client.turnOffPush { }
                         }
-                    } else reply(if (code == 0) "enabled" else "error")
+                    } else {
+                        if (code == 0) subscribeAfterRegistration(client, operation)
+                        reply(if (code == 0) "enabled" else "error")
+                    }
                 } }
             } else {
                 client.turnOffPush { code -> handler.post {

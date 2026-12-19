@@ -60,6 +60,9 @@ class _TelemetryPageState extends State<TelemetryPage> {
                           MaterialPageRoute<void>(
                             builder: (_) => ReplayPage(
                               session: session,
+                              roadGraph: app.game == session.game
+                                  ? app.roadGraph
+                                  : null,
                               mph: app.settings.mph,
                             ),
                           ),
