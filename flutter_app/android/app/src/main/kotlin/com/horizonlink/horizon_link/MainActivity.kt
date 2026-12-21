@@ -10,6 +10,7 @@ import android.view.WindowManager
 import android.widget.Toast
 
 class MainActivity : FlutterActivity() {
+    private var updates: AppUpdateBridge? = null
     private var materialControls: MaterialControls? = null
     private var vivoChannel: MethodChannel? = null
     private var notifications: NotificationBridge? = null
@@ -27,6 +28,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val updateBridge = AppUpdateBridge(this)
+        updates = updateBridge
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "horizon_link/app_update")
+            .setMethodCallHandler(updateBridge::handle)
         materialControls = MaterialControls(this, flutterEngine)
         notifications = NotificationBridge(this)
         vivoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "horizon_link/vivo_push")
@@ -116,6 +121,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        updates?.close()
         materialControls?.dispose()
         notifications?.dispose()
         PushRegistrationEvents.notificationOpened = null

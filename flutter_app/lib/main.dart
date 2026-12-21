@@ -9,6 +9,10 @@ import 'app_controller.dart';
 import 'core/horizon_game.dart';
 import 'privacy_bootstrap.dart';
 import 'services/privacy_consent.dart';
+import 'services/android_app_update.dart';
+import 'services/app_version_check.dart';
+import 'services/release_info.dart';
+import 'widgets/app_update_dialog.dart';
 import 'services/bundled_licenses.dart';
 import 'services/vivo_push.dart';
 import 'widgets/announcement_dialog.dart';
@@ -135,6 +139,39 @@ class _AppShellState extends State<AppShell>
       _announcementVisible = false,
       _announcementScheduled = false;
   int _presentedOpening = 0;
+  (String, AppUpdate)? _pendingUpdate;
+
+  Future<void> _checkAppUpdate() async {
+    try {
+      final update = await AndroidAppUpdate.instance.checkAutomatically();
+      if (update == null || !mounted) return;
+      final installed = await ReleaseInfo.installedVersion();
+      if (mounted) setState(() => _pendingUpdate = (installed, update));
+    } on Exception {
+      // Automatic checks stay quiet. The manual check can show the error.
+    }
+  }
+
+  void _presentAppUpdate() {
+    if (_pendingUpdate == null ||
+        !_foreground ||
+        !(ModalRoute.of(context)?.isCurrent ?? false))
+      return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pending = _pendingUpdate;
+      if (!mounted ||
+          pending == null ||
+          !_foreground ||
+          !(ModalRoute.of(context)?.isCurrent ?? false))
+        return;
+      _pendingUpdate = null;
+      try {
+        await showAppUpdate(context, pending.$1, pending.$2, automatic: true);
+      } on Exception {
+        // A failed preference write must not interrupt app startup.
+      }
+    });
+  }
 
   void _checkAnnouncement() {
     if (!mounted || _announcementScheduled) return;
@@ -252,6 +289,9 @@ class _AppShellState extends State<AppShell>
     WidgetsBinding.instance.addObserver(this);
     VivoPush.instance.notificationOpened.addListener(_notificationOpened);
     _pages = List.filled(_HomeTab.values.length, null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_checkAppUpdate());
+    });
     widget.app.addListener(_checkAnnouncement);
     widget.app.announcements.addListener(_checkAnnouncement);
     unawaited(widget.app.announcements.open());
@@ -475,6 +515,7 @@ class _AppShellState extends State<AppShell>
               : const AlwaysStoppedAnimation(0),
           builder: (context, _) {
             _checkAnnouncement();
+            _presentAppUpdate();
             final glass = LiquidGlass.enabledOf(context);
             final textScaler = MediaQuery.textScalerOf(context);
             final stackedToolbar =

@@ -21,6 +21,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val updateChannel = System.getenv("HL_ANDROID_UPDATE_CHANNEL").orEmpty().ifEmpty { "disabled" }
+check(updateChannel in setOf("standalone", "vivo", "disabled")) { "Invalid Android update channel." }
+
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 val vivoAppId = System.getenv("VIVO_PUSH_APP_ID").orEmpty()
 val vivoAppKey = System.getenv("VIVO_PUSH_APP_KEY").orEmpty()
@@ -88,6 +91,11 @@ android {
             if (enabled) java.srcDir("src/push${vendor.lowercase().replaceFirstChar { it.uppercase() }}/kotlin")
         }
     }
+    if (updateChannel == "standalone") {
+        for (variant in listOf("debug", "profile", "release")) {
+            sourceSets.maybeCreate(variant).manifest.srcFile("src/standalone/AndroidManifest.xml")
+        }
+    }
     namespace = "com.horizonlink.horizon_link"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -100,6 +108,7 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.horizonlink.horizon_link"
+        buildConfigField("String", "HL_UPDATE_CHANNEL", "\"$updateChannel\"")
         manifestPlaceholders["vivoPushAppId"] = vivoAppId
         manifestPlaceholders["vivoPushAppKey"] = vivoAppKey
         for ((vendor, enabled) in additionalPush) {

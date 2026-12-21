@@ -3,7 +3,7 @@
 本目录仅记录手机 App 、活动数据协议和读取网关。
 
 - [界面设计规范](../DESIGN.md)
-- [安卓调试](ANDROID_DEBUG.md) / [安卓发布](ANDROID_RELEASE.md)
+- [安卓调试](ANDROID_DEBUG.md) / [安卓发布](ANDROID_RELEASE.md) / [Android 应用内更新](ANDROID_UPDATES.md)
 - [iPhone 自签测试准备](IOS_TESTING.md)
 - [GitHub 版本发布](GITHUB_RELEASE.md)
 - [仪表布局](DASHBOARD_LAYOUTS.md) / [JSON 自定义仪表](CUSTOM_DASHBOARDS.md)

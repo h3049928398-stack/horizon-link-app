@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/android_app_update.dart';
 import '../services/app_version_check.dart';
+import 'app_update_dialog.dart';
 import '../services/release_info.dart';
 import 'android_material_controls.dart';
 import 'app_theme.dart';
@@ -9,11 +11,11 @@ class VersionCheckTile extends StatefulWidget {
   const VersionCheckTile({
     super.key,
     this.installedVersion = ReleaseInfo.installedVersion,
-    this.check = checkAppVersion,
+    this.check,
   });
 
   final Future<String> Function() installedVersion;
-  final Future<String?> Function(String) check;
+  final Future<String?> Function(String)? check;
 
   @override
   State<VersionCheckTile> createState() => _VersionCheckTileState();
@@ -35,17 +37,28 @@ class _VersionCheckTileState extends State<VersionCheckTile> {
     try {
       final installed = await _installed;
       if (!mounted) return;
-      final latest = await widget.check(installed);
+      final check = widget.check;
+      final update = check == null && AndroidAppUpdate.supported
+          ? await AndroidAppUpdate.instance.check(installed)
+          : null;
+      final latest = check != null
+          ? await check(installed)
+          : AndroidAppUpdate.supported
+          ? update?.version
+          : await checkAppVersion(installed);
       if (!mounted) return;
       setState(() {
         _latest = latest;
         _status = latest == null ? '已是最新版本' : '发现新版本';
         _busy = false;
       });
-    } catch (_) {
+      if (update != null && update.managed) {
+        await showAppUpdate(context, installed, update);
+      }
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _status = '检查失败，点击重试';
+        _status = error is FormatException ? '版本配置异常，点击重试' : '检查失败，点击重试';
         _busy = false;
       });
     }

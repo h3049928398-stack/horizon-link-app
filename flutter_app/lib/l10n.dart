@@ -445,6 +445,7 @@ const _english = <String, String>{
   "POSITION GAINED": "POSITION GAINED",
   "点击检查更新": "Tap to check for updates",
   "正在检查更新": "Checking for updates",
+  "版本配置异常，点击重试": "Invalid version configuration. Tap to retry.",
   "已是最新版本": "Up to date",
   "发现新版本": "Update available",
   "检查失败，点击重试": "Could not check. Tap to retry",

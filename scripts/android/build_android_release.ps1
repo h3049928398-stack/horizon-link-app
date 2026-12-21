@@ -1,6 +1,7 @@
 param(
     [string]$MetadataPath = '.tools/release/public-metadata.json',
     [ValidateSet('apk','appbundle')][string]$Format = 'apk',
+    [ValidateSet('standalone','vivo','disabled')][string]$UpdateChannel = 'disabled',
     [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -15,11 +16,16 @@ foreach ($name in @('HL_KEYSTORE','HL_STORE_PASSWORD','HL_KEY_ALIAS','HL_KEY_PAS
 if (-not [IO.Path]::IsPathRooted($env:HL_KEYSTORE) -or -not (Test-Path -LiteralPath $env:HL_KEYSTORE -PathType Leaf)) { throw 'HL_KEYSTORE must be an existing absolute path.' }
 if ($CheckOnly) { Write-Host 'Preflight passed. No build, installation or publication performed.'; exit 0 }
 $buildRoot = & (Join-Path $PSScriptRoot 'prepare_android_build_workspace.ps1') -ProjectRoot $projectRoot
+$previousUpdateChannel = $env:HL_ANDROID_UPDATE_CHANNEL
+$env:HL_ANDROID_UPDATE_CHANNEL = $UpdateChannel
 Push-Location $buildRoot
 try {
     & (Join-Path $PSScriptRoot '../shared/invoke_logged_flutter.ps1') -ProjectRoot $projectRoot -WorkingDirectory $buildRoot -Name 'android-release-build' -FlutterArguments @('build',$Format,'--release','--no-pub',"--dart-define-from-file=$defines")
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    $env:HL_ANDROID_UPDATE_CHANNEL = $previousUpdateChannel
+}
 . (Join-Path $projectRoot 'android-env.ps1')
 $stagingDirectory = Join-Path $androidToolRoot 'horizon-artifacts'
 New-Item -ItemType Directory -Path $stagingDirectory -Force | Out-Null

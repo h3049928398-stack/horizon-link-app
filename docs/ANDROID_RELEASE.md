@@ -6,9 +6,10 @@
 1. 公开资料参考 `config/release.example.json`，本机实际文件为 `.tools/release/public-metadata.json`，包含公开开发者、联系邮箱、政策 URL/生效日期和备案号，不包含签名口令。
 2. 保管人在当前本机私密会话设置 `HL_KEYSTORE`（绝对路径）、`HL_STORE_PASSWORD`、`HL_KEY_ALIAS`、`HL_KEY_PASSWORD`；不打印或保存到聊天、日志、命令参数。
 3. `./scripts/android/build_android_release.ps1 -CheckOnly` 做预检；省略该参数构建 APK，`-Format appbundle` 构建 AAB。预检不能证明备案真实性或线上政策可访问。
-4. 脚本自动合并 `config/weekly-content.json` 的 FH6/FH5 周内容、公告和车图 define。Release 缺必要配置/签名失败，无 debug 回退。
-5. Profile/Release 使用新英文源码副本、固定依赖离线解析，副本仅追加既有 Kotlin 增量编译例外；最终 APK 经英文路径暂存。不能复用旧包冒充本轮构建。
-6. 脚本核对 APK 签名并拒绝标准 Android Debug 证书，记录公开证书与 SHA-256；AAB 另核对上传证书。不会自动安装、上传或发布。
+4. Android 应用内更新的打包渠道、COS 清单与发行步骤见 [Android 应用内更新](ANDROID_UPDATES.md)。
+5. 脚本自动合并 `config/weekly-content.json` 的 FH6/FH5 周内容、公告和车图 define。Release 缺必要配置/签名失败，无 debug 回退。
+6. Profile/Release 使用新英文源码副本、固定依赖离线解析，副本仅追加既有 Kotlin 增量编译例外；最终 APK 经英文路径暂存。不能复用旧包冒充本轮构建。
+7. 脚本核对 APK 签名并拒绝标准 Android Debug 证书，记录公开证书与 SHA-256；AAB 另核对上传证书。不会自动安装、上传或发布。
 
 默认保留三 ABI、原 package ID 和生产证书。公开证书指纹是安装更新身份，不是 APK 文件哈希；口令与私钥不进入证据。密钥须长期安全保存并有独立加密备份。
 
