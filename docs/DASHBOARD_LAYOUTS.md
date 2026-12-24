@@ -23,6 +23,8 @@ FH6 与 FH5 共用内置及 JSON 自定义仪表。仪表库顶部可切换游�
 | AiM MXG | [产品](https://www.aim-sportline.com/en/products/mxg/index.htm) · [官方图片](https://www.aim-sportline.com/bitmap/common/foto_mxg12_220.jpg) · [使用手册及布局图](https://www.aim-sportline.com/download/doc/eng/mxg-mxs/MXG_user_guide_101.pdf) | 横向转速提示、换挡灯、车速优先的布局 |
 | Bosch DDU 10 | [产品](https://www.bosch-motorsport.com/products/displays/display-ddu-10/) · [官方图片](https://www.bosch-motorsport.com/content/downloads/Raceparts/Images/jpg/9007199325544587__Web.jpg) | 中央弧形转速表、大挡位、旁侧圈速区 |
 
+基础仪表在换挡灯上方显示当前遥测车辆对应的离线品牌标志；无有效车辆或缺少车标时留空，展开导航时随仪表缩放。
+
 ## 选择与行为
 
 - 仪表库新增三张实时预览卡片，点击后进入横屏沉浸驾驶页；顶部下箭头可在四款专业布局间切换，基础按钮随时返回基础仪表。退出恢复竖屏。

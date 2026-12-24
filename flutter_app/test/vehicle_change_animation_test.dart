@@ -62,6 +62,33 @@ void main() {
     image!.dispose();
   }
 
+  testWidgets('basic dashboard follows the current offline brand', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.byKey(const ValueKey('dashboard-brand-TOY')), findsNothing);
+    frame(1034);
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await tester.pumpAndSettle();
+    final toyota = find.byKey(const ValueKey('dashboard-brand-TOY'));
+    expect(toyota, findsOneWidget);
+    final normal = tester.getRect(toyota);
+    app.settings.expandedNav = true;
+    app.chooseStyle(DashboardStyle.basic);
+    await tester.pump();
+    expect(tester.getRect(toyota).center.dx, lessThan(normal.center.dx));
+    frame(249);
+    await tester.pumpAndSettle();
+    expect(toyota, findsNothing);
+    expect(find.byKey(const ValueKey('dashboard-brand-FER')), findsOneWidget);
+    frame(999999);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dashboard-brand-FER')), findsNothing);
+  });
+
   testWidgets('first frame is baseline; new vehicle plays then restores dash', (
     tester,
   ) async {

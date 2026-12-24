@@ -10,6 +10,10 @@ import '../widgets/app_menu.dart';
 import 'package:flutter/services.dart';
 
 import '../app_controller.dart';
+import '../core/brand_emblem.dart';
+import '../core/car_catalog.dart';
+import '../core/horizon_game.dart';
+import '../widgets/brand_emblem.dart';
 import '../services/dashboard_display.dart';
 import '../services/dashboard_hint.dart';
 import '../widgets/race_dashboard_selector.dart';
@@ -296,6 +300,17 @@ class _DashboardScreenState extends State<DashboardScreen>
               navigation: app.navigation,
               paintBackground: !fitViewport,
             ),
+            if (app.style == DashboardStyle.basic &&
+                app.customDashboard == null &&
+                app.hasTelemetry &&
+                app.frame.carId > 0)
+              _BasicVehicleEmblem(
+                game: app.game,
+                carId: app.frame.carId,
+                expandedNav: app.settings.expandedNav,
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+              ),
             if (!_fullscreen &&
                 app.style == DashboardStyle.basic &&
                 app.settings.expandedNav)
@@ -648,3 +663,54 @@ void showDashSettings(BuildContext context, AppController app) =>
         ),
       ),
     );
+
+class _BasicVehicleEmblem extends StatelessWidget {
+  const _BasicVehicleEmblem({
+    required this.game,
+    required this.carId,
+    required this.expandedNav,
+    required this.width,
+    required this.height,
+  });
+
+  final HorizonGame game;
+  final int carId;
+  final bool expandedNav;
+  final double width, height;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = expandedNav ? .74 : 1.0;
+    final offsetY = expandedNav ? 70.2 : 0.0;
+    return Positioned(
+      left: (640 - 48) * scale * width / 1280,
+      top: (offsetY + 8 * scale) * height / 540,
+      width: 96 * scale * width / 1280,
+      height: 60 * scale * height / 540,
+      child: IgnorePointer(
+        child: FutureBuilder<CarCatalog>(
+          future: CarCatalog.load(game),
+          builder: (context, cars) => FutureBuilder<BrandEmblemCatalog>(
+            future: BrandEmblemCatalog.load(),
+            builder: (context, emblems) {
+              final code = cars.data?[carId]?.brandIcon;
+              final data = emblems.data?[code];
+              if (code == null || data == null) return const SizedBox.shrink();
+              return Center(
+                child: AspectRatio(
+                  aspectRatio: data.aspect,
+                  child: BrandEmblem(
+                    key: ValueKey('dashboard-brand-$code'),
+                    code: code,
+                    data: data,
+                    dark: true,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
