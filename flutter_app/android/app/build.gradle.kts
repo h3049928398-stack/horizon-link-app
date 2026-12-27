@@ -84,7 +84,28 @@ gradle.taskGraph.whenReady {
     }
 }
 
+val releaseCarrier = releaseRequested && System.getenv("HL_PNVS_RELEASE_DIR") != null
+val pnvsDir = if (releaseCarrier) file(System.getenv("HL_PNVS_RELEASE_DIR")) else file("../../../artifacts/pnvs")
+val pnvsEnabled = System.getenv("HL_PNVS_DEBUG") == "1" && !releaseRequested
+val pnvsAars = fileTree(pnvsDir) { include("*.aar") }
 android {
+    buildTypes.configureEach {
+        val variant = name
+        val useCarrier = (variant == "debug" && pnvsEnabled) || (variant == "release" && releaseCarrier)
+        sourceSets.getByName(variant) {
+            java.srcDir(if (useCarrier) "src/pnvs/kotlin" else "src/noCarrier/kotlin")
+            if (useCarrier) {
+                manifest.srcFile("src/pnvs/AndroidManifest.xml")
+                res.srcDir("src/pnvs/res")
+            }
+        }
+        if (useCarrier) {
+            check(pnvsAars.files.size == 3) { "Expected three official PNVS AARs" }
+            val sdk = pnvsDir.resolve(if (releaseCarrier) "release-sdk.txt" else "sdk.txt").takeIf { it.isFile }?.readText().orEmpty().trim().removePrefix("\uFEFF")
+            check((!releaseCarrier && sdk.isEmpty()) || sdk.matches(Regex("[a-zA-Z0-9_+/=-]{40,}"))) { "Invalid PNVS SDK configuration" }
+            buildConfigField("String", "PNVS_SDK", "\"$sdk\"")
+        }
+    }
     buildFeatures { buildConfig = true }
     sourceSets.getByName("main") {
         for ((vendor, enabled) in additionalPush) {
@@ -93,6 +114,7 @@ android {
     }
     if (updateChannel == "standalone") {
         for (variant in listOf("debug", "profile", "release")) {
+            if (variant == "release" && releaseCarrier) continue
             sourceSets.maybeCreate(variant).manifest.srcFile("src/standalone/AndroidManifest.xml")
         }
     }
@@ -161,6 +183,8 @@ flutter {
 }
 
 dependencies {
+    if (releaseCarrier) add("releaseImplementation", pnvsAars)
+    if (pnvsEnabled) add("debugImplementation", pnvsAars)
     implementation("com.google.android.material:material:1.13.0")
     implementation("vivo:vpush:4.1.7.0")
     pushAars.values.forEach { implementation(files(it)) }

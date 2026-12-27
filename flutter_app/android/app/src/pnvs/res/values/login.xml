@@ -1,0 +1,6 @@
+<resources>
+    <style name="WorkshopLoginTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

@@ -43,6 +43,7 @@ class CarCatalog {
   static final _loaded = <HorizonGame, Future<CarCatalog>>{};
   final Map<int, CarCatalogEntry> _entries;
 
+  Iterable<MapEntry<int, CarCatalogEntry>> get entries => _entries.entries;
   int get length => _entries.length;
   CarCatalogEntry? operator [](int ordinal) => _entries[ordinal];
 

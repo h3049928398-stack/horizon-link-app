@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>仅在你点击保存时，将支持开发者的收款码图片添加到相册。</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>用于接收同一局域网中游戏发出的 UDP 遥测，显示实时仪表和记录驾驶数据。</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

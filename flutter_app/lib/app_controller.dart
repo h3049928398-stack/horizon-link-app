@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'core/telemetry.dart';
+import 'core/tuning/tuning.dart';
 import 'core/rev_limiter.dart';
 import 'core/custom_dashboard.dart';
 export 'core/custom_dashboard.dart' show DashboardRef, CustomDashboard;
@@ -18,6 +19,7 @@ import 'core/road_graph.dart';
 import 'core/navigation.dart';
 import 'services/storage.dart' as storage;
 import 'services/udp.dart';
+import 'services/workshop.dart';
 import 'services/weekly_content_service.dart';
 import 'services/announcement_service.dart';
 
@@ -41,9 +43,8 @@ extension DashboardStyleInfo on DashboardStyle {
 
 enum AppAppearance { dark, light, system }
 
-(AppSettings, List<DrivingSession>, DrivingStatistics) _decodeSavedState(
-  String text,
-) {
+(AppSettings, List<DrivingSession>, DrivingStatistics, List<TunePlan>?)
+_decodeSavedState(String text) {
   final data = parseUserBackup(text);
   final recordings = (data['sessions'] as List)
       .map((s) => DrivingSession.fromJson(Map<String, dynamic>.from(s)))
@@ -57,15 +58,22 @@ enum AppAppearance { dark, light, system }
   if (data.containsKey('drivingStats') && !data.containsKey('drivingDetails')) {
     statistics.backfillDetails(recordings);
   }
-  return (AppSettings.fromJson(data['settings']), recordings, statistics);
+  return (
+    AppSettings.fromJson(data['settings']),
+    recordings,
+    statistics,
+    readTunes(data),
+  );
 }
 
 String _encodeSavedState(
   AppSettings settings,
   Iterable<DrivingSession> sessions,
   DrivingStatistics statistics,
+  List<TunePlan> plans,
 ) => jsonEncode({
   'version': 2,
+  'tuningPlans': plans.map((p) => p.json()).toList(),
   'settings': settings.toJson(),
   'sessions': sessions.take(8).map((session) => session.toJson()).toList(),
   // Even an empty total records that legacy backfill has already happened.
@@ -188,6 +196,7 @@ class AppSettings {
 }
 
 class AppController extends ChangeNotifier {
+  final WorkshopApi? workshop = workshopService();
   final _limiter = RevLimiterLearner();
   DrivingStatistics _drivingStats = DrivingStatistics();
   int _drivingStatsRevision = 0;
@@ -282,7 +291,7 @@ class AppController extends ChangeNotifier {
   Future<void> get mapLoaded => _mapLoaded;
   bool storageReadFailed = false;
   bool _dataMutation = false;
-  bool _layoutMutation = false;
+  bool _keepTelemetryDuringWrite = false;
   Future<void> _writeQueue = Future<void>.value();
   DateTime? _lastCheckpoint;
   Timer? _ticker, _saveTimer, _gainTimer, _connectionTimer, _messageTimer;
@@ -339,6 +348,7 @@ class AppController extends ChangeNotifier {
           if (_disposed) return;
           settings = saved.$1;
           sessions.addAll(saved.$2);
+          _plans = saved.$4 ?? [];
           _drivingStats = saved.$3;
           _drivingStatsRevision++;
         }
@@ -464,11 +474,16 @@ class AppController extends ChangeNotifier {
     validateCustomSettings(next.toJson());
     _saveTimer?.cancel();
     _dataMutation = true;
-    _layoutMutation = true;
+    _keepTelemetryDuringWrite = true;
     try {
       if (persist) {
         await _write(
-          _encodeSavedState(next, [?recording, ...sessions], _drivingStats),
+          _encodeSavedState(
+            next,
+            [?recording, ...sessions],
+            _drivingStats,
+            _plans,
+          ),
         );
       }
       if (_disposed) return;
@@ -486,7 +501,7 @@ class AppController extends ChangeNotifier {
       notifyListeners();
     } finally {
       _dataMutation = false;
-      _layoutMutation = false;
+      _keepTelemetryDuringWrite = false;
       // Telemetry continues during a layout write; flush the latest recordings.
       save();
       if (!_disposed) notifyListeners();
@@ -564,8 +579,54 @@ class AppController extends ChangeNotifier {
     });
   }
 
-  String exportBackup() =>
-      _encodeSavedState(settings, [?recording, ...sessions], _drivingStats);
+  List<TunePlan> _plans = [];
+  List<TunePlan> get tuningPlans => _plans.map((p) => p.copy()).toList();
+  bool get freshTuneFrame =>
+      connected &&
+      _lastReceive != null &&
+      DateTime.now().difference(_lastReceive!) < const Duration(seconds: 2) &&
+      frame.carId > 0;
+
+  Future<void> storeTune(TunePlan plan, {bool remove = false}) async {
+    if (_disposed ||
+        (persist && !ready) ||
+        storageReadFailed ||
+        _dataMutation) {
+      throw StateError('Storage unavailable');
+    }
+    final next = [
+      if (!remove) plan.copy(),
+      ..._plans.where((p) => p.id != plan.id),
+    ];
+    _saveTimer?.cancel();
+    _dataMutation = true;
+    _keepTelemetryDuringWrite = true;
+    try {
+      final text = _encodeSavedState(
+        settings,
+        [?recording, ...sessions],
+        _drivingStats,
+        next,
+      );
+      if (utf8.encode(text).length > 64 * 1024 * 1024) {
+        throw const FormatException('Backup too large');
+      }
+      if (persist) await _write(text);
+      _plans = next;
+    } finally {
+      _dataMutation = false;
+      _keepTelemetryDuringWrite = false;
+      save();
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  String exportBackup() => _encodeSavedState(
+    settings,
+    [?recording, ...sessions],
+    _drivingStats,
+    _plans,
+  );
 
   Future<void> _write(String text) {
     final next = _writeQueue.then((_) => writeData(text));
@@ -590,7 +651,7 @@ class AppController extends ChangeNotifier {
     if (!ready || recording != null || _dataMutation) {
       throw StateError('Data is not ready for restoring');
     }
-    final (restoredSettings, restoredSessions, restoredStats) =
+    final (restoredSettings, restoredSessions, restoredStats, restoredPlans) =
         _decodeSavedState(text);
     _saveTimer?.cancel();
     _dataMutation = true;
@@ -598,12 +659,18 @@ class AppController extends ChangeNotifier {
     try {
       if (persist) {
         await _write(
-          _encodeSavedState(restoredSettings, restoredSessions, restoredStats),
+          _encodeSavedState(
+            restoredSettings,
+            restoredSessions,
+            restoredStats,
+            restoredPlans ?? _plans,
+          ),
         );
       }
       if (_disposed) return;
       final previousGame = game;
       settings = restoredSettings;
+      _plans = restoredPlans ?? _plans;
       _drivingStats = restoredStats;
       _drivingStatsRevision++;
       if (game != previousGame) _resetGameState();
@@ -638,7 +705,9 @@ class AppController extends ChangeNotifier {
     _drivingStats.interrupt();
     try {
       if (persist) {
-        await _write(_encodeSavedState(settings, remaining, _drivingStats));
+        await _write(
+          _encodeSavedState(settings, remaining, _drivingStats, _plans),
+        );
       }
       if (_disposed) return;
       sessions
@@ -667,7 +736,7 @@ class AppController extends ChangeNotifier {
   }
 
   void ingest(TelemetryFrame incoming, {bool notify = true}) {
-    if (_disposed || (_dataMutation && !_layoutMutation)) return;
+    if (_disposed || (_dataMutation && !_keepTelemetryDuringWrite)) return;
     // Pause can freeze TimestampMS. A clearly inactive packet must still end
     // the driving run before stale-packet rejection, without accepting its data.
     if (!incoming.driving || !incoming.speed.isFinite || incoming.speed < .5) {
@@ -882,6 +951,7 @@ class AppController extends ChangeNotifier {
     _fh6Weekly.dispose();
     _fh5Weekly.dispose();
     announcements.dispose();
+    workshop?.dispose();
     _ticker?.cancel();
     _saveTimer?.cancel();
     _drivingSaveTimer?.cancel();

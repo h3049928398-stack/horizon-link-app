@@ -22,6 +22,9 @@ import 'release_about_page.dart';
 import 'data_management_page.dart';
 import 'problem_feedback_page.dart';
 import 'announcements_page.dart';
+import 'creators_page.dart';
+import 'workshop_page.dart';
+import 'support_page.dart';
 
 class SettingsPage extends StatelessWidget {
   final AppController app;
@@ -60,6 +63,7 @@ class SettingsPage extends StatelessWidget {
       30 + LiquidGlass.bottomClearanceOf(context),
     ),
     children: [
+      WorkshopProfile(api: app.workshop, game: app.game),
       const SectionLabel('游戏连接'),
       AppGroup(
         children: [
@@ -181,6 +185,20 @@ class SettingsPage extends StatelessWidget {
           ),
           const Divider(indent: 52, endIndent: 16),
           ListTile(
+            key: const ValueKey('creators'),
+            leading: const Icon(Icons.groups_outlined),
+            title: Text(app.settings.language == 'en' ? 'Creators' : '创作者名单'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    CreatorsPage(english: app.settings.language == 'en'),
+              ),
+            ),
+          ),
+          const Divider(indent: 52, endIndent: 16),
+          ListTile(
             key: const ValueKey('data-management'),
             leading: const Icon(Icons.save_alt),
             title: Text(
@@ -209,6 +227,24 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
           ),
+          if (feedbackPlatform case final platform? when supportEnabled)
+            ListTile(
+              key: const ValueKey('support-us'),
+              leading: const Icon(Icons.favorite_border_rounded),
+              title: Text(
+                app.settings.language == 'en' ? 'Support us' : '支持我们',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => SupportPage(
+                    english: app.settings.language == 'en',
+                    platform: platform,
+                  ),
+                ),
+              ),
+            ),
           if (feedbackPlatform case final platform?)
             ListTile(
               key: const ValueKey('problem-feedback'),

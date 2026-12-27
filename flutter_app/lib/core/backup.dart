@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'custom_dashboard.dart';
+import 'tuning/tuning.dart';
 import 'driving_stats.dart';
 import 'rev_limiter.dart';
 
@@ -170,6 +171,7 @@ Map<String, dynamic> parseUserBackup(String text) {
       }
     }
   }
+  readTunes(value);
   return value;
 }
 

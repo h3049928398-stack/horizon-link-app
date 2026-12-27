@@ -5,9 +5,12 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 class AnnouncementPlatform {
+  final String _key;
+  AnnouncementPlatform() : _key = 'horizon-link-announcement-v1';
+  AnnouncementPlatform.creators() : _key = 'horizon-link-creators-v1';
   final _requests = <web.AbortController>{};
   bool _closed = false;
-  static const _key = 'horizon-link-announcement-v1';
+
   Future<String?> read() async => web.window.localStorage.getItem(_key);
   Future<void> write(String value) async =>
       web.window.localStorage.setItem(_key, value);

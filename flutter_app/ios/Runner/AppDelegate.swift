@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import Photos
 import UniformTypeIdentifiers
 
 @main
@@ -15,6 +16,27 @@ import UniformTypeIdentifiers
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HorizonSupportPhoto") {
+      FlutterMethodChannel(name: "horizon_link/support_photo", binaryMessenger: registrar.messenger())
+        .setMethodCallHandler { call, result in
+          guard call.method == "save" else { result(FlutterMethodNotImplemented); return }
+          guard let image = call.arguments as? FlutterStandardTypedData else {
+            result("failed")
+            return
+          }
+          PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+              DispatchQueue.main.async { result("denied") }
+              return
+            }
+            PHPhotoLibrary.shared().performChanges({
+              PHAssetCreationRequest.forAsset().addResource(with: .photo, data: image.data, options: nil)
+            }) { success, _ in
+              DispatchQueue.main.async { result(success ? "saved" : "failed") }
+            }
+          }
+        }
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HorizonLocalDocuments") {
       documents = LocalDocuments(messenger: registrar.messenger())
     }
@@ -42,6 +64,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
   static let byteLimit = 64 * 1024 * 1024
   private let channel: FlutterMethodChannel
   private var pending: FlutterResult?
+  private var imageLimit: Int?
   private var exported: Data?
   private var temporaryDirectory: URL?
 
@@ -54,7 +77,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
     }
   }
 
-  static func readBounded(_ url: URL) throws -> Data {
+  static func readBounded(_ url: URL, byteLimit: Int = LocalDocuments.byteLimit) throws -> Data {
     let handle = try FileHandle(forReadingFrom: url)
     defer { try? handle.close() }
     var data = Data()
@@ -74,7 +97,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
       result("\(info["CFBundleShortVersionString"] as? String ?? "—")+\(info["CFBundleVersion"] as? String ?? "—")")
       return
     }
-    guard call.method == "export" || call.method == "import" else {
+    guard call.method == "export" || call.method == "import" || call.method == "workshopImage" else {
       result(FlutterMethodNotImplemented); return
     }
     guard pending == nil else {
@@ -91,6 +114,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
     while let presented = presenter.presentedViewController { presenter = presented }
     do {
       let picker: UIDocumentPickerViewController
+      imageLimit = call.method == "workshopImage" ? (call.arguments as? [String: Int])?["maxBytes"] : nil
       if call.method == "export" {
         guard let arguments = call.arguments as? [String: Any],
           let text = arguments["text"] as? String else { throw DocumentError.encoding }
@@ -104,7 +128,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
         exported = data
         picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
       } else {
-        picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .text, .data], asCopy: false)
+        picker = UIDocumentPickerViewController(forOpeningContentTypes: imageLimit == nil ? [.json, .text, .data] : [.jpeg, .png, .webP], asCopy: false)
       }
       pending = result
       picker.delegate = self
@@ -125,6 +149,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     guard let url = urls.first else { finish(nil); return }
     let expected = exported
+    let imageBytes = imageLimit
     // File providers (including iCloud) may block; coordinate and read off the UI thread.
     DispatchQueue.global(qos: .userInitiated).async {
       let scoped = url.startAccessingSecurityScopedResource()
@@ -132,7 +157,7 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
       var coordinationError: NSError?
       var readResult: Result<Data, Error>?
       NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
-        readResult = Result { try Self.readBounded(readable) }
+        readResult = Result { try Self.readBounded(readable, byteLimit: imageBytes ?? Self.byteLimit) }
       }
       do {
         if let error = coordinationError { throw error }
@@ -142,6 +167,8 @@ final class LocalDocuments: NSObject, UIDocumentPickerDelegate {
         if let expected = expected {
           guard data == expected else { throw DocumentError.verification }
           answer = true
+        } else if imageBytes != nil {
+          answer = FlutterStandardTypedData(bytes: data)
         } else {
           guard let text = String(data: data, encoding: .utf8) else { throw DocumentError.encoding }
           answer = text

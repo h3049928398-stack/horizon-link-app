@@ -13,3 +13,11 @@
 -keep class com.heytap.msp.** { *; }
 -keep class com.heytap.mcssdk.** { *; }
 -keep class com.mcs.aidl.** { *; }
+
+# Carrier authentication uses native callbacks and reflection.
+-keep class com.mobile.auth.** { *; }
+-keep class com.alicom.tools.** { *; }
+-keep class com.unicom.xiaowo.** { *; }
+-keep class com.cmic.sso.** { *; }
+-keep class cn.com.chinatelecom.** { *; }
+-keep class com.nirvana.tools.** { *; }

@@ -40,12 +40,14 @@ class VehicleConfiguration {
       drivetrainType == other.drivetrainType &&
       numCylinders == other.numCylinders;
 
+  static List<String> classLabels(HorizonGame game) => game == HorizonGame.fh5
+      ? const ['D', 'C', 'B', 'A', 'S1', 'S2', 'X']
+      : const ['D', 'C', 'B', 'A', 'S1', 'S2', 'R', 'X'];
+
   String? classLabel(HorizonGame game) {
     final index = carClass;
     if (index == null) return null;
-    final classes = game == HorizonGame.fh5
-        ? const ['D', 'C', 'B', 'A', 'S1', 'S2', 'X']
-        : const ['D', 'C', 'B', 'A', 'S1', 'S2', 'R', 'X'];
+    final classes = classLabels(game);
     return index < classes.length ? classes[index] : null;
   }
 

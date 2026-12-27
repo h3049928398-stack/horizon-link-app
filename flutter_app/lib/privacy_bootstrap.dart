@@ -1,3 +1,5 @@
+import 'services/workshop.dart';
+
 import 'dart:async';
 
 import 'services/vivo_push.dart';
@@ -71,6 +73,9 @@ class _PrivacyBootstrapState extends State<PrivacyBootstrap> {
             defaultTargetPlatform == TargetPlatform.iOS)) {
       await WebViewCookieManager().clearCookies();
       await WebViewController().clearLocalStorage();
+    }
+    if (app?.workshop case final HttpWorkshopApi api) {
+      await api.forgetLocalSession();
     }
     await widget.consent.revoke();
   }

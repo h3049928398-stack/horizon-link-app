@@ -11,6 +11,8 @@ import '../widgets/ios_options.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/vehicle_image_stage.dart';
 import 'telemetry_page.dart';
+import 'workshop_page.dart';
+import 'tuning_page.dart';
 import 'vehicle_detail_page.dart';
 
 enum _DrivingSort {
@@ -92,6 +94,29 @@ class _DataPageState extends State<DataPage> {
           subtitle: '记录、曲线与轨迹回放',
           onTap: () => Navigator.of(context).push<void>(
             MaterialPageRoute(builder: (_) => TelemetryPage(app: widget.app)),
+          ),
+        ),
+        const Divider(indent: 48, endIndent: 16),
+        _DataEntry(
+          key: const ValueKey('open-tuning'),
+          icon: Icons.tune_rounded,
+          title: '车辆调校',
+          subtitle: '计算参数与管理本地方案',
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => TuningPage(widget.app)),
+          ),
+        ),
+        const Divider(indent: 48, endIndent: 16),
+        _DataEntry(
+          key: const ValueKey('open-workshop'),
+          icon: Icons.palette_outlined,
+          title: '创意工坊',
+          subtitle: '车辆调校与涂装分享代码',
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) =>
+                  WorkshopPage(game: widget.app.game, api: widget.app.workshop),
+            ),
           ),
         ),
       ],

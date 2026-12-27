@@ -4,12 +4,15 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 class AnnouncementPlatform {
+  final String _filename;
+  AnnouncementPlatform() : _filename = 'horizon_link_announcement_v1.json';
+  AnnouncementPlatform.creators() : _filename = 'horizon_link_creators_v1.json';
   final _clients = <HttpClient>{};
   bool _closed = false;
   Future<File> _file() async {
     final dir = await getApplicationSupportDirectory();
     await dir.create(recursive: true);
-    return File('${dir.path}/horizon_link_announcement_v1.json');
+    return File('${dir.path}/$_filename');
   }
 
   Future<String?> read() async {

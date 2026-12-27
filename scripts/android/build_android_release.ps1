@@ -16,15 +16,33 @@ foreach ($name in @('HL_KEYSTORE','HL_STORE_PASSWORD','HL_KEY_ALIAS','HL_KEY_PAS
 if (-not [IO.Path]::IsPathRooted($env:HL_KEYSTORE) -or -not (Test-Path -LiteralPath $env:HL_KEYSTORE -PathType Leaf)) { throw 'HL_KEYSTORE must be an existing absolute path.' }
 if ($CheckOnly) { Write-Host 'Preflight passed. No build, installation or publication performed.'; exit 0 }
 $buildRoot = & (Join-Path $PSScriptRoot 'prepare_android_build_workspace.ps1') -ProjectRoot $projectRoot
+# Merge the standalone provider into the isolated release manifest only.
+if ($UpdateChannel -eq 'standalone') {
+    $app = Join-Path $buildRoot 'android/app/src'
+    $manifest = Join-Path $app 'pnvs/AndroidManifest.xml'
+    [xml]$carrier = Get-Content -Raw -LiteralPath $manifest
+    [xml]$update = Get-Content -Raw -LiteralPath (Join-Path $app 'standalone/AndroidManifest.xml')
+    $permission = $carrier.ImportNode($update.SelectSingleNode('/manifest/uses-permission'), $true)
+    [void]$carrier.manifest.InsertBefore($permission, $carrier.manifest.application)
+    [void]$carrier.manifest.application.AppendChild($carrier.ImportNode($update.manifest.application.provider, $true))
+    $carrier.Save($manifest)
+}
+$previousCarrier = $env:HL_PNVS_RELEASE_DIR
+$env:HL_PNVS_RELEASE_DIR = Join-Path $projectRoot 'artifacts/pnvs'
 $previousUpdateChannel = $env:HL_ANDROID_UPDATE_CHANNEL
 $env:HL_ANDROID_UPDATE_CHANNEL = $UpdateChannel
 Push-Location $buildRoot
 try {
-    & (Join-Path $PSScriptRoot '../shared/invoke_logged_flutter.ps1') -ProjectRoot $projectRoot -WorkingDirectory $buildRoot -Name 'android-release-build' -FlutterArguments @('build',$Format,'--release','--no-pub',"--dart-define-from-file=$defines")
+    # Let Flutter regenerate the release registrant without dev-only plugins.
+    & (Join-Path $PSScriptRoot '../shared/invoke_logged_flutter.ps1') -ProjectRoot $projectRoot -WorkingDirectory $buildRoot -Name 'android-release-build' -FlutterArguments @('build',$Format,'--release','--pub','--dart-define=WORKSHOP_HTTPS=true',"--dart-define-from-file=$defines")
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+    if ((Get-FileHash 'pubspec.lock').Hash -ne (Get-FileHash (Join-Path $projectRoot 'flutter_app/pubspec.lock')).Hash) {
+        throw 'Release dependency lockfile changed.'
+    }
 } finally {
     Pop-Location
     $env:HL_ANDROID_UPDATE_CHANNEL = $previousUpdateChannel
+    $env:HL_PNVS_RELEASE_DIR = $previousCarrier
 }
 . (Join-Path $projectRoot 'android-env.ps1')
 $stagingDirectory = Join-Path $androidToolRoot 'horizon-artifacts'

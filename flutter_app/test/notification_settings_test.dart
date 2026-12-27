@@ -20,7 +20,7 @@ void main() {
           home: Scaffold(body: SettingsPage(app: app)),
         ),
       );
-      await tester.scrollUntilVisible(find.text('关于与帮助'), 400);
+      await tester.scrollUntilVisible(find.text('通知'), 200);
       await tester.pumpAndSettle();
       expect(find.text('通知'), findsOneWidget);
       expect(find.text('消息通知'), findsOneWidget);

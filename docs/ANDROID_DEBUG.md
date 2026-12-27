@@ -41,6 +41,26 @@ adb devices -l
 ../flutter.ps1 -FlutterArguments @('test','--no-pub','test/connection_sheet_test.dart')
 ```
 
+## 工坊受控 HTTPS
+
+在根目录的忽略目录 `artifacts/pnvs/` 放入阿里云 Android 号码认证 2.14.25 的 SDK 目录下三个 AAR。将绑定当前包名和 Debug 签名的方案 SDK SecretInfo 单独写入同目录 `sdk.txt`，不填 RAM AccessKey。仅在本地专用 PowerShell 进程执行：
+
+```powershell
+$env:HL_PNVS_DEBUG='1'
+Set-Location flutter_app
+../flutter.ps1 build apk --debug --no-pub --target-platform android-arm64 --dart-define=WORKSHOP_HTTPS=true
+```
+
+开关只对 Debug 引入 SDK。无 SDK 开关或无 sdk.txt 时仅支持短信。服务关闭时不展示登录。按[工坊契约](WORKSHOP.md)核对服务状态后再以授权号码在启用移动数据的真机测试。不得上传构建产物、SDK 配置、日志或密钥。
+
+## 工坊本地联调
+
+先按 Nina 项目 `docs/WORKSHOP_SERVER.md` 独立复现步骤，用全新临时 DATA_DIR 和模拟短信启动回环服务，确认 `http://127.0.0.1:4391/api/horizon-link/workshop/status` 返回 available=true。管理员通过本机 `/admin?tab=workshop` 审核。仅使用虚构手机号与本地测试验证码。
+
+在 App 根目录加载 `. ./android-env.ps1`，用 `adb -s <设备ID> reverse tcp:4391 tcp:4391` 映射回环端口。在 flutter_app 下执行 `../flutter.ps1 build apk --debug --no-pub --target-platform android-arm64 --dart-define=WORKSHOP_LOCAL=true`（按设备 ABI 调整）。回根目录按下方设备检查要求确认数据和签名后，以 `./scripts/android/run_android_debug.ps1 -DeviceId <设备ID> -SkipBuild` 安装刚构建的包。结束后移除该映射并停止临时服务。
+
+原生 Debug 的 WORKSHOP_LOCAL 仅连接上述回环源，优先于独立内存模式 WORKSHOP_MOCK。HTTP 适配器对图片地址执行同源检查，拒绝跳转。验证关闭时将本地 WORKSHOP_ENABLED 设为 false 后重启服务并重新进入工坊。
+
 ## 设备数据与截图
 
 每次安装重新读取签名、版本、实际设置/存档及同意文件基线；同签名覆盖后逐项核对。签名不一致时停止，不卸载、清数据或更换密钥。MIUI `INSTALL_FAILED_USER_RESTRICTED` 由用户在手机上允许安装。

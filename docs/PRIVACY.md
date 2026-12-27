@@ -1,8 +1,8 @@
 # Horizon Link 隐私政策与使用说明
 
 Horizon Link 隐私政策与使用说明
-政策版本：2026-12-21.1
-生效日期：2026-12-21
+政策版本：2026-12-27.1
+生效日期：2026-12-27
 开发者：黄家欣
 隐私与支持联系邮箱：h3049928398@gmail.com
 
@@ -28,10 +28,23 @@ Horizon Link 隐私政策与使用说明
 在支持的 vivo/iQOO 安卓设备上，同意后应用初始化维沃移动通信有限公司提供的 vivo推送SDK 4.1.7.0，用于消息通知和统计 SDK 接口调用成功率。SDK 处理应用基本信息（AppID、AppKey、包名、应用版本号、SDK 版本）、应用内设备标识符（RegID）、设备类型、系统类型及版本。提供方隐私政策：https://dev.vivo.com.cn/documentCenter/doc/878 。设备注册成功后，应用通过 vivo SDK 统一订阅 all_users 主题，用于面向已注册设备发送通知。开发者不向自有服务器上传遥测、设置或 RegID。点击通知打开应用首页。同意后可申请系统通知权限；可拒绝权限、在设置关闭 vivo 消息通知，或撤回同意以关闭推送并请求注销注册。iOS 与不支持设备不初始化此 SDK。推送注册与开关不进入驾驶备份。
 
 六、权限、导出与保存
+“支持我们”仅展示本地收款码，完全自愿，无额外权益。点击保存时，iOS 仅申请添加照片权限，Android 写入相册或由您选择位置。本功能不读取相册、不收集交易信息。扫码及支付由微信或支付宝按其规则处理。
+
 Android 可能为消息通知申请系统通知权限。安卓网络权限用于 UDP、问题反馈、内容及网页访问。不申请手机定位、通讯录、麦克风、相机或广泛存储权限；不集成广告 SDK；vivo SDK 的处理范围见上节。主动复制 JSON 会把该记录写入系统剪贴板。文件备份与恢复使用系统文件选择器，您选择的目标也可能是云盘。备份以明文包含设置、驾驶时长、车辆详情及驾驶记录，请妥善保管。备份不含内容缓存、公告已读选择、网页 Cookie 或隐私同意，导入不会代替同意。
 
 七、您的选择
 同意前不启动 UDP、地址扫描、周内容及公告请求、反馈提交或 WebView。您可拒绝、阅读政策或稍后再决定。在设置可再次查看并撤回；撤回停止上述服务并返回告知页，不删除设置和记录。数据管理可备份、恢复或删除记录。系统清除应用数据或卸载会删除本地数据，请先导出并验证备份。政策版本变化时再次征求同意。隐私请求请联系上述邮箱。
+
+八、创意工坊（功能开放后适用）
+您可以不登录就浏览、搜索和复制公开作品。打开工坊时，应用会通过 HTTPS 向开发者网站 ninaaa.cloud 请求工坊内容。网站会处理网络 IP 地址与请求信息（包括搜索条件）以返回结果和限制滥用。举报会提交作品编号、举报类别及请求编号，由授权管理员处理。
+
+登录、投稿和管理个人作品需要验证中国大陆手机号。点击获取验证码时，手机号会发送给开发者服务端。服务端调用阿里云号码认证服务的短信认证 API，向阿里巴巴云计算（北京）有限公司提供手机号和本次认证请求编号以发送短信，验证时另提交您输入的验证码。短信登录不调用号码认证客户端 SDK。若提供本机号码一键登录，您同意本隐私政策并进入工坊登录页时，应用会启动阿里云号码认证 SDK。阿里云与对应运营商通过移动网络处理 IP 地址、网络和设备信息以展示掩码号码。您在授权页同意运营商条款、用户协议和隐私政策并点击登录后，应用将短期认证令牌发送给开发者服务端，服务端向阿里云换取当前手机号，用于登录同一工坊账号。您可以取消并选择短信登录。服务说明见 https://help.aliyun.com/zh/pnvs/use-cases/sms-verify-for-individual-developers 。开发者服务端不在工坊账号库保存明文手机号或验证码，使用带服务端密钥的手机号摘要关联账号，手机号不会公开。工坊刷新凭证保存在设备安全存储中，用于下次打开时恢复登录，不纳入驾驶备份。退出或撤回隐私同意后清除本机凭证。
+
+投稿会提交游戏、车型、作品类别、标题、分享代码、作品说明、性能数据、授权确认及您选填的游戏玩家名和选传图片。图片由系统相册读取您选定的图片，应用在本地生成三档 WebP 图片并去除原始图片元数据。处理后的图片可能在最终提交前上传到服务端私有暂存区，用于绑定作品。工坊不会随投稿附带驾驶记录、游戏遥测或设置。请仅提交您有权发布的内容，避免在文字或图片中包含您或他人的私人信息。
+
+您与授权审核人员可查看待审作品。审核通过后，作品内容、图片、工坊作者名（含审核通过的昵称）、您选填的游戏玩家名与发布时间会公开显示。修改已公开作品会使其重新待审，撤回或下架会停止公开访问。已经被他人保存的副本可能仍在其设备上。
+
+手机号摘要、已提交作品和绑定图片用于维持账户与审核状态，按账户和作品存续期间保存。未绑定作品的上传图片在有效期 24 小时届满后定期清理，短信验证码挑战有效期为 5 分钟。举报信息用于核查与处理，办结后定期清理。您可在「我的作品」管理作品，撤回后可删除。您可在「设置 → 账号管理」注销工坊账户，注销需要近期短信验证和二次确认。注销会删除服务端工坊账户及关联作品、图片并撤销登录会话。依法或处理争议确需保留的信息，仅在所需范围和期间保留。您可通过本政策所列邮箱申请查询、更正、复制或删除个人信息，或咨询工坊审核与隐私问题。退出登录、撤回应用隐私同意或卸载不等同于注销工坊账户。
 
 使用说明
 本应用提供游戏内驾驶辅助。实验 UDP 字段及游戏地图对应关系仍待实测，暂停、回溯或断流可能影响赛事判断。攻略版权归原作者所有。本应用免费且无广告。
@@ -39,8 +52,8 @@ Android 可能为消息通知申请系统通知权限。安卓网络权限用于
 ---
 
 Horizon Link Privacy Notice
-Policy version: 2026-12-21.1
-Effective date: 2026-12-21
+Policy version: 2026-12-27.1
+Effective date: 2026-12-27
 Developer: 黄家欣
 Privacy / support contact: h3049928398@gmail.com
 
@@ -66,10 +79,23 @@ When you tap Send feedback, the app sends your description, platform, app versio
 On supported vivo/iQOO Android devices, after agreement the app initializes vivo Push SDK 4.1.7.0 by Vivo Mobile Communication Co., Ltd. to register for notifications and measure SDK API call success. The SDK processes app information (AppID, AppKey, package name, app version and SDK version), the app-specific device identifier (RegID), device type and system type/version. See https://dev.vivo.com.cn/documentCenter/doc/878 for the provider's policy. After registration, the app subscribes the device to the fixed all_users topic through the vivo SDK to deliver notifications to registered devices. The developer does not upload telemetry, settings or RegID to a developer server. Notification taps open the app homepage. System notification permission is requested after agreement; you can deny it, disable vivo notifications in Settings, or withdraw consent to turn off push and request registration deletion. iOS and unsupported devices do not initialize this SDK. Push registration/settings are excluded from driving backups.
 
 6. Permissions, export and retention
+Support is voluntary and grants no benefits. Codes are bundled locally. Only when you save a code does iOS request add-only Photos access or Android write to Pictures or your chosen location. This feature does not read your library or collect transaction data. WeChat Pay or Alipay handles scanning and payment under its own rules.
+
 Android may request notification permission for message notifications. Android internet/network access supports UDP, feedback and content/web access. The app does not request phone location, contacts, microphone, camera or broad storage permissions. No advertising SDK is included; vivo SDK processing is described above. Copying JSON writes the selected record to the system clipboard. File backup/restore uses the system document picker; the destination provider you choose may be a cloud drive. Backup files contain settings, driving times, vehicle details and recordings in plain text. Keep them private. Content caches, announcement read choices, web cookies and privacy consent are excluded. Imported backups never grant consent.
 
 7. Your choices
 Before agreement, no UDP listener, address scan, weekly or announcement request, feedback submission or WebView is started. You can decline, read this notice, or return later. Review this notice and withdraw in Settings; withdrawal stops these services and returns to the notice without deleting settings or recordings. Data management lets you back up, restore or delete recordings. Android app-data clearing/uninstall removes local data; export and verify a backup first. A changed policy version requires agreement again. Contact the address above for privacy requests.
+
+8. Workshop (when available)
+You can browse, search and copy public works without signing in. When you open Workshop, the app requests content over HTTPS from the developer's site, ninaaa.cloud. The site processes your network IP address and request information, including search criteria, to serve results and limit abuse. A report sends the work ID, report category and request ID for authorized administrators to review.
+
+Signing in, submitting and managing your works requires verification of a mainland China mobile number. When you request a code, the app sends your number to the developer's server. The server uses Alibaba Cloud's SMS verification API and sends your number and the verification request ID to Alibaba Cloud Computing (Beijing) Co., Ltd. to send the SMS. It also sends the code you enter for verification. SMS sign-in does not invoke a carrier SDK. When SIM sign-in is available, the Alibaba Cloud SDK starts when you open Workshop sign-in after accepting this privacy policy. Alibaba Cloud and your carrier process IP, network and device information over mobile data to display a masked number. After you accept the carrier terms, user agreement and privacy policy and tap sign in, the app sends a short-lived token to the developer’s server, which obtains your number from Alibaba Cloud for the same Workshop account. You may cancel and use SMS instead. See https://help.aliyun.com/zh/pnvs/use-cases/sms-verify-for-individual-developers . The developer's Workshop account database does not store plaintext mobile numbers or verification codes. It uses a keyed digest of your number to identify your account. Your number is never displayed publicly. The Workshop refresh credential is kept in device secure storage to restore sign-in and is excluded from driving backups. Signing out or withdrawing privacy consent clears it.
+
+Submissions include the game, car, work category, title, share code, description, performance information, confirmation of publication rights, and any optional player name or images you provide. The app reads only the files you select with the system picker, re-encodes the images and strips original metadata. Processed images may be uploaded to private server storage before final submission so they can be attached to the work. Workshop submissions do not include driving recordings, game telemetry or app settings. Please submit only material you have the right to publish and avoid including private information about yourself or others.
+
+Pending works are visible to you and authorized reviewers. Once approved, the work, images, Workshop author name (including an approved nickname), optional player name and publication time are public. Editing an approved work returns it to review. Withdrawal or removal stops public access. Copies others have already saved may remain on their devices.
+
+The keyed phone digest, submitted works and attached images are retained while the account and works exist to maintain the account and review status. Unattached uploads are regularly cleared after their 24-hour expiry, and SMS verification challenges expire after five minutes. Reports are processed and regularly cleared after resolution. You can manage works in My Works and delete them after withdrawal. In Settings, use Account Management to delete your Workshop account. This requires recent SMS verification and a second confirmation. Account deletion removes the server-side Workshop account, associated works and images and revokes sessions. Any information that must be kept by law or to resolve disputes is retained only as necessary. Contact the email above to access, correct, copy or delete personal information or ask about moderation and privacy. Signing out, withdrawing app privacy consent or uninstalling does not delete your Workshop account.
 
 Usage notice
 This app supports in-game driving and navigation. Experimental UDP fields and game map alignment still require real-game validation. Pause, rewind and interruptions may affect race detection. Third-party guide copyright remains with its authors. This app is free and has no advertising.
