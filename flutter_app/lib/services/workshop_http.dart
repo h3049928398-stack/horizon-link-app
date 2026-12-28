@@ -213,6 +213,7 @@ class HttpWorkshopApi extends ChangeNotifier implements WorkshopApi {
         method,
         uri,
         {
+          'X-Workshop-Code-Types': 'shareCode,gamertag',
           if (auth) 'Authorization': 'Bearer ${session!.access}',
           if (payload != null)
             'Content-Type': 'application/json; charset=utf-8',
@@ -398,7 +399,8 @@ class HttpWorkshopApi extends ChangeNotifier implements WorkshopApi {
   Work _work(_Json data, {required bool mine}) {
     final generation = _generation;
     final code = data['code'] as String;
-    if (Rules.code(code) != code) throw const FormatException();
+    final type = CodeType.values.byName(data['codeType'] as String? ?? 'shareCode');
+    if (type.normalize(code) != code) throw const FormatException();
     final images = <Preview>[];
     for (final image in data['images'] as List) {
       final uri = _object(image['url'], 'images');
@@ -422,6 +424,7 @@ class HttpWorkshopApi extends ChangeNotifier implements WorkshopApi {
       ordinal: data['ordinal'],
       name: data['name'],
       code: code,
+      codeType: type,
       authorized: false,
       description: data['description'],
       tuneType: data['kind'] == 'tune'
@@ -614,6 +617,12 @@ class HttpWorkshopApi extends ChangeNotifier implements WorkshopApi {
     if (!draft.valid) throw WorkshopError.invalid;
     final generation = _generation;
     if (!signedIn) throw WorkshopError.auth;
+    if (draft.codeType == CodeType.gamertag) {
+      final status = await _call('GET', '/status');
+      _check(generation);
+      if (status['available'] != true) throw WorkshopError.unavailable;
+      if (status['gamertagLookup'] != true) throw WorkshopError.gameIdUnavailable;
+    }
     final ids = [
       for (final photo in draft.images) await _upload(photo, generation),
     ];

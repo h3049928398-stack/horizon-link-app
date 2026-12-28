@@ -30,6 +30,8 @@ class _EditorState extends State<_Editor> {
   late String? performance =
       widget.previous?.draft.performance ??
       (widget.seed?.pi != null ? Rules.custom : null);
+  late CodeType codeType = widget.previous?.draft.codeType ?? CodeType.shareCode;
+  String alternateCode = '';
   late String gamertag = widget.previous?.draft.gamertag ?? '';
   late String name = widget.previous?.draft.name ?? widget.seed?.name ?? '',
       description = widget.previous?.draft.description ?? '',
@@ -110,7 +112,8 @@ class _EditorState extends State<_Editor> {
       kind: kind,
       ordinal: car!,
       name: name.trim(),
-      code: Rules.code(code)!,
+      code: codeType.normalize(code)!,
+      codeType: codeType,
       description: description.trim(),
       authorized: checked,
       gamertag: gamertag.trim().isEmpty ? null : gamertag.trim(),
@@ -231,13 +234,31 @@ class _EditorState extends State<_Editor> {
                     }),
                   ),
                   if (attempted && car == null) LText('请选择车辆', style: warning),
+                  const SizedBox(height: 16),
+                  SegmentedButton<CodeType>(
+                    segments: const [
+                      ButtonSegment(value: CodeType.shareCode, label: LText('分享代码')),
+                      ButtonSegment(value: CodeType.gamertag, label: LText('游戏 ID')),
+                    ],
+                    selected: {codeType},
+                    onSelectionChanged: (values) => change(() {
+                      codeType = values.single;
+                      final previousCode = code;
+                      code = alternateCode;
+                      alternateCode = previousCode;
+                    }),
+                  ),
                   field(
-                    '分享代码',
+                    codeType == CodeType.shareCode ? '分享代码' : 'Xbox 游戏玩家代号',
                     code,
                     (s) => code = s,
-                    number: true,
-                    check: (s) => Rules.code(s) == null ? '请输入九位分享代码' : null,
+                    number: codeType == CodeType.shareCode,
+                    limit: codeType == CodeType.gamertag ? Rules.playerName : null,
+                    check: (s) => codeType.normalize(s) != null ? null :
+                      codeType == CodeType.shareCode ? '请输入九位分享代码' : '请输入有效的游戏 ID',
                   ),
+                  if (codeType == CodeType.gamertag)
+                    const LText('审核通过后将公开游戏 ID，玩家可在游戏中搜索该创作者。'),
                   field(
                     '作品名称',
                     name,

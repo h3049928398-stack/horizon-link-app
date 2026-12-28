@@ -28,6 +28,7 @@ part 'workshop_details.dart';
 String _kind(Kind k) => k == Kind.tune ? '车辆调校' : '车辆涂装';
 String _error(Object? e) => switch (e) {
   WorkshopError.auth => '请重新登录',
+  WorkshopError.gameIdUnavailable => '服务暂未支持游戏 ID 投稿，请使用分享代码',
   WorkshopError.invalid => '请检查输入内容',
   WorkshopThrottle(:final seconds) => '操作频繁，请稍后重试 ($seconds s)',
   WorkshopError.forbidden => '无法操作',
@@ -349,7 +350,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
                               },
                               decoration: InputDecoration(
                                 counterText: '',
-                                labelText: context.tr('名称或分享代码'),
+                                labelText: context.tr('名称、分享代码或游戏 ID'),
                                 prefixIcon: IconButton(
                                   tooltip: context.tr('搜索'),
                                   icon: const Icon(Icons.search),
@@ -390,7 +391,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
                               child: _Summary(w, widget.mine),
                             ),
                             const Divider(height: 1),
-                            _Code(w.draft.code),
+                            _Code(w.draft),
                           ],
                         ),
                       );

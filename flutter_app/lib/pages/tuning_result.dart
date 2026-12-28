@@ -453,7 +453,7 @@ class _ResultState extends State<TuneResult> {
                       ),
                     ],
                   ),
-                  LText('投稿需要游戏生成的 9 位分享码，调校参数只保存在本地。', style: tip),
+                  LText('投稿可使用分享码或游戏 ID，调校参数只保存在本地。', style: tip),
                 ],
               ],
             ),

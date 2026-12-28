@@ -333,12 +333,17 @@ class _PerformanceBadge extends StatelessWidget {
 }
 
 class _Code extends StatelessWidget {
-  const _Code(this.code);
-  final String code;
+  const _Code(this.draft);
+  final Draft draft;
+  String get code => draft.code;
+  bool get byId => draft.codeType == CodeType.gamertag;
   @override
   Widget build(BuildContext context) => ListTile(
+    subtitle: byId ? const LText('游戏 ID') : null,
     title: Text(
-      [code.substring(0, 3), code.substring(3, 6), code.substring(6)].join(' '),
+      byId
+          ? code
+          : [code.substring(0, 3), code.substring(3, 6), code.substring(6)].join(' '),
       style: const TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w800,
@@ -346,12 +351,12 @@ class _Code extends StatelessWidget {
       ),
     ),
     trailing: IconButton(
-      tooltip: context.tr('复制分享代码'),
+      tooltip: context.tr(byId ? '复制游戏 ID' : '复制分享代码'),
       icon: const Icon(Icons.copy_rounded),
       onPressed: () async {
         try {
           await Clipboard.setData(ClipboardData(text: code));
-          if (context.mounted) _message(context, '分享代码已复制');
+          if (context.mounted) _message(context, byId ? '游戏 ID 已复制' : '分享代码已复制');
         } catch (_) {
           if (context.mounted) _message(context, '复制失败');
         }
@@ -411,7 +416,7 @@ class _DetailsState extends State<_Details> {
             for (final r in Reason.values)
               ListTile(
                 title: LText(switch (r) {
-                  Reason.invalid => '分享代码无效',
+                  Reason.invalid => widget.work.draft.codeType == CodeType.gamertag ? '游戏 ID 无效' : '分享代码无效',
                   Reason.rights => '侵权或未经授权',
                   Reason.inappropriate => '内容不当',
                 }),
@@ -497,7 +502,7 @@ class _DetailsState extends State<_Details> {
                 children: [
                   _Summary(w, widget.mine, details: true),
                   Divider(height: 1, color: context.appLine),
-                  _Code(d.code),
+                  _Code(d),
                 ],
               ),
               const SizedBox(height: 16),

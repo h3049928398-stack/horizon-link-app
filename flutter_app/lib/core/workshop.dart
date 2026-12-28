@@ -46,9 +46,20 @@ typedef PublicAuthor = ({String displayName, Set<AuthorBadge> badges});
 typedef NameRequest = ({String displayName, NameReview state});
 typedef AuthorProfile = ({PublicAuthor public, NameRequest? nameRequest});
 
+enum CodeType {
+  shareCode, gamertag;
+
+  String? normalize(String text) {
+    if (this == shareCode) return Rules.code(text);
+    final id = text.trim();
+    return Rules.validDisplayName(id) ? id : null;
+  }
+}
+
 enum Reason { invalid, rights, inappropriate }
 
 enum WorkshopError implements Exception {
+  gameIdUnavailable,
   auth,
   invalid,
   conflict,
@@ -151,6 +162,7 @@ class Draft {
     required this.ordinal,
     required this.name,
     required this.code,
+    this.codeType = CodeType.shareCode,
     required this.authorized,
     this.description = '',
     this.pi,
@@ -163,6 +175,7 @@ class Draft {
   final Kind kind;
   final int ordinal;
   final String name, code, description;
+  final CodeType codeType;
   final bool authorized;
   final TuneType? tuneType;
   final int? pi;
@@ -176,7 +189,7 @@ class Draft {
       Rules.plain(name, Rules.title) &&
       !name.contains('\n') &&
       Rules.plain(description, Rules.description) &&
-      Rules.code(code) == code &&
+      codeType.normalize(code) == code &&
       (gamertag == null ||
           (gamertag!.trim().isNotEmpty &&
               !gamertag!.contains('\n') &&
@@ -206,6 +219,7 @@ class Draft {
     'ordinal': ordinal,
     'name': name,
     'code': code,
+    if (codeType == CodeType.gamertag) 'codeType': codeType.name,
     'description': description,
     'authorized': authorized,
     'pi': pi,

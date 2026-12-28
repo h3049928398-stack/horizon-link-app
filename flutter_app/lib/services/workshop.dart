@@ -203,7 +203,9 @@ class WorkshopMock extends ChangeNotifier implements WorkshopApi {
           (query.performance == null || d.performance == query.performance) &&
           (query.ordinal == null || query.ordinal == d.ordinal) &&
           (d.name.toLowerCase().contains(needle) ||
-              d.code.contains(Rules.code(needle) ?? needle));
+              (d.codeType == CodeType.gamertag
+                  ? d.code.toLowerCase().contains(needle)
+                  : d.code.contains(Rules.code(needle) ?? needle)));
     }).toList();
     final start = cursor == null ? 0 : int.parse(cursor);
     const size = 20;
@@ -267,6 +269,8 @@ class WorkshopMock extends ChangeNotifier implements WorkshopApi {
           (w.visible || w.state == Review.pending) &&
           w.draft.game == draft.game &&
           w.draft.kind == draft.kind &&
+          draft.codeType == CodeType.shareCode &&
+          w.draft.codeType == draft.codeType &&
           w.draft.code == draft.code,
     )) {
       throw WorkshopError.conflict;

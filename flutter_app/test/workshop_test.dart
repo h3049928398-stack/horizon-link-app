@@ -45,6 +45,40 @@ void main() {
     expect(api.cursors.last, isNull);
     expect(find.text('Demo-01'), findsOneWidget);
   });
+  test('HTTP negotiates mixed legacy and game ID results', () async {
+    final api = HttpWorkshopApi.test((method, uri, headers, bytes, limit) async {
+      expect(headers['X-Workshop-Code-Types'], 'shareCode,gamertag');
+      final work = {
+        'game': 'fh6', 'kind': 'livery', 'ordinal': 247,
+        'name': 'Test', 'description': '', 'images': [],
+        'author': 'Author', 'state': 'approved', 'revision': 1,
+        'publishedAt': '2025-01-01T00:00:00Z',
+      };
+      return (200, utf8.encode(jsonEncode({
+        'items': [
+          {...work, 'id': '1', 'code': '012345678'},
+          {...work, 'id': '2', 'codeType': 'gamertag', 'code': 'Road Pilot#1'},
+        ],
+      })));
+    });
+    addTearDown(api.dispose);
+    final page = await api.list(const WorkQuery(game, Kind.livery));
+    expect(page.items.first.draft.codeType, CodeType.shareCode);
+    expect(page.items.last.draft.code, 'Road Pilot#1');
+  });
+
+  test('game ID and old share code payloads stay distinct', () {
+    expect(CodeType.gamertag.normalize('  Road Pilot#12 '), 'Road Pilot#12');
+    expect(CodeType.gamertag.normalize('https://example.org'), isNull);
+    expect(CodeType.gamertag.normalize('a' * 31), isNull);
+    Draft sample(CodeType type) => Draft(
+      game: game, kind: Kind.livery, ordinal: 247, name: 'Test',
+      code: '012345678', codeType: type, authorized: true,
+    );
+    expect(sample(CodeType.shareCode).fields([]), isNot(contains('codeType')));
+    expect(sample(CodeType.gamertag).fields([])['codeType'], 'gamertag');
+  });
+
   test('PI boundaries match each game', () {
     expect(Rules.maxPi(HorizonGame.fh6, 'S1'), 800);
     expect(Rules.maxPi(HorizonGame.fh5, 'S1'), 900);
@@ -813,10 +847,14 @@ void main() {
     expect(find.text('地平线玩家  Road Pilot'), findsOneWidget);
     await tap('修改作品');
     expect(find.text('Road Pilot'), findsOneWidget);
+    await tap('游戏 ID');
+    await t.enterText(find.byKey(const ValueKey('Xbox 游戏玩家代号')), ' A#1 ');
     await t.enterText(find.byKey(const ValueKey('作品名称')), '测试赛车二');
     await tap('我确认作品及图片为原创或已获授权');
     await tap('提交审核');
     await tap('测试赛车二');
+    expect(find.text('A#1'), findsWidgets);
+    expect(find.byTooltip('复制游戏 ID'), findsWidgets);
     await tap('撤回作品');
     await t.tap(find.widgetWithText(FilledButton, '撤回作品'));
     await t.pumpAndSettle();
