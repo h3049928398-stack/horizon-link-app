@@ -21,6 +21,30 @@ void main() {
     await Future.wait(HorizonGame.values.map(CarCatalog.load));
   });
   const game = HorizonGame.fh6;
+  testWidgets('public refresh rotates pages and changes the first work', (
+    t,
+  ) async {
+    final api = _BatchMock();
+    await t.pumpWidget(
+      MaterialApp(
+        home: WorkshopPage(game: game, api: api),
+      ),
+    );
+    await t.pumpAndSettle();
+    Future<void> refresh() async {
+      await t
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await t.pumpAndSettle();
+    }
+
+    await refresh();
+    expect(api.cursors, [null, 'second']);
+    expect(find.text('Second author'), findsOneWidget);
+    await refresh();
+    expect(api.cursors.last, isNull);
+    expect(find.text('Demo-01'), findsOneWidget);
+  });
   test('PI boundaries match each game', () {
     expect(Rules.maxPi(HorizonGame.fh6, 'S1'), 800);
     expect(Rules.maxPi(HorizonGame.fh5, 'S1'), 900);
@@ -798,4 +822,25 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('已撤回'), findsOneWidget);
   });
+}
+
+class _BatchMock extends WorkshopMock {
+  final cursors = <String?>[];
+  @override
+  Future<WorkPage> list(WorkQuery query, {String? cursor}) async {
+    cursors.add(cursor);
+    final w = (await super.list(query)).items.first;
+    final other = Work(
+      'other',
+      w.draft,
+      'Second author',
+      w.state,
+      w.revision,
+      publishedAt: w.publishedAt,
+    );
+    return (
+      items: cursor == null ? [w] : [other],
+      next: cursor == null ? 'second' : null,
+    );
+  }
 }

@@ -108,6 +108,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
   String query = '';
   final items = <Work>[];
   String? next, problem;
+  bool failedRefresh = false;
   bool ready = false, loading = false;
   int sequence = 0;
   @override
@@ -139,12 +140,15 @@ class _WorkshopPageState extends State<WorkshopPage> {
     super.dispose();
   }
 
-  Future<void> _load({bool more = false}) async {
+  Future<void> _load({bool more = false, bool refresh = false}) async {
+    final changeBatch = refresh && !widget.mine;
+    final cursor = more || changeBatch ? next : null;
+    final previous = changeBatch ? items.firstOrNull?.id : null;
     final ticket = ++sequence;
     setState(() {
       loading = true;
       problem = null;
-      if (!more) {
+      if (!more && !changeBatch) {
         items.clear();
         next = null;
       }
@@ -163,25 +167,36 @@ class _WorkshopPageState extends State<WorkshopPage> {
       }
       if (!mounted || ticket != sequence) return;
       ready = true;
-      final result = await service.list(
-        widget.mine
-            ? const WorkQuery.mine()
-            : WorkQuery(
-                game,
-                kind,
-                ordinal: car,
-                tuneType: tuneType,
-                performance: performance,
-                brand: brand?.brand,
-                search: query,
-              ),
-        cursor: more ? next : null,
-      );
+      final filters = widget.mine
+          ? const WorkQuery.mine()
+          : WorkQuery(
+              game,
+              kind,
+              ordinal: car,
+              tuneType: tuneType,
+              performance: performance,
+              brand: brand?.brand,
+              search: query,
+            );
+      var result = await service.list(filters, cursor: cursor);
       if (!mounted || ticket != sequence) return;
-      items.addAll(result.items.where((w) => widget.mine || w.visible));
+      if (changeBatch && cursor != null && result.items.isEmpty) {
+        result = await service.list(filters);
+      }
+      if (!mounted || ticket != sequence) return;
+      if (!more) items.clear();
+      final seen = items.map((w) => w.id).toSet();
+      items.addAll(
+        result.items.where((w) => (widget.mine || w.visible) && seen.add(w.id)),
+      );
+      if (changeBatch && items.length > 1) {
+        items.shuffle();
+        if (items.first.id == previous) items.add(items.removeAt(0));
+      }
       next = result.next;
     } catch (e) {
       if (mounted && ticket == sequence) {
+        failedRefresh = changeBatch;
         problem = _error(e);
         if (e == WorkshopError.unavailable || e == WorkshopError.auth) {
           ready = false;
@@ -249,7 +264,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
                       ),
               )
             : RefreshIndicator(
-                onRefresh: _load,
+                onRefresh: () => _load(refresh: true),
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
@@ -390,8 +405,10 @@ class _WorkshopPageState extends State<WorkshopPage> {
                                 children: [
                                   LText(problem!),
                                   TextButton(
-                                    onPressed: () =>
-                                        _load(more: items.isNotEmpty),
+                                    onPressed: () => _load(
+                                      more: items.isNotEmpty && !failedRefresh,
+                                      refresh: failedRefresh,
+                                    ),
                                     child: const LText('重试'),
                                   ),
                                 ],
