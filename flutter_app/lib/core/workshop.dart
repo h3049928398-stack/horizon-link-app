@@ -263,9 +263,11 @@ class WorkQuery {
     this.tuneType,
     this.performance,
     this.search = '',
+    this.limit = 20,
   }) : mine = false;
   const WorkQuery.mine()
     : mine = true,
+      limit = 20,
       game = null,
       kind = null,
       ordinal = null,
@@ -274,6 +276,7 @@ class WorkQuery {
       performance = null,
       search = '';
   final bool mine;
+  final int limit;
   final HorizonGame? game;
   final Kind? kind;
   final int? ordinal;

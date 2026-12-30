@@ -522,6 +522,7 @@ class HttpWorkshopApi extends ChangeNotifier implements WorkshopApi {
       query: {
         'cursor': ?cursor,
         if (!query.mine) ...{
+          'limit': query.limit.toString(),
           'game': query.game!.name,
           'kind': query.kind!.name,
           if (query.brand != null) 'brand': query.brand!,

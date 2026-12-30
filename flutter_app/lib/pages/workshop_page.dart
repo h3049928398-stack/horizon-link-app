@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:math' show Random;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -102,6 +103,8 @@ class WorkshopPage extends StatefulWidget {
   State<WorkshopPage> createState() => _WorkshopPageState();
 }
 
+typedef _Lead = ({String id, String author, int limit});
+
 class _WorkshopPageState extends State<WorkshopPage> {
   WorkshopApi? get api => widget.api;
   late HorizonGame game = widget.game;
@@ -119,6 +122,13 @@ class _WorkshopPageState extends State<WorkshopPage> {
   bool ready = false, loading = false;
   bool grid = true;
   int sequence = 0;
+
+  // Keep only the last public lead per service, even across route disposal.
+  static final _lastLead = Expando<_Lead>();
+  final _seeds = Random();
+  late final _entrySeed = _seeds.nextInt(1 << 31);
+  late final _entryLead = api == null ? null : _lastLead[api!];
+
   @override
   void initState() {
     super.initState();
@@ -154,9 +164,13 @@ class _WorkshopPageState extends State<WorkshopPage> {
   }
 
   // Start with a different author where possible, then take one per author.
-  void _mixAuthors(List<Work> batch, Work? previous) {
+  void _mixAuthors(
+    List<Work> batch,
+    _Lead? previous,
+    Random random,
+  ) {
     final groups = <String, List<Work>>{};
-    for (final work in batch..shuffle()) {
+    for (final work in batch..shuffle(random)) {
       (groups[work.author] ??= []).add(work);
     }
     final queues = groups.values.toList();
@@ -176,7 +190,15 @@ class _WorkshopPageState extends State<WorkshopPage> {
   Future<void> _load({bool more = false, bool refresh = false}) async {
     final changeBatch = refresh && !widget.mine;
     final cursor = more || changeBatch ? next : null;
-    final previous = changeBatch ? items.firstOrNull : null;
+    final unfiltered = query.isEmpty &&
+        car == null &&
+        brand == null &&
+        tuneType == null &&
+        performance == null;
+    final discover = !widget.mine && !more && (changeBatch || unfiltered);
+    final random = discover
+        ? Random(changeBatch ? _seeds.nextInt(1 << 31) : _entrySeed)
+        : null;
     final ticket = ++sequence;
     setState(() {
       loading = true;
@@ -200,6 +222,13 @@ class _WorkshopPageState extends State<WorkshopPage> {
       }
       if (!mounted || ticket != sequence) return;
       ready = true;
+      final previous = changeBatch ? _lastLead[service] : _entryLead;
+      // Vary page boundaries without changing the server's cursor format.
+      var limit = 20;
+      if (random != null) {
+        limit += random.nextInt(previous == null ? 21 : 20);
+        if (previous != null && limit >= previous.limit) limit++;
+      }
       final filters = widget.mine
           ? const WorkQuery.mine()
           : WorkQuery(
@@ -210,6 +239,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
               performance: performance,
               brand: brand?.brand,
               search: query,
+              limit: limit,
             );
       final batch = <Work>[];
       final seen = more ? items.map((w) => w.id).toSet() : <String>{};
@@ -235,8 +265,15 @@ class _WorkshopPageState extends State<WorkshopPage> {
       } while (visited.length < maxRefreshPages);
 
       if (!more) _clearItems();
-      if (changeBatch && batch.length > 1) {
-        _mixAuthors(batch, previous);
+      if (random != null && batch.length > 1) {
+        _mixAuthors(batch, previous, random);
+      }
+      if (!widget.mine && !more && batch.isNotEmpty) {
+        _lastLead[service] = (
+          id: batch.first.id,
+          author: batch.first.author,
+          limit: limit,
+        );
       }
       items.addAll(batch);
       next = visited.contains(page) ? null : page;

@@ -180,10 +180,14 @@ void main() {
       t.renderObject<RenderParagraph>(find.text('Workshop')).didExceedMaxLines,
       isFalse,
     );
-    final left = t.getRect(_card('Tune 1'));
-    final right = t.getRect(_card(_longTitle));
+    final cards = ['Tune 1', _longTitle, 'Tune 3']
+        .map((title) => t.getRect(_card(title)))
+        .toList()
+      ..sort((a, b) => a.top == b.top
+          ? a.left.compareTo(b.left)
+          : a.top.compareTo(b.top));
+    final [left, right, last] = cards;
     expect(right.top, left.top);
-    final last = t.getRect(_card('Tune 3'));
     expect(right.left - left.right, 12);
     expect(right.size, left.size);
     expect(last.size, left.size);
@@ -221,10 +225,14 @@ void main() {
     expect(cover.width, left.width);
     expect(cover.width / cover.height, closeTo(16 / 9, .001));
     expect(t.getTopLeft(find.text('Tune 1')).dy, greaterThan(cover.bottom));
-    expect(
-      t.getTopLeft(find.text('Pilot 1')).dy,
-      t.getTopLeft(find.text(_longAuthor)).dy,
-    );
+    final authorOffsets = [
+      for (final (title, author) in [
+        ('Tune 1', 'Pilot 1'),
+        (_longTitle, _longAuthor),
+      ])
+        t.getTopLeft(find.text(author)).dy - t.getRect(_card(title)).top,
+    ];
+    expect(authorOffsets.first, closeTo(authorOffsets.last, .001));
     expect(find.text('Notes 1'), findsNothing);
     expect(find.bySemanticsLabel(RegExp(_longAuthor)), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Toyota 2000GT')), findsWidgets);
@@ -285,7 +293,7 @@ void main() {
     );
     await t.pump();
     await t.pump();
-    expect(requests, ['thumb', 'legacy']);
+    expect(requests, unorderedEquals(['thumb', 'legacy']));
     expect(find.byType(CircularProgressIndicator), findsNWidgets(2));
 
     void expectBelowBadges(Finder indicator) {
@@ -331,10 +339,10 @@ void main() {
     expect(t.getSize(_card(_longTitle)), card.size);
     expect(find.bySemanticsLabel(RegExp('图片加载失败')), findsNWidgets(2));
     expectBelowBadges(find.byIcon(Icons.broken_image_outlined));
-    expect(requests, ['thumb', 'legacy']);
+    expect(requests, unorderedEquals(['thumb', 'legacy']));
     await t.tap(photos);
     await t.pumpAndSettle();
-    expect(requests, ['thumb', 'legacy', 'preview', 'second preview']);
+    expect(requests.skip(2), ['preview', 'second preview']);
     expect(t.widgetList<Image>(photos).map((w) => w.fit), [
       BoxFit.contain,
       BoxFit.contain,
@@ -457,6 +465,8 @@ void main() {
   testWidgets('gallery separates copy from details for share codes and IDs', (
     t,
   ) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
     final api = _GalleryMock();
     addTearDown(api.dispose);
     final messenger = t.binding.defaultBinaryMessenger;
@@ -540,6 +550,27 @@ void main() {
     expect(find.text('加载更多'), findsNothing);
   });
 
+  testWidgets('reopening the workshop fetches a different lead', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final api = _BatchMock(const [
+      ['Author A', 'Author B', 'Author C', 'Author D'],
+    ]);
+    addTearDown(api.dispose);
+    String? previous;
+    for (var i = 0; i < 3; i++) {
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
+      await t.pumpAndSettle();
+      expect(authors(t), unorderedEquals(api.pages.single));
+      expect(authors(t).first, isNot(previous));
+      previous = authors(t).first;
+    }
+    expect(api.cursors, [null, null, null]);
+    expect(api.limits[1], isNot(api.limits.first));
+    expect(api.limits.last, isNot(api.limits[1]));
+  });
+
   testWidgets('public refresh changes the first author on a single page', (
     t,
   ) async {
@@ -549,9 +580,21 @@ void main() {
     addTearDown(api.dispose);
     await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
     await t.pumpAndSettle();
-    expect(authors(t), ['Author A', 'Author B']);
+    final initial = authors(t);
+    expect(initial, unorderedEquals(['Author A', 'Author B']));
     await refresh(t);
-    expect(authors(t), ['Author B', 'Author A']);
+    expect(authors(t), initial.reversed.toList());
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
+    await t.pumpAndSettle();
+    expect(authors(t), initial);
+    await refresh(t);
+    expect(authors(t), initial.reversed.toList());
+    expect(api.cursors, [null, null, null, null]);
+    expect(api.limits, everyElement(inInclusiveRange(20, 40)));
+    for (var i = 1; i < api.limits.length; i++) {
+      expect(api.limits[i], isNot(api.limits[i - 1]));
+    }
   });
 
   testWidgets('public refresh cycles through multi-post author pages', (
@@ -592,6 +635,7 @@ void main() {
 
   test('HTTP negotiates mixed legacy and game ID results', () async {
     final api = HttpWorkshopApi.test((method, uri, headers, bytes, limit) async {
+      expect(uri.queryParameters['limit'], '37');
       expect(headers['X-Workshop-Code-Types'], 'shareCode,gamertag');
       final work = {
         'game': 'fh6', 'kind': 'livery', 'ordinal': 247,
@@ -607,7 +651,7 @@ void main() {
       })));
     });
     addTearDown(api.dispose);
-    final page = await api.list(const WorkQuery(game, Kind.livery));
+    final page = await api.list(const WorkQuery(game, Kind.livery, limit: 37));
     expect(page.items.first.draft.codeType, CodeType.shareCode);
     expect(page.items.last.draft.code, 'Road Pilot#1');
   });
@@ -1510,12 +1554,14 @@ class _BatchMock extends WorkshopMock {
 
   final List<List<String>> pages;
   final cursors = <String?>[];
+  final limits = <int>[];
 
   @override
   Future<WorkPage> list(WorkQuery query, {String? cursor}) async {
     const keys = [null, 'second', 'third', 'fourth'];
     final page = keys.indexOf(cursor);
     cursors.add(cursor);
+    limits.add(query.limit);
     final w = (await super.list(query)).items.first;
     return (
       items: [

@@ -208,7 +208,7 @@ class WorkshopMock extends ChangeNotifier implements WorkshopApi {
                   : d.code.contains(Rules.code(needle) ?? needle)));
     }).toList();
     final start = cursor == null ? 0 : int.parse(cursor);
-    const size = 20;
+    final size = query.limit;
     return (
       items: rows.skip(start).take(size).map(_project).toList(),
       next: start + size < rows.length ? (start + size).toString() : null,

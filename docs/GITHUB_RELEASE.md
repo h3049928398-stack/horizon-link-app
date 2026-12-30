@@ -1,5 +1,11 @@
 # GitHub 版本发布
 
+## v1.0.3 Android（2026-12-30）
+
+[正式版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v1.0.3) · [更新说明](releases/v1.0.3-android.md)。Android 1.0.3+55，原备案签名，三 ABI，包名 `com.horizonlink.horizon_link`。本地发行提交 `1cdd333`，公开 App-only `e685503` 基于 `v1.0.2` 的 `1f83cf0`。新增创意工坊本机收藏与设置页「我的收藏」，保留工坊双列/单列和刷新，以及底栏主题色修正。Android full 596 项 Flutter 测试、分析与配套工具检查通过，分析保留 6 条既有风格提示，见 `artifacts/verification/20261230-131216-483815-32172/summary.json`。
+
+独立版 90,369,781 字节，SHA-256 `4e49e038fe9bc4a197c8047142ae03a681e845672f5bf9b31d44512e80963f5c`。GitHub、[Gitee](https://gitee.com/Nina6/horizon-link-app/releases/tag/v1.0.3) 和 [AtomGit](https://gitcode.com/nian6666/horizon-link-app/releases/v1.0.3) 均公开两个附件；AtomGit 仅作二进制镜像，标签基于其 `main`，源码标签以 GitHub 为准。Nina 网站、COS 清单与中英文公告 revision 16 已更新，匿名下载、校验及页面回读通过。vivo 包同签名、无应用内安装更新权限，仅本机交付。用户已实测独立 Debug 收藏测试包；正式签名包升级、通知、短信/一键取号和真实游戏未在本轮验收。
+
 ## v0.8 Android（2026-12-16）
 
 [正式版](https://github.com/h3049928398-stack/horizon-link-app/releases/tag/v0.8) · [更新说明](releases/v0.8-android.md)。Android 0.8.0+39，原备案签名，三 ABI，最低 API 24、目标 API 36。公开 App-only 标签对应 `2a4aeaf`。APK 共 81,992,996 字节，SHA-256 为 `c2cc9053dc37c94da58f83189565e162fc0d4784d698029f2cb11e87e001ef8d`。
