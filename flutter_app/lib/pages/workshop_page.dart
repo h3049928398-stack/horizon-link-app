@@ -8,6 +8,7 @@ import 'privacy_page.dart';
 
 import 'package:flutter/services.dart';
 
+import '../app_controller.dart';
 import '../core/car_catalog.dart';
 import '../core/car_model_years.dart';
 import '../core/brand_emblem.dart';
@@ -24,6 +25,8 @@ part 'workshop_editor.dart';
 part 'workshop_profile.dart';
 part 'workshop_filter.dart';
 part 'workshop_details.dart';
+part 'workshop_grid.dart';
+part 'workshop_favorites.dart';
 
 String _kind(Kind k) => k == Kind.tune ? '车辆调校' : '车辆涂装';
 String _error(Object? e) => switch (e) {
@@ -88,10 +91,12 @@ class WorkshopPage extends StatefulWidget {
     super.key,
     required this.game,
     this.api,
+    this.app,
     this.mine = false,
   });
   final HorizonGame game;
   final WorkshopApi? api;
+  final AppController? app;
   final bool mine;
   @override
   State<WorkshopPage> createState() => _WorkshopPageState();
@@ -108,15 +113,22 @@ class _WorkshopPageState extends State<WorkshopPage> {
   final search = TextEditingController();
   String query = '';
   final items = <Work>[];
+  _Thumbnails? _thumbnails;
   String? next, problem;
   bool failedRefresh = false;
   bool ready = false, loading = false;
+  bool grid = true;
   int sequence = 0;
   @override
   void initState() {
     super.initState();
     api?.addListener(_serviceChanged);
     _load();
+  }
+
+  void _clearItems() {
+    items.clear();
+    _thumbnails = widget.mine ? null : Map.identity();
   }
 
   void _serviceChanged() {
@@ -126,7 +138,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
         ready = false;
         loading = false;
         problem = _error(WorkshopError.auth);
-        items.clear();
+        _clearItems();
         next = null;
       });
     } else {
@@ -141,16 +153,36 @@ class _WorkshopPageState extends State<WorkshopPage> {
     super.dispose();
   }
 
+  // Start with a different author where possible, then take one per author.
+  void _mixAuthors(List<Work> batch, Work? previous) {
+    final groups = <String, List<Work>>{};
+    for (final work in batch..shuffle()) {
+      (groups[work.author] ??= []).add(work);
+    }
+    final queues = groups.values.toList();
+    if (queues.length > 1 && queues.first.first.author == previous?.author) {
+      queues.add(queues.removeAt(0));
+    }
+    batch.clear();
+    while (queues.isNotEmpty) {
+      for (final queue in queues) {
+        batch.add(queue.removeLast());
+      }
+      queues.removeWhere((queue) => queue.isEmpty);
+    }
+    if (batch.first.id == previous?.id) batch.add(batch.removeAt(0));
+  }
+
   Future<void> _load({bool more = false, bool refresh = false}) async {
     final changeBatch = refresh && !widget.mine;
     final cursor = more || changeBatch ? next : null;
-    final previous = changeBatch ? items.firstOrNull?.id : null;
+    final previous = changeBatch ? items.firstOrNull : null;
     final ticket = ++sequence;
     setState(() {
       loading = true;
       problem = null;
       if (!more && !changeBatch) {
-        items.clear();
+        _clearItems();
         next = null;
       }
     });
@@ -160,7 +192,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
         if (mounted && ticket == sequence) {
           setState(() {
             ready = false;
-            items.clear();
+            _clearItems();
             next = null;
           });
         }
@@ -179,29 +211,42 @@ class _WorkshopPageState extends State<WorkshopPage> {
               brand: brand?.brand,
               search: query,
             );
-      var result = await service.list(filters, cursor: cursor);
-      if (!mounted || ticket != sequence) return;
-      if (changeBatch && cursor != null && result.items.isEmpty) {
-        result = await service.list(filters);
+      final batch = <Work>[];
+      final seen = more ? items.map((w) => w.id).toSet() : <String>{};
+      final visited = <String?>{};
+      var page = cursor;
+      // Bound the extra reads when a prolific author fills consecutive pages.
+      const maxRefreshPages = 4;
+      do {
+        visited.add(page);
+        final result = await service.list(filters, cursor: page);
+        if (!mounted || ticket != sequence) return;
+        batch.addAll(
+          result.items.where(
+            (w) => (widget.mine || w.visible) && seen.add(w.id),
+          ),
+        );
+        page = result.next;
+        if (!changeBatch ||
+            batch.any((w) => w.author != previous?.author) ||
+            visited.contains(page)) {
+          break;
+        }
+      } while (visited.length < maxRefreshPages);
+
+      if (!more) _clearItems();
+      if (changeBatch && batch.length > 1) {
+        _mixAuthors(batch, previous);
       }
-      if (!mounted || ticket != sequence) return;
-      if (!more) items.clear();
-      final seen = items.map((w) => w.id).toSet();
-      items.addAll(
-        result.items.where((w) => (widget.mine || w.visible) && seen.add(w.id)),
-      );
-      if (changeBatch && items.length > 1) {
-        items.shuffle();
-        if (items.first.id == previous) items.add(items.removeAt(0));
-      }
-      next = result.next;
+      items.addAll(batch);
+      next = visited.contains(page) ? null : page;
     } catch (e) {
       if (mounted && ticket == sequence) {
         failedRefresh = changeBatch;
         problem = _error(e);
         if (e == WorkshopError.unavailable || e == WorkshopError.auth) {
           ready = false;
-          items.clear();
+          _clearItems();
           next = null;
         }
       }
@@ -226,19 +271,39 @@ class _WorkshopPageState extends State<WorkshopPage> {
     if (mounted) _load();
   }
 
+  Future<void> _openWork(Work work) async {
+    await _open<void>(
+      context,
+      _Details(api!, work, widget.mine, app: widget.app),
+    );
+    if (mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = api;
+    final gallery = grid && !widget.mine;
+    final rows = gallery ? (items.length + 1) ~/ 2 : items.length;
     return Scaffold(
       appBar: AppBar(
-        title: LText(widget.mine ? '我的作品' : '创意工坊'),
+        title: widget.mine
+            ? const LText('我的作品')
+            : const FittedBox(fit: BoxFit.scaleDown, child: LText('创意工坊')),
         actions: [
-          if (ready && !widget.mine)
+          if (ready && !widget.mine) ...[
+            IconButton(
+              tooltip: context.tr(grid ? '切换至单列' : '切换至双列'),
+              icon: Icon(
+                grid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+              ),
+              onPressed: () => setState(() => grid = !grid),
+            ),
             IconButton(
               tooltip: context.tr('我的作品'),
               icon: const Icon(Icons.folder_open_outlined),
               onPressed: () => _personal(false),
             ),
+          ],
         ],
       ),
       body: SafeArea(
@@ -274,7 +339,7 @@ class _WorkshopPageState extends State<WorkshopPage> {
                     appGutter,
                     32,
                   ),
-                  itemCount: items.length + 2,
+                  itemCount: rows + 2,
                   itemBuilder: (context, index) {
                     if (index == 0) {
                       return Column(
@@ -374,20 +439,33 @@ class _WorkshopPageState extends State<WorkshopPage> {
                         ],
                       );
                     }
-                    if (index <= items.length) {
+                    if (index <= rows && gallery) {
+                      final first = (index - 1) * 2;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _WorkshopTile(items[first], _openWork),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: first + 1 < items.length
+                                  ? _WorkshopTile(items[first + 1], _openWork)
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    if (index <= rows) {
                       final w = items[index - 1];
                       return Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: AppGroup(
                           children: [
                             InkWell(
-                              onTap: () async {
-                                await _open<void>(
-                                  context,
-                                  _Details(service!, w, widget.mine),
-                                );
-                                if (mounted) _load();
-                              },
+                              onTap: () => _openWork(w),
                               child: _Summary(w, widget.mine),
                             ),
                             const Divider(height: 1),

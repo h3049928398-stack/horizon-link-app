@@ -10,6 +10,7 @@ import 'package:horizon_link/core/telemetry.dart';
 import 'package:horizon_link/l10n.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/widgets/dash_canvas.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/widgets/overtake_glow.dart';
 
 const newStyles = [
@@ -133,7 +134,7 @@ void main() {
           expect(find.bySemanticsLabel(RegExp('.*(mph).*R.*')), findsWidgets);
           await tester.tap(find.byTooltip(localize('退出仪表', language)));
           await tester.pumpAndSettle();
-          expect(find.byType(NavigationBar), findsOneWidget);
+          expect(find.byType(FloatingTabBar), findsOneWidget);
         }
         semantics.dispose();
       },

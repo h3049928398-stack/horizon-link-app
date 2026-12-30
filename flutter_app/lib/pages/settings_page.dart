@@ -63,7 +63,7 @@ class SettingsPage extends StatelessWidget {
       30 + LiquidGlass.bottomClearanceOf(context),
     ),
     children: [
-      WorkshopProfile(api: app.workshop, game: app.game),
+      WorkshopProfile(api: app.workshop, game: app.game, app: app),
       const SectionLabel('游戏连接'),
       AppGroup(
         children: [

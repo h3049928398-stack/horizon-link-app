@@ -41,9 +41,18 @@ phone 为中国大陆 11 位数字字符串，匹配 `^1[3-9][0-9]{9}$`，不含
 - 1.0.2 起 API 请求携带 X-Workshop-Code-Types: shareCode,gamertag。GET /status 增加 gamertagLookup:bool?，仅 true 开放 ID 投稿。未声明能力时，公开和个人列表在分页前过滤 ID 作品，详情与修改等按不可见处理（404），拒绝 ID 投稿。缓存加 Vary: X-Workshop-Code-Types，游标绑定能力。新客户端遇到旧服务仍可投分享码。
 - codeType 为 shareCode（省略时默认，分享码写入省略此键）或 gamertag（必须显式传入并回显）。每次完整 PUT 按本次类型覆盖。gamertag 模式的 code 是公开 Xbox 游戏玩家代号，去首尾空白后 1–30 个扩展字素簇，单行纯文本，禁止控制字符、HTML、链接；保留大小写、内部空格及 # 后缀，搜索不区分大小写按子串匹配，复制原文。独立可选字段 gamertag 仍为作者说明。举报 invalid 按当前类型解释。切换方式或修改 ID 均重新审核。
 - shareCode 模式的 code 传输和复制均为 9 个 ASCII 数字组成的字符串，保留前导零，输入去空白及 ASCII 短横线。name 去首尾空白后 1–30 字，单行。description 去首尾空白后 0–300 字，未填传空串。按 Unicode 扩展字素簇计数，纯文本，不接受 HTML、链接、富文本或控制字符，说明允许换行。服务端独立校验并审核，不依赖客户端正则；展示按文本转义。
-- Work 包含 Draft 的 game、kind、ordinal、name、codeType、code、description、gamertag、tuneType、performance、pi，另有 {id,author,recommended:bool,images:Image[],state,revision:int,publishedAt:时间?,reason:string?}。不回传授权声明或 imageIds。recommended 为后台按作品设置的「作品推荐」标志，缺省 false，不接受投稿端写入。仅 approved 时在列表与详情作者名前显示，修改复审或退出公开状态时清除。Image 为 {id,url,thumbUrl?,hdUrl?}，url 为详情图，thumbUrl 列表图，hdUrl 点击查看。旧图缺少分档链接时复用 url，顺序同提交。reason 为仅本人可见的审核或下架原因。revision 从 1 开始，每次状态或内容变更递增。仅 approved 有 publishedAt，其余为 null。
-- 公开列表首次按发布时间展示。下拉刷新保留筛选，取下一页并随机排列，到末页后从首页循环。有多件时避免连续同一首条。加载更多按游标追加去重，我的作品保持更新时间排序。
+- Work 包含 Draft 的 game、kind、ordinal、name、codeType、code、description、gamertag、tuneType、performance、pi，另有 {id,author,recommended:bool,images:Image[],state,revision:int,publishedAt:时间?,reason:string?}。不回传授权声明或 imageIds。recommended 为后台按作品设置的「作品推荐」标志，缺省 false，不接受投稿端写入。仅 approved 时在双列封面标记，在单列和详情的作者名前显示，修改复审或退出公开状态时清除。Image 为 {id,url,thumbUrl?,hdUrl?}，url 为详情图，thumbUrl 列表图，hdUrl 点击查看。旧图缺少分档链接时复用 url，顺序同提交。reason 为仅本人可见的审核或下架原因。revision 从 1 开始，每次状态或内容变更递增。仅 approved 有 publishedAt，其余为 null。
 - Page 为 {items:Work[],next:string?}。cursor:string? 首次省略，后续传 next，null 表示结束。limit:int? 默认 20，范围 1–50。公开按 publishedAt、id 降序，本人按最近更新、id 降序。游标绑定筛选、排序与身份，切条件从头加载。条件取交集，brand 使用对应游戏车型目录的原始 brand 值，展示时按语言本地化。search 最多 60 字，去首尾空白，名称或游戏 ID 不区分大小写包含，分享码按数字包含，完整代码可带分隔符。无结果返回空数组。客户端忽略过期请求结果，公开列表及详情二次检查状态和发布时间。
+
+### 作品浏览
+
+- 在公开调校或涂装详情点星标收藏，再点取消。「设置 → 我的收藏」按收藏时间从新到旧混排两款游戏的作品，沿用双列卡片。游客也可操作，同一设备上的账号共用，不随账号同步。仅将作品 ID 写入本机设置，随版本 2 备份导出和恢复，旧备份缺少该字段时收藏为空。
+- 进入非空收藏页或刷新时先检查工坊开放状态，开放后按需查询公开详情，网络失败保留收藏并可重试，已不可用的作品可手动移除。收藏不保留作品正文、图片或分享代码的副本。
+
+- 首次进入按发布时间展示。下拉刷新保留筛选，从下一页换批，到末页后从首页循环。若新一页仍只有上一批首帖的作者，继续查找其他作者，单次最多读取四页。合并时按作品去重，优先让其他作者排在首位，按作者交错展示。仅有一位作者且作品不止一件时也会更换首帖。加载更多按游标追加，「我的作品」仍按更新时间排序。
+- 每次进入公开工坊，调校和涂装默认每行两件。点标题栏「我的作品」旁的布局按钮可切换单列与双列。切换只改变当前页面的排版，保留搜索、筛选、作品顺序和分页游标。「我的作品」沿用单列管理。
+- 双列卡片等宽等高，按从左到右、从上到下排列。末行仅一件时保持半宽，加载更多先补齐右侧。首张缩略图居中裁切为 16∶9，无图、加载中和加载失败时保留相同空间。标题预留两行，车型和工坊作者各一行，超长省略。
+- 点卡片查看完整内容和未裁切图片。右下角的复制按钮单独复制该作品的分享代码或游戏 ID，不打开详情。
 
 ### 工坊显示名与账号标签
 

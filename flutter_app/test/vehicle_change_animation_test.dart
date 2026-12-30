@@ -599,12 +599,12 @@ void main() {
     frame(200);
     await tester.pump();
     expect(find.byKey(overlay), findsOneWidget);
-    await tester.tap(find.text('数据').last);
+    await tester.tap(find.byTooltip('数据').last);
     await tester.pumpAndSettle();
     frame(300);
     await tester.pump();
     expect(find.byKey(overlay), findsNothing);
-    await tester.tap(find.text('仪表盘').last);
+    await tester.tap(find.byTooltip('仪表盘').last);
     await tester.pumpAndSettle();
     expect(find.byKey(overlay), findsNothing);
     frame(400);

@@ -364,6 +364,13 @@ const _english = <String, String>{
   '待审核': 'Pending',
   '性能指数 PI（选填）': 'Performance index (optional)',
   '我的作品': 'My works',
+  '我的收藏': 'My favorites',
+  '收藏作品': 'Add to favorites',
+  '取消收藏': 'Remove from favorites',
+  '移除收藏': 'Remove favorite',
+  '暂无收藏': 'No favorites yet',
+  '切换至单列': 'Switch to list view',
+  '切换至双列': 'Switch to grid view',
   '我确认作品及图片为原创或已获授权':
       'I created the work and images or have permission to use them.',
   '请先阅读并同意用户协议和隐私政策':

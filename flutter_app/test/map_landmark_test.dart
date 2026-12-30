@@ -48,7 +48,7 @@ void main() {
         child: HorizonApp(controller: app),
       ),
     );
-    await tester.tap(find.widgetWithText(NavigationDestination, '地图'));
+    await tester.tap(find.byTooltip('地图'));
     await tester.pumpAndSettle();
 
     Rect pinArea() => Rect.fromCenter(

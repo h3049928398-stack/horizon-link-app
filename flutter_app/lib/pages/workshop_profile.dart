@@ -1,7 +1,13 @@
 part of 'workshop_page.dart';
 
 class WorkshopProfile extends StatefulWidget {
-  const WorkshopProfile({super.key, required this.api, required this.game});
+  const WorkshopProfile({
+    super.key,
+    required this.api,
+    required this.game,
+    this.app,
+  });
+  final AppController? app;
   final WorkshopApi? api;
   final HorizonGame game;
 
@@ -230,6 +236,16 @@ class _WorkshopProfileState extends State<WorkshopProfile>
                 context,
                 WorkshopPage(game: widget.game, api: service, mine: true),
               ),
+            ),
+          ],
+          if (widget.app case final app?) ...[
+            if (!signed) const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              leading: const Icon(Icons.star_outline_rounded),
+              title: const LText('我的收藏'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () =>
+                  _open<void>(context, _WorkshopFavorites(app, service)),
             ),
           ],
         ],

@@ -17,6 +17,7 @@ import 'package:horizon_link/core/road_graph.dart';
 import 'package:horizon_link/core/telemetry.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/pages/replay_page.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 Uint8List mexicoPacket(int timestamp) {
   // Explicit wire offsets keep this fixture independent of the protocol table.
@@ -168,8 +169,8 @@ void main() {
     await tester.pumpWidget(HorizonApp(controller: app));
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('地图'),
+        of: find.byType(FloatingTabBar),
+        matching: find.byTooltip('地图'),
       ),
     );
     await tester.pumpAndSettle();
@@ -325,8 +326,8 @@ void main() {
     Future<void> tab(String name) async {
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(name),
+          of: find.byType(FloatingTabBar),
+          matching: find.byTooltip(name),
         ),
       );
       await tester.pumpAndSettle();

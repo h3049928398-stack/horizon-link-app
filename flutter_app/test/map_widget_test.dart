@@ -409,7 +409,7 @@ void main() {
     await tester.pumpWidget(HorizonApp(controller: app));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'initial app');
-    await tester.tap(find.text('地图').last);
+    await tester.tap(find.byTooltip('地图').last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'map overview');
     final sceneFinder = find.byWidgetPredicate(

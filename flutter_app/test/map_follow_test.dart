@@ -6,6 +6,7 @@ import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/core/navigation.dart';
 import 'package:horizon_link/core/road_graph.dart';
 import 'package:horizon_link/main.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/widgets/map_viewport_geometry.dart';
 
 class ConnectedController extends AppController {
@@ -89,8 +90,8 @@ class MapHarness {
 
   Future<void> tab(int index) async {
     tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .onDestinationSelected!(index);
+        .widget<FloatingTabBar>(find.byType(FloatingTabBar))
+        .onDestinationSelected(index);
     await tester.pumpAndSettle();
   }
 

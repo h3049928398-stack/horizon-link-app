@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/privacy_bootstrap.dart';
 import 'package:horizon_link/services/privacy_consent.dart';
 import 'package:horizon_link/services/vivo_push.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 import 'dart:async';
 
@@ -174,11 +175,11 @@ void main() {
       expect(calls, [true]);
       expect(methods.take(2), ['initializePermission', 'setConsent']);
       tester
-          .widget<NavigationBar>(find.byType(NavigationBar))
-          .onDestinationSelected!(1);
+          .widget<FloatingTabBar>(find.byType(FloatingTabBar))
+          .onDestinationSelected(1);
       await tester.pumpAndSettle();
       unawaited(
-        Navigator.of(tester.element(find.byType(NavigationBar))).push(
+        Navigator.of(tester.element(find.byType(FloatingTabBar))).push(
           MaterialPageRoute<void>(
             builder: (_) => const Scaffold(body: Text('covered route')),
           ),
@@ -197,7 +198,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('covered route'), findsNothing);
       expect(
-        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        tester.widget<FloatingTabBar>(find.byType(FloatingTabBar)).selectedIndex,
         0,
       );
       await consent.revoke();

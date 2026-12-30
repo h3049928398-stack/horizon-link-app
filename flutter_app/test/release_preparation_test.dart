@@ -14,6 +14,7 @@ import 'package:horizon_link/pages/release_about_page.dart';
 import 'package:horizon_link/privacy_bootstrap.dart';
 import 'package:horizon_link/services/privacy_consent.dart';
 import 'package:horizon_link/services/release_info.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 class QuietController extends AppController {
   QuietController({super.persist = false, super.readData, super.writeData})
@@ -168,11 +169,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(created, 1);
       expect(app!.connects, 1);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(FloatingTabBar), findsOneWidget);
       await consent.revoke();
       await tester.pumpAndSettle();
       expect(app!.closed, true);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(FloatingTabBar), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       consent.dispose();

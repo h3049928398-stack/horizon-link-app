@@ -183,7 +183,9 @@ void main() {
         app.updateSettings((s) => s.language = language);
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(language == 'zh' ? '设置' : 'Settings').last);
+        await tester.tap(
+          find.byTooltip(language == 'zh' ? '设置' : 'Settings').last,
+        );
         await tester.pumpAndSettle();
         final toggle = find.byKey(const ValueKey('auto-race-recording'));
         await tester.scrollUntilVisible(toggle, 250);

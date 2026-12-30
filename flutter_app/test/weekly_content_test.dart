@@ -13,6 +13,7 @@ import 'package:horizon_link/core/weekly_content.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/services/weekly_content_service.dart';
 import 'package:horizon_link/services/weekly_platform_io.dart' as platform;
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 class _LocalHttpOverrides extends HttpOverrides {}
 
@@ -171,7 +172,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fh6.content?.revision, 9);
     expect(app.weekly.content?.revision, 1);
-    await tester.tap(find.text('攻略'));
+    await tester.tap(find.byTooltip('攻略'));
     await tester.pumpAndSettle();
     expect(find.text('墨西哥测试周期'), findsOneWidget);
     final locate = find.byKey(const ValueKey('weekly-locate-location'));
@@ -265,7 +266,7 @@ void main() {
       expect(service.current, isNull);
       expect(service.mapPlaces, isEmpty);
       expect(find.text('新版位置'), findsNothing);
-      await tester.tap(find.byType(NavigationDestination).at(3));
+      await tester.tap(find.byType(FloatingTabButton).at(3));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('上期内容'), 150);
       await tester.pumpAndSettle();
@@ -515,11 +516,11 @@ void main() {
           final settings = jsonEncode(app.settings.toJson());
           await tester.pumpWidget(HorizonApp(controller: app));
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(NavigationDestination).at(1));
+          await tester.tap(find.byType(FloatingTabButton).at(1));
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), 'no-match');
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(NavigationDestination).at(3));
+          await tester.tap(find.byType(FloatingTabButton).at(3));
           await tester.pumpAndSettle();
           final pending = find.byKey(const ValueKey('weekly-locate-pending'));
           await tester.scrollUntilVisible(pending, 150);
@@ -555,7 +556,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             tester
-                .widget<NavigationBar>(find.byType(NavigationBar))
+                .widget<FloatingTabBar>(find.byType(FloatingTabBar))
                 .selectedIndex,
             1,
           );

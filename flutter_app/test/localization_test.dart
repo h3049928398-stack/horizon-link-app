@@ -10,6 +10,7 @@ import 'package:horizon_link/main.dart';
 import 'package:horizon_link/pages/dashboard_screen.dart';
 import 'package:horizon_link/pages/settings_page.dart';
 import 'package:horizon_link/pages/telemetry_page.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 class ConnectedController extends AppController {
   ConnectedController() : super(persist: false, tick: false);
@@ -95,8 +96,8 @@ void main() {
       expect(find.text('基础仪表'), findsOneWidget);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('设置'),
+          of: find.byType(FloatingTabBar),
+          matching: find.byTooltip('设置'),
         ),
       );
       await tester.pumpAndSettle();
@@ -113,8 +114,8 @@ void main() {
       for (final label in ['Dashboard', 'Map', 'Data', 'Guides', 'Settings']) {
         await tester.tap(
           find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text(label),
+            of: find.byType(FloatingTabBar),
+            matching: find.byTooltip(label),
           ),
         );
         await tester.pumpAndSettle();
@@ -157,8 +158,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('地图'),
+          of: find.byType(FloatingTabBar),
+          matching: find.byTooltip('地图'),
         ),
       );
       await tester.pumpAndSettle();
@@ -210,7 +211,7 @@ void main() {
     app.updateSettings((s) => s.language = 'en');
     await tester.pumpWidget(HorizonApp(controller: app));
     await tester.pumpAndSettle();
-    final nav = Navigator.of(tester.element(find.byType(NavigationBar)));
+    final nav = Navigator.of(tester.element(find.byType(FloatingTabBar)));
     nav.push(MaterialPageRoute<void>(builder: (_) => TelemetryPage(app: app)));
     await tester.pumpAndSettle();
     expect(find.text('Driving telemetry'), findsOneWidget);

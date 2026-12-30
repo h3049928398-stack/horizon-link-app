@@ -96,17 +96,16 @@ class AppShell extends StatefulWidget {
 }
 
 enum _HomeTab {
-  dashboard('仪表盘', Icons.speed_outlined, Icons.speed_rounded),
-  map('地图', Icons.map_outlined, Icons.map_rounded),
-  data('数据', Icons.bar_chart_outlined, Icons.bar_chart_rounded),
-  guides('攻略', Icons.menu_book_outlined, Icons.menu_book_rounded),
-  settings('设置', Icons.settings_outlined, Icons.settings_rounded);
+  dashboard('仪表盘', Icons.speed_outlined),
+  map('地图', Icons.map_outlined),
+  data('数据', Icons.bar_chart_outlined),
+  guides('攻略', Icons.menu_book_outlined),
+  settings('设置', Icons.settings_outlined);
 
-  const _HomeTab(this.label, this.icon, this.selectedIcon);
+  const _HomeTab(this.label, this.icon);
 
   final String label;
   final IconData icon;
-  final IconData selectedIcon;
 }
 
 class _AppShellState extends State<AppShell>
@@ -469,35 +468,15 @@ class _AppShellState extends State<AppShell>
       );
     }
     return FloatingTabBar(
-      navigation: NavigationBar(
-        height: 65,
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
-        indicatorShape: const StadiumBorder(),
-        // The glass capsule provides touch feedback. Keep keyboard focus visible.
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          final showFocus =
-              states.contains(WidgetState.focused) &&
-              !states.contains(WidgetState.pressed);
-          return showFocus
-              ? context.appAccentText.withValues(alpha: .18)
-              : Colors.transparent;
-        }),
-        animationDuration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 210),
-        selectedIndex: tab.index,
-        onDestinationSelected: _selectTab,
-        destinations: [
-          for (final page in _HomeTab.values)
-            NavigationDestination(
-              icon: Icon(page.icon),
-              selectedIcon: Icon(page.selectedIcon),
-              label: context.tr(page.label),
-            ),
-        ],
-      ),
+      selectedIndex: tab.index,
+      onDestinationSelected: _selectTab,
+      destinations: [
+        for (final page in _HomeTab.values)
+          NavigationDestination(
+            icon: Icon(page.icon),
+            label: context.tr(page.label),
+          ),
+      ],
     );
   }
 
@@ -566,20 +545,23 @@ class _AppShellState extends State<AppShell>
                       child: ClipRect(
                         child: SlideTransition(
                           position: _tabOffset,
-                          child: IndexedStack(
-                            index: tab.index,
-                            // Preserve every page's state while only updating the visible
-                            // page on the 10 Hz telemetry notifications.
-                            children: [
-                              for (final page in _HomeTab.values)
-                                TickerMode(
-                                  key: ValueKey(page),
-                                  enabled:
-                                      page == tab &&
-                                      (page != _HomeTab.data || _foreground),
-                                  child: _updatedPage(page),
-                                ),
-                            ],
+                          // Reuse the page layer while the transition translates it.
+                          child: RepaintBoundary(
+                            child: IndexedStack(
+                              index: tab.index,
+                              // Preserve every page's state while only updating the visible
+                              // page on the 10 Hz telemetry notifications.
+                              children: [
+                                for (final page in _HomeTab.values)
+                                  TickerMode(
+                                    key: ValueKey(page),
+                                    enabled:
+                                        page == tab &&
+                                        (page != _HomeTab.data || _foreground),
+                                    child: _updatedPage(page),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

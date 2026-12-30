@@ -1,10 +1,79 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/widgets/app_theme.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/pages/dashboard_library.dart';
 
 void main() {
+  testWidgets(
+    'selected tab follows theme changes without tinting other icons',
+    (tester) async {
+      for (final brightness in Brightness.values) {
+        Color? capsule;
+        for (final rgb in [
+          0x03a9f4,
+          0xffffff,
+          0x000000,
+          0x426916,
+          0xffeb3b,
+          0xff4081,
+        ]) {
+          final theme = buildTheme(brightness: brightness, themeColor: rgb);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Center(
+                child: FloatingTabBar(
+                  selectedIndex: 1,
+                  onDestinationSelected: (_) {},
+                  destinations: const [
+                    NavigationDestination(icon: Icon(Icons.map), label: 'Map'),
+                    NavigationDestination(
+                      icon: Icon(Icons.settings),
+                      label: 'Settings',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final scheme = theme.colorScheme;
+          Color? iconColor(IconData icon) =>
+              IconTheme.of(tester.element(find.byIcon(icon))).color;
+          expect(iconColor(Icons.map), scheme.onSurfaceVariant);
+          final selected = iconColor(Icons.settings)!;
+          expect(
+            tester.widget<Text>(find.text('Settings')).style!.color,
+            selected,
+          );
+          final bg = tester
+              .widget<FloatingTabButton>(find.byType(FloatingTabButton).last)
+              .indicator;
+          capsule ??= bg;
+          expect(bg, capsule);
+          expect(bg, isNot(anyOf(Colors.black, Colors.white)));
+          final original =
+              (bg.computeLuminance() + .05) /
+              (scheme.primary.computeLuminance() + .05);
+          if (original >= 4.5 || 1 / original >= 4.5) {
+            expect(selected, scheme.primary);
+          } else if (rgb != 0xffffff && rgb != 0) {
+            expect(
+              HSLColor.fromColor(selected).hue,
+              closeTo(HSLColor.fromColor(scheme.primary).hue, 1),
+            );
+          }
+          final ratio =
+              (bg.computeLuminance() + .05) /
+              (selected.computeLuminance() + .05);
+          expect(ratio >= 4.5 || 1 / ratio >= 4.5, isTrue);
+        }
+      }
+    },
+  );
+
   test(
     'custom accent matches selected RGB in both modes and filled controls',
     () {

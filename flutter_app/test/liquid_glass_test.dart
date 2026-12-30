@@ -16,7 +16,7 @@ const _glassEvents = EventChannel('horizon_link/liquid_glass');
 const _glassNavigation = ValueKey('glass-navigation');
 const _ios = TargetPlatformVariant({TargetPlatform.iOS});
 
-Finder get _bar => find.byType(NavigationBar);
+Finder get _bar => find.byType(FloatingTabBar);
 Finder get _iosBar => find.byKey(_glassNavigation);
 final _ids = <String, int>{};
 final _updates = <String, MethodCall>{};
@@ -117,6 +117,90 @@ _mountApp(
 }
 
 void main() {
+  testWidgets('reduced motion updates immediately and keeps full tab names', (
+    tester,
+  ) async {
+    Future<void> mount(int selected) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            disableAnimations: true,
+            highContrast: true,
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Center(
+            child: SizedBox(
+              width: 320,
+              child: FloatingTabBar(
+                selectedIndex: selected,
+                onDestinationSelected: (_) {},
+                destinations: [
+                  for (final name in [
+                    'Dashboard',
+                    'Map',
+                    'Data',
+                    'Guides',
+                    'Settings',
+                  ])
+                    NavigationDestination(
+                      icon: const Icon(Icons.map_outlined),
+                      label: name,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await mount(0);
+    await mount(4);
+    expect(find.text('Dashboard'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.bySemanticsLabel('Dashboard'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Settings')),
+      matchesSemantics(
+        label: 'Settings',
+        isButton: true,
+        isSelected: true,
+        hasSelectedState: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester.widget<BackdropFilter>(find.byType(BackdropFilter)).enabled,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'only the selected destination expands, including interrupted taps',
+    (tester) async {
+      await _mountApp(tester, AppController(persist: false, tick: false));
+      final items = find.byType(FloatingTabButton);
+      double width(int i) => tester.getSize(items.at(i)).width;
+      final labels = find.descendant(of: _bar, matching: find.byType(Text));
+      expect(tester.widget<Text>(labels).data, '仪表盘');
+      final expanded = width(0);
+      final collapsed = width(1);
+      expect(collapsed, greaterThanOrEqualTo(48));
+      expect(expanded, greaterThan(collapsed));
+      await tester.tap(items.last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(width(4), inExclusiveRange(collapsed, expanded));
+      expect(width(0), inExclusiveRange(collapsed, expanded));
+      await tester.tap(items.at(2));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(labels).data, '数据');
+      expect(width(2), closeTo(expanded, .01));
+      expect(width(4), closeTo(collapsed, .01));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Android uses the floating bar without opening the iOS channel', (
     tester,
   ) async {
@@ -126,26 +210,23 @@ void main() {
     expect(listens, 0);
     expect(_material, findsNothing);
     expect(find.byKey(_glassNavigation), findsNothing);
-    expect(tester.widget<NavigationBar>(_bar).height, 65);
+    expect(tester.getSize(find.byType(FloatingTabButton).first).height, 50);
     final floating = find.byType(FloatingTabBar);
     final blur = find.descendant(
       of: floating,
       matching: find.byType(BackdropFilter),
     );
     expect(tester.widget<BackdropFilter>(blur).enabled, isTrue);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.byType(FloatingTabButton), findsNWidgets(5));
 
-    final dataLabel = find.descendant(of: _bar, matching: find.text('数据'));
-    expect(
-      Theme.of(tester.element(dataLabel)).splashFactory,
-      NoSplash.splashFactory,
-    );
+    final dataButton = find.byTooltip('数据');
     final ink = tester.widget<InkResponse>(
-      find.ancestor(
-        of: dataLabel,
+      find.descendant(
+        of: dataButton,
         matching: find.byWidgetPredicate((widget) => widget is InkResponse),
       ),
     );
+    expect(ink.splashFactory, NoSplash.splashFactory);
     expect(ink.customBorder, isA<StadiumBorder>());
     expect(
       ink.overlayColor?.resolve({WidgetState.pressed}),
@@ -156,9 +237,9 @@ void main() {
       Colors.transparent,
     );
     expect(ink.overlayColor?.resolve({WidgetState.focused})?.a, greaterThan(0));
-    await tester.tap(dataLabel);
+    await tester.tap(dataButton);
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 2);
+    expect(tester.widget<FloatingTabBar>(_bar).selectedIndex, 2);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 220);
     await tester.pumpAndSettle();
@@ -178,7 +259,7 @@ void main() {
       initialSupport: false,
     );
     expect(_material, findsNothing);
-    await tester.tap(find.byType(NavigationDestination).last);
+    await tester.tap(find.byType(FloatingTabButton).last);
     await tester.pumpAndSettle();
     reportSupport(true);
     await tester.pumpAndSettle();
@@ -193,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_material, findsNothing);
     expect(find.byKey(_glassNavigation), findsNothing);
-    expect(tester.widget<NavigationBar>(_bar).selectedIndex, 4);
+    expect(tester.widget<FloatingTabBar>(_bar).selectedIndex, 4);
   }, variant: _ios);
 
   testWidgets(

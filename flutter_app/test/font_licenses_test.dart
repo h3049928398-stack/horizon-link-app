@@ -123,7 +123,7 @@ void main() {
           image.dispose();
         });
       }
-      await tester.tap(find.text(language == 'zh' ? '设置' : 'Settings'));
+      await tester.tap(find.byTooltip(language == 'zh' ? '设置' : 'Settings'));
       await tester.pumpAndSettle();
       final entry = find.byKey(const ValueKey('open-source-licenses'));
       await tester.scrollUntilVisible(entry, 200);

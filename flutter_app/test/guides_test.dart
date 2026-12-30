@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizon_link/app_controller.dart';
 import 'package:horizon_link/main.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 void main() {
   test('fixed guide replaces legacy URLs without resetting other settings', () {
@@ -46,7 +47,7 @@ void main() {
       app.updateSettings((s) => s.language = language);
       await tester.pumpWidget(HorizonApp(controller: app));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(NavigationDestination).at(3));
+      await tester.tap(find.byType(FloatingTabButton).at(3));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.sports_score_rounded), findsOneWidget);
       expect(
@@ -114,7 +115,7 @@ void main() {
         final guideUrl = app.settings.guideUrl;
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(NavigationDestination).at(3));
+        await tester.tap(find.byType(FloatingTabButton).at(3));
         await tester.pumpAndSettle();
         final entry = find.byKey(const ValueKey('my-forza-photos'));
         await tester.scrollUntilVisible(entry, 150);

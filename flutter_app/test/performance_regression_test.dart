@@ -13,6 +13,7 @@ import 'package:horizon_link/pages/map_page.dart';
 import 'package:horizon_link/pages/settings_page.dart';
 import 'package:horizon_link/widgets/dash_canvas.dart';
 import 'package:horizon_link/widgets/dashboard_text_cache.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 void main() {
   testWidgets('waiting and interrupted states do not keep notifying at 10 Hz', (
@@ -93,10 +94,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MapPage, skipOffstage: false), findsNothing);
       expect(find.byType(SettingsPage, skipOffstage: false), findsNothing);
-      await tester.tap(find.byType(NavigationDestination).at(1));
+      await tester.tap(find.byType(FloatingTabButton).at(1));
       await tester.pumpAndSettle();
       final mapState = tester.state(find.byType(MapPage));
-      await tester.tap(find.byType(NavigationDestination).at(0));
+      await tester.tap(find.byType(FloatingTabButton).at(0));
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(DashboardLibrary));
       unawaited(
@@ -118,7 +119,7 @@ void main() {
       );
       Navigator.of(tester.element(find.text('covered'))).pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(NavigationDestination).at(1));
+      await tester.tap(find.byType(FloatingTabButton).at(1));
       await tester.pumpAndSettle();
       expect(tester.state(find.byType(MapPage)), same(mapState));
     },
@@ -130,7 +131,7 @@ void main() {
       final app = AppController(persist: false, tick: false);
       addTearDown(app.dispose);
       await tester.pumpWidget(HorizonApp(controller: app));
-      await tester.tap(find.byType(NavigationDestination).at(4));
+      await tester.tap(find.byType(FloatingTabButton).at(4));
       await tester.pumpAndSettle();
       final page = tester.widget(find.byType(SettingsPage));
       app.ingest(TelemetryFrame(timestamp: 1, speed: 20));

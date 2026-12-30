@@ -8,6 +8,7 @@ import 'package:horizon_link/core/web_navigation.dart';
 import 'package:horizon_link/core/weekly_content.dart';
 import 'package:horizon_link/main.dart';
 import 'package:horizon_link/services/weekly_content_service.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 const first =
     'https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?link_id=first&h_src=a%2Bb';
@@ -155,7 +156,7 @@ void main() {
         await weekly.initialize(graph);
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(NavigationDestination).at(3));
+        await tester.tap(find.byType(FloatingTabButton).at(3));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text(first), 150);
         expect(find.text(first), findsOneWidget);

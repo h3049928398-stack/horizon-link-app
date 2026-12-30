@@ -8,6 +8,7 @@ import 'package:horizon_link/main.dart';
 import 'package:horizon_link/l10n.dart';
 import 'package:horizon_link/pages/dashboard_screen.dart';
 import 'package:horizon_link/widgets/dash_canvas.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/widgets/overtake_glow.dart';
 
 void main() {
@@ -127,8 +128,8 @@ void main() {
       addTearDown(app.dispose);
       await tester.pumpWidget(HorizonApp(controller: app));
       await tester.pumpAndSettle();
-      final nav = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(nav.destinations.map((w) => (w as NavigationDestination).label), [
+      final nav = tester.widget<FloatingTabBar>(find.byType(FloatingTabBar));
+      expect(nav.destinations.map((w) => w.label), [
         '仪表盘',
         '地图',
         '数据',
@@ -140,8 +141,8 @@ void main() {
       expect(find.text('驾驶遥测'), findsNothing);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('数据'),
+          of: find.byType(FloatingTabBar),
+          matching: find.byTooltip('数据'),
         ),
       );
       await tester.pumpAndSettle();
@@ -186,7 +187,7 @@ void main() {
     tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
     expect(find.byType(DashboardScreen), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingTabBar), findsNothing);
     expect(
       calls.any(
         (c) =>
@@ -202,7 +203,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('退出仪表'));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingTabBar), findsOneWidget);
     expect(
       calls.any(
         (c) =>
@@ -219,7 +220,7 @@ void main() {
     final app = AppController(persist: false, tick: false);
     addTearDown(app.dispose);
     await tester.pumpWidget(HorizonApp(controller: app));
-    await tester.tap(find.byType(NavigationDestination).at(2));
+    await tester.tap(find.byType(FloatingTabButton).at(2));
     await tester.pumpAndSettle();
     final overview = find.byKey(const ValueKey('data-overview'));
     expect(TickerMode.valuesOf(tester.element(overview)).enabled, isTrue);
@@ -243,8 +244,8 @@ void main() {
     for (final label in ['地图', '数据', '攻略', '设置', '仪表盘']) {
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(label),
+          of: find.byType(FloatingTabBar),
+          matching: find.byTooltip(label),
         ),
       );
       await tester.pumpAndSettle();

@@ -82,6 +82,8 @@ String _encodeSavedState(
 });
 
 class AppSettings {
+  static final _workshopId = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
+  final workshopFavorites = <String>[];
   final limiterCalibrations = <String, LimiterCalibration>{};
   DashboardStyle raceStyle = DashboardStyle.professional;
   DashboardRef? _raceDashboard;
@@ -123,6 +125,7 @@ class AppSettings {
         .map((e) => {'id': e.key, 'layout': e.value.json})
         .toList(),
     'language': language,
+    if (workshopFavorites.isNotEmpty) 'workshopFavorites': workshopFavorites,
     if (dashboardLearningNoticeSeen) 'dashboardLearningNoticeSeen': true,
     if (game == HorizonGame.fh5) 'game': game.name,
     if (themeColor != null) 'themeColor': themeColor,
@@ -150,6 +153,14 @@ class AppSettings {
       throw const FormatException('Invalid dashboard learning notice flag');
     }
     final s = AppSettings();
+    if (j.containsKey('workshopFavorites')) {
+      final favorites = j['workshopFavorites'];
+      if (favorites is! List ||
+          favorites.any((id) => id is! String || !_workshopId.hasMatch(id))) {
+        throw const FormatException('Invalid workshop favorites');
+      }
+      s.workshopFavorites.addAll(favorites.cast<String>().toSet());
+    }
     s.dashboardLearningNoticeSeen = j['dashboardLearningNoticeSeen'] == true;
     validateThemeColor(j);
     s.themeColor = j['themeColor'] as int?;
@@ -429,6 +440,15 @@ class AppController extends ChangeNotifier {
     appearance.value = settings.appearance;
     save();
     notifyListeners();
+  }
+
+  void toggleWorkshopFavorite(String id) {
+    if (!AppSettings._workshopId.hasMatch(id)) return;
+    updateSettings((s) {
+      if (!s.workshopFavorites.remove(id)) {
+        s.workshopFavorites.insert(0, id);
+      }
+    });
   }
 
   void chooseStyle(DashboardStyle value) =>

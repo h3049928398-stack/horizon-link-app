@@ -20,8 +20,24 @@ Future<bool> _confirm(BuildContext context, String action, String text) async =>
     ) ??
     false;
 
+// Only mounted public thumbnails share a request across layout changes.
+typedef _Thumbnails = Map<Preview, _Thumbnail>;
+
+class _Thumbnail {
+  _Thumbnail(Future<Uint8List> Function() read)
+    : pending = Future<Uint8List>.sync(read);
+  final Future<Uint8List> pending;
+  int users = 0;
+}
+
 class _Photo extends StatefulWidget {
-  const _Photo(this.image, {this.small = false, this.full = false});
+  const _Photo(
+    this.image, {
+    this.small = false,
+    this.full = false,
+    this.fit = BoxFit.contain,
+  });
+  final BoxFit fit;
   final bool small, full;
   final Preview image;
   @override
@@ -31,6 +47,12 @@ class _Photo extends StatefulWidget {
 class _PhotoState extends State<_Photo> {
   late Future<Uint8List>? pending;
   MemoryImage? provider;
+  _Thumbnails? _thumbnails;
+  _Thumbnail? _request;
+  _Thumbnails? get _currentThumbnails => widget.small
+      ? context.findAncestorStateOfType<_WorkshopPageState>()?._thumbnails
+      : null;
+
   @override
   void initState() {
     super.initState();
@@ -46,35 +68,60 @@ class _PhotoState extends State<_Photo> {
         : widget.full
         ? image.hd
         : null;
-    pending = (load ?? image.load)?.call();
+    final read = load ?? image.load;
+    final thumbnails = _thumbnails = _currentThumbnails;
+    if (thumbnails == null || read == null) {
+      pending = read == null ? null : Future<Uint8List>.sync(read);
+      return;
+    }
+    final request = thumbnails[image] ??= _Thumbnail(read);
+    request.users++;
+    _request = request;
+    pending = request.pending;
+  }
+
+  void _release(Preview image) {
+    final request = _request;
+    if (request != null && --request.users == 0) _thumbnails!.remove(image);
+    _request = null;
   }
 
   @override
   void didUpdateWidget(_Photo oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.image != widget.image) _load();
+    if (oldWidget.image != widget.image || _thumbnails != _currentThumbnails) {
+      _release(oldWidget.image);
+      _load();
+    }
   }
 
   @override
   void dispose() {
+    _release(widget.image);
     provider?.evict();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget failed() => Center(
-      child: Icon(
-        Icons.broken_image_outlined,
-        semanticLabel: context.tr('图片加载失败'),
-      ),
-    );
+    final compact = widget.fit == BoxFit.cover;
+    Widget failed() {
+      _release(widget.image);
+      return Center(
+        child: Icon(
+          Icons.broken_image_outlined,
+          size: compact ? 20 : null,
+          semanticLabel: context.tr('图片加载失败'),
+        ),
+      );
+    }
+
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ColoredBox(
         color: Theme.of(context).scaffoldBackgroundColor,
         child: FutureBuilder<Uint8List>(
-          key: ObjectKey(widget.image),
+          key: ValueKey((widget.image, _thumbnails)),
           future: pending,
           initialData:
               widget.image.variants?[widget.small
@@ -85,11 +132,18 @@ class _PhotoState extends State<_Photo> {
           builder: (context, s) {
             if (s.hasError || pending == null && !s.hasData) return failed();
             if (!s.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(
+                child: compact
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const CircularProgressIndicator(),
+              );
             }
             return Image(
               image: provider ??= MemoryImage(s.requireData),
-              fit: BoxFit.contain,
+              fit: widget.fit,
               errorBuilder: (context, error, stack) => failed(),
               semanticLabel: context.tr('预览图片'),
             );
@@ -333,40 +387,62 @@ class _PerformanceBadge extends StatelessWidget {
 }
 
 class _Code extends StatelessWidget {
-  const _Code(this.draft);
+  const _Code(this.draft, {this.compact = false});
+  final bool compact;
   final Draft draft;
   String get code => draft.code;
   bool get byId => draft.codeType == CodeType.gamertag;
   @override
-  Widget build(BuildContext context) => ListTile(
-    subtitle: byId ? const LText('游戏 ID') : null,
-    title: Text(
-      byId
-          ? code
-          : [code.substring(0, 3), code.substring(3, 6), code.substring(6)].join(' '),
-      style: const TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1,
-      ),
-    ),
-    trailing: IconButton(
+  Widget build(BuildContext context) {
+    final copy = IconButton(
       tooltip: context.tr(byId ? '复制游戏 ID' : '复制分享代码'),
       icon: const Icon(Icons.copy_rounded),
+      iconSize: compact ? 20 : null,
+      color: compact ? context.appAccentText : null,
       onPressed: () async {
         try {
           await Clipboard.setData(ClipboardData(text: code));
-          if (context.mounted) _message(context, byId ? '游戏 ID 已复制' : '分享代码已复制');
+          if (context.mounted) {
+            _message(context, byId ? '游戏 ID 已复制' : '分享代码已复制');
+          }
         } catch (_) {
           if (context.mounted) _message(context, '复制失败');
         }
       },
-    ),
-  );
+    );
+    if (compact) {
+      return SizedBox.square(dimension: kMinInteractiveDimension, child: copy);
+    }
+    return ListTile(
+      subtitle: byId ? const LText('游戏 ID') : null,
+      title: Text(
+        byId
+            ? code
+            : [
+                code.substring(0, 3),
+                code.substring(3, 6),
+                code.substring(6),
+              ].join(' '),
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1,
+        ),
+      ),
+      trailing: copy,
+    );
+  }
+}
+
+Future<Work> _publicWork(WorkshopApi api, String id) async {
+  final work = await api.detail(id);
+  if (!work.visible || work.id != id) throw WorkshopError.missing;
+  return work;
 }
 
 class _Details extends StatefulWidget {
-  const _Details(this.api, this.work, this.mine);
+  const _Details(this.api, this.work, this.mine, {this.app});
+  final AppController? app;
   final WorkshopApi api;
   final Work work;
   final bool mine;
@@ -380,9 +456,13 @@ class _DetailsState extends State<_Details> {
   final reportKeys = <Reason, String>{};
   Future<Work> fetch() async {
     if (widget.mine) return widget.api.ownDetail(widget.work.id);
-    final w = await widget.api.detail(widget.work.id);
-    if (!w.visible) throw WorkshopError.missing;
-    return w;
+    return _publicWork(widget.api, widget.work.id);
+  }
+
+  void _reload() {
+    setState(() {
+      result = fetch();
+    });
   }
 
   Future<void> _act(Future<void> Function() task) async {
@@ -397,7 +477,7 @@ class _DetailsState extends State<_Details> {
             e == WorkshopError.conflict ||
             e == WorkshopError.auth ||
             e == WorkshopError.missing) {
-          setState(() => result = fetch());
+          _reload();
         }
         _message(context, _error(e));
       }
@@ -416,7 +496,10 @@ class _DetailsState extends State<_Details> {
             for (final r in Reason.values)
               ListTile(
                 title: LText(switch (r) {
-                  Reason.invalid => widget.work.draft.codeType == CodeType.gamertag ? '游戏 ID 无效' : '分享代码无效',
+                  Reason.invalid =>
+                    widget.work.draft.codeType == CodeType.gamertag
+                        ? '游戏 ID 无效'
+                        : '分享代码无效',
                   Reason.rights => '侵权或未经授权',
                   Reason.inappropriate => '内容不当',
                 }),
@@ -464,10 +547,36 @@ class _DetailsState extends State<_Details> {
     appBar: AppBar(
       title: const LText('作品详情'),
       actions: [
+        if (!widget.mine && widget.app != null)
+          FutureBuilder<Work>(
+            future: result,
+            builder: (context, snapshot) {
+              final work = snapshot.data;
+              if (snapshot.connectionState != ConnectionState.done ||
+                  work == null) {
+                return const SizedBox.shrink();
+              }
+              final app = widget.app!;
+              final saved = app.settings.workshopFavorites.contains(work.id);
+              return IconButton(
+                tooltip: context.tr(saved ? '取消收藏' : '收藏作品'),
+                isSelected: saved,
+                icon: const Icon(Icons.star_outline_rounded),
+                selectedIcon: Icon(
+                  Icons.star_rounded,
+                  color: context.appAccentText,
+                ),
+                onPressed: () {
+                  app.toggleWorkshopFavorite(work.id);
+                  setState(() {});
+                },
+              );
+            },
+          ),
         if (widget.api is HttpWorkshopApi)
           IconButton(
             tooltip: context.tr('刷新'),
-            onPressed: busy ? null : () => setState(() => result = fetch()),
+            onPressed: busy ? null : _reload,
             icon: const Icon(Icons.refresh),
           ),
       ],
@@ -483,7 +592,7 @@ class _DetailsState extends State<_Details> {
                 children: [
                   LText(_error(s.error)),
                   TextButton(
-                    onPressed: () => setState(() => result = fetch()),
+                    onPressed: _reload,
                     child: const LText('重试'),
                   ),
                 ],
@@ -532,7 +641,7 @@ class _DetailsState extends State<_Details> {
                       if (saved == true) {
                         Navigator.pop(context);
                       } else {
-                        setState(() => result = fetch());
+                        _reload();
                       }
                     },
                     child: const LText('修改作品'),

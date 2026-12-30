@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('已阅读不再提示'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('设置').last);
+      await tester.tap(find.byTooltip('设置').last);
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('announcements'));
       await tester.scrollUntilVisible(row, 220);

@@ -114,8 +114,11 @@ class _DataPageState extends State<DataPage> {
           subtitle: '车辆调校与涂装分享代码',
           onTap: () => Navigator.of(context).push<void>(
             MaterialPageRoute(
-              builder: (_) =>
-                  WorkshopPage(game: widget.app.game, api: widget.app.workshop),
+              builder: (_) => WorkshopPage(
+                game: widget.app.game,
+                api: widget.app.workshop,
+                app: widget.app,
+              ),
             ),
           ),
         ),

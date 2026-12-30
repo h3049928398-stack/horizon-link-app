@@ -7,6 +7,7 @@ import 'package:horizon_link/main.dart';
 import 'package:horizon_link/pages/settings_page.dart';
 import 'package:horizon_link/widgets/app_theme.dart';
 import 'package:horizon_link/widgets/app_menu.dart';
+import 'package:horizon_link/widgets/floating_tab_bar.dart';
 
 void main() {
   test(
@@ -180,7 +181,7 @@ void main() {
         await tester.pumpWidget(HorizonApp(controller: app));
         await tester.pumpAndSettle();
         Future<void> tab(int index) async {
-          await tester.tap(find.byType(NavigationDestination).at(index));
+          await tester.tap(find.byType(FloatingTabButton).at(index));
           await tester.pumpAndSettle();
         }
 
