@@ -363,6 +363,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('切换至单列'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Tune 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
     expect(t.widget<Image>(photos).fit, BoxFit.contain);
     expect(requests, isNot(contains('extra thumb')));
   });
@@ -519,7 +525,7 @@ void main() {
       .map((text) => text.data!)
       .toList();
 
-  testWidgets('public refresh finds new authors and preserves pagination', (
+  testWidgets('opening finds new authors before the first manual refresh', (
     t,
   ) async {
     await t.binding.setSurfaceSize(const Size(390, 1400));
@@ -533,13 +539,11 @@ void main() {
     addTearDown(api.dispose);
     await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
     await t.pumpAndSettle();
-    expect(authors(t), ['Author A']);
-    await refresh(t);
     expect(api.cursors, [null, 'second', 'third']);
     final batch = authors(t);
     expect(
       batch,
-      unorderedEquals(['Author A', 'Author A', 'Author B', 'Author C']),
+      unorderedEquals(['Author A', 'Author A', 'Author A', 'Author B', 'Author C']),
     );
     expect(batch.first, isNot('Author A'));
     expect(batch[1], isNot(batch.first));
@@ -548,6 +552,44 @@ void main() {
     expect(api.cursors.last, 'fourth');
     expect(authors(t), [...batch, 'Author D']);
     expect(find.text('加载更多'), findsNothing);
+  });
+
+  testWidgets('opening retries a timed-out next page via load more', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final api = _BatchMock()..timeoutOnce = true;
+    addTearDown(api.dispose);
+    await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
+    await t.pumpAndSettle();
+    expect(api.cursors, [null, 'second']);
+    expect(find.text('Demo-01'), findsOneWidget);
+    await t.tap(find.text('加载更多'));
+    await t.pumpAndSettle();
+    expect(api.cursors, [null, 'second', 'second']);
+    expect(find.text('Second author'), findsOneWidget);
+  });
+
+  testWidgets('opening stops at four pages and manual refresh continues', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final api = _BatchMock(const [
+      ['Author A'],
+      ['Author A'],
+      ['Author A'],
+      ['Author A'],
+      ['Author A'],
+      ['Author B'],
+    ]);
+    addTearDown(api.dispose);
+    await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
+    await t.pumpAndSettle();
+    expect(api.cursors, [null, 'second', 'third', 'fourth']);
+    expect(authors(t), List.filled(4, 'Author A'));
+    await refresh(t);
+    expect(api.cursors.skip(4), ['fifth', 'sixth']);
+    expect(authors(t), ['Author B', 'Author A']);
   });
 
   testWidgets('reopening the workshop fetches a different lead', (t) async {
@@ -600,6 +642,8 @@ void main() {
   testWidgets('public refresh cycles through multi-post author pages', (
     t,
   ) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
     final api = _BatchMock(const [
       ['Author A', 'Author A'],
       ['Author B', 'Author B'],
@@ -607,7 +651,8 @@ void main() {
     addTearDown(api.dispose);
     await t.pumpWidget(MaterialApp(home: WorkshopPage(game: game, api: api)));
     await t.pumpAndSettle();
-    for (final author in ['Author B', 'Author A', 'Author B']) {
+    expect(authors(t), ['Author B', 'Author A', 'Author B', 'Author A']);
+    for (final author in ['Author A', 'Author B']) {
       await refresh(t);
       expect(authors(t), [author, author]);
     }
@@ -625,7 +670,6 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await refresh(t);
     expect(api.cursors, [null, 'second']);
     expect(find.text('Second author'), findsOneWidget);
     await refresh(t);
@@ -1536,7 +1580,10 @@ class _GalleryMock extends WorkshopMock {
   Future<WorkPage> list(WorkQuery query, {String? cursor}) async {
     requests.add((query.search, cursor));
     return cursor == null
-        ? (items: works.take(3).toList(), next: 'next')
+        ? (
+            items: works.take(3).toList(),
+            next: query.search.isEmpty ? null : 'next',
+          )
         : (items: [works.last], next: null);
   }
 
@@ -1555,13 +1602,18 @@ class _BatchMock extends WorkshopMock {
   final List<List<String>> pages;
   final cursors = <String?>[];
   final limits = <int>[];
+  bool timeoutOnce = false;
 
   @override
   Future<WorkPage> list(WorkQuery query, {String? cursor}) async {
-    const keys = [null, 'second', 'third', 'fourth'];
+    const keys = [null, 'second', 'third', 'fourth', 'fifth', 'sixth'];
     final page = keys.indexOf(cursor);
     cursors.add(cursor);
     limits.add(query.limit);
+    if (timeoutOnce && cursor != null) {
+      timeoutOnce = false;
+      throw TimeoutException('offline');
+    }
     final w = (await super.list(query)).items.first;
     return (
       items: [

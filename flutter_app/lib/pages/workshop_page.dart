@@ -245,11 +245,21 @@ class _WorkshopPageState extends State<WorkshopPage> {
       final seen = more ? items.map((w) => w.id).toSet() : <String>{};
       final visited = <String?>{};
       var page = cursor;
+      final opening = discover && !changeBatch;
+      var avoid = previous;
       // Bound the extra reads when a prolific author fills consecutive pages.
       const maxRefreshPages = 4;
       do {
+        final WorkPage result;
+        try {
+          result = await service.list(filters, cursor: page);
+        } on Exception catch (error) {
+          // A failed prefetch must not hide the usable first page.
+          if (!mounted || ticket != sequence) return;
+          if (!opening || batch.isEmpty || error is WorkshopError) rethrow;
+          break;
+        }
         visited.add(page);
-        final result = await service.list(filters, cursor: page);
         if (!mounted || ticket != sequence) return;
         batch.addAll(
           result.items.where(
@@ -257,16 +267,25 @@ class _WorkshopPageState extends State<WorkshopPage> {
           ),
         );
         page = result.next;
-        if (!changeBatch ||
-            batch.any((w) => w.author != previous?.author) ||
-            visited.contains(page)) {
+        if (!discover || visited.contains(page)) break;
+        if (opening) {
+          // Run one refresh before painting, retaining the latest works.
+          final first = batch.firstOrNull;
+          if (first != null && previous == null && visited.length == 1) {
+            avoid = (id: first.id, author: first.author, limit: limit);
+          }
+          if (visited.length > 1 &&
+              batch.any((w) => w.author != first?.author)) {
+            break;
+          }
+        } else if (batch.any((w) => w.author != previous?.author)) {
           break;
         }
       } while (visited.length < maxRefreshPages);
 
       if (!more) _clearItems();
       if (random != null && batch.length > 1) {
-        _mixAuthors(batch, previous, random);
+        _mixAuthors(batch, avoid, random);
       }
       if (!widget.mine && !more && batch.isNotEmpty) {
         _lastLead[service] = (

@@ -9,6 +9,7 @@ import 'package:horizon_link/services/weekly_content_service.dart';
 import 'package:horizon_link/widgets/floating_tab_bar.dart';
 import 'package:horizon_link/widgets/ios_glass_controls.dart';
 import 'package:horizon_link/widgets/liquid_glass.dart';
+import 'package:horizon_link/widgets/tab_glyph.dart';
 
 import 'weekly_content_test.dart' show encoded, graph, now;
 
@@ -117,6 +118,37 @@ _mountApp(
 }
 
 void main() {
+  testWidgets('tab glyphs animate once on selection and stop on interruption', (
+    tester,
+  ) async {
+    for (final glyph in TabGlyph.values) {
+      Future<void> mount(bool selected, {bool reduced = false}) =>
+          tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: IconTheme(
+                data: const IconThemeData(color: Colors.blue, size: 22),
+                child: Center(child: TabGlyphIcon(glyph, selected: selected)),
+              ),
+            ),
+          );
+      await mount(false);
+      await mount(true);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.hasRunningAnimations, isTrue);
+      await mount(false);
+      expect(tester.hasRunningAnimations, isFalse);
+      await mount(true);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.hasRunningAnimations, isFalse);
+      await mount(true);
+      expect(tester.hasRunningAnimations, isFalse);
+      await mount(false, reduced: true);
+      await mount(true, reduced: true);
+      expect(tester.hasRunningAnimations, isFalse);
+    }
+  });
+
   testWidgets('reduced motion updates immediately and keeps full tab names', (
     tester,
   ) async {

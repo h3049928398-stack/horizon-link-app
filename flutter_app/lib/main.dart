@@ -19,6 +19,7 @@ import 'widgets/announcement_dialog.dart';
 import 'widgets/vehicle_change_overlay.dart';
 import 'widgets/app_theme.dart';
 import 'widgets/floating_tab_bar.dart';
+import 'widgets/tab_glyph.dart';
 import 'widgets/ios_glass_controls.dart';
 import 'widgets/ios_options.dart';
 import 'widgets/liquid_glass.dart';
@@ -96,16 +97,16 @@ class AppShell extends StatefulWidget {
 }
 
 enum _HomeTab {
-  dashboard('仪表盘', Icons.speed_outlined),
-  map('地图', Icons.map_outlined),
-  data('数据', Icons.bar_chart_outlined),
-  guides('攻略', Icons.menu_book_outlined),
-  settings('设置', Icons.settings_outlined);
+  dashboard('仪表盘', TabGlyph.dashboard),
+  map('地图', TabGlyph.map),
+  data('数据', TabGlyph.data),
+  guides('攻略', TabGlyph.guides),
+  settings('设置', TabGlyph.settings);
 
   const _HomeTab(this.label, this.icon);
 
   final String label;
-  final IconData icon;
+  final TabGlyph icon;
 }
 
 class _AppShellState extends State<AppShell>
@@ -473,7 +474,7 @@ class _AppShellState extends State<AppShell>
       destinations: [
         for (final page in _HomeTab.values)
           NavigationDestination(
-            icon: Icon(page.icon),
+            icon: TabGlyphIcon(page.icon, selected: page == tab),
             label: context.tr(page.label),
           ),
       ],
